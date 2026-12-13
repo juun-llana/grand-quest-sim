@@ -59,7 +59,7 @@ button.mini{min-height:20px;min-width:20px;padding:0 6px;font-size:.72rem;line-h
 .fxp{flex:1 1 260px;font-size:.76rem;background:rgba(232,187,78,.12);border:1px solid rgba(232,187,78,.5);border-radius:8px;padding:2px 10px}.fxp ol{margin:2px 0 2px 20px;padding:0}
 /* ---- cards ---- */
 .slot{position:relative;flex:0 0 auto;width:var(--cw);height:var(--ch);cursor:pointer;transition:transform .12s}
-.slot.equipped .card{box-shadow:0 0 0 3px #d9a441,0 0 14px 3px rgba(217,164,65,.75)}.slot.equipped::after{content:'⚒';position:absolute;top:-8px;right:-6px;z-index:6;width:22px;height:22px;border-radius:50%;background:#d9a441;color:#2a1c05;font-size:13px;line-height:22px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}.slot.eqd .card{filter:saturate(.45) brightness(.8)}.chip.eqc{background:#d9a441;color:#2a1c05;font-weight:700}
+.eqpeek{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0;transform:translate(calc(var(--i)*14px),calc(var(--i)*-8px))}.eqpeek .slot{position:absolute;inset:0;pointer-events:auto;width:100%;height:100%}.eqpeek .slot .card{filter:brightness(.8) saturate(.8)}.slot .card,.slot .ov{z-index:1}.meds{position:absolute;top:-9px;right:-7px;z-index:7;display:flex;flex-direction:row-reverse;gap:2px;pointer-events:auto}.medal{width:22px;height:22px;border-radius:50%;background:#d9a441;color:#2a1c05;font-size:13px;line-height:22px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.55);cursor:help}
 .slot.rested{width:var(--ch)}.slot:hover{transform:translateY(-4px);z-index:4}
 .slot .card{position:absolute;left:50%;top:50%;width:var(--cw);height:var(--ch);transform:translate(-50%,-50%);border-radius:calc(var(--ch)*.07);background:var(--card);color:var(--cardink);box-shadow:0 3px 8px rgba(0,0,0,.55);overflow:hidden;border:2px solid rgba(0,0,0,.55);transition:transform .16s,filter .16s}
 .slot.p0 .card{border-color:var(--p0)}.slot.p1 .card{border-color:var(--p1)}
@@ -1821,15 +1821,15 @@ const cardH=(c,key,big)=>{
  if(board&&S.cfg.summoningSickness&&c.rec===S.turn&&c.o===S.cur&&hire)chips.push('<span class="chip bad">sick</span>');
  if(cap&&c.used)chips.push('<span class="chip">used</span>');
  if(GQ.hasKw(c,'blocker'))chips.push('<span class="chip">Blocker</span>');
- if(board&&hire){const eqs=S.players[c.o].camp.filter(q=>q.type==='equipment'&&q.on===c.id);if(eqs.length){cls.push('equipped');eqs.forEach(q=>chips.push('<span class="chip eqc">⚒ '+esc(q.name)+'</span>'))}}
- if(key==='camp'&&c.type==='equipment'&&c.on){const w=safeFind(c.on);cls.push('eqd');chips.push('<span class="chip eqc">Equipped'+(w?' to '+esc(w.c.name):'')+'</span>')}
+ const eqs=(board&&hire)?S.players[c.o].camp.filter(q=>q.type==='equipment'&&q.on===c.id):[];
  const nm=cap?capNm(c):c.name,colc=c.col?'f-'+c.col:'';
  const frame=`<div class="frame"><div class="fh"><span class="cost">${c.cost}</span><span class="fn">${esc(nm)}</span></div><div class="fa" aria-hidden="true">${GLYPH[cap?'cap':c.type]||'◆'}</div><div class="ft">${hire?`<span class="fs">${live}${(c.dmg||st!==c.str)?`<small>/${st}</small>`:''}</span><span class="tp">${c.tp}<i>TP</i></span>`:cap?`<span class="fs2">Descend ${c.dc}</span>`:`<span class="fs2">${esc(c.type==='action'?'Action':c.type)}</span>`}</div>${c.text&&!hire&&!cap?`<div class="ftx">${esc(c.text)}</div>`:''}</div>`;
  const ov=`<div class="ov">${pills.join('')}${hire?`<div class="live">${live}${(c.dmg||st!==c.str)?`<small>/${st}</small>`:''}</div>`:''}${c.dmg&&hire?`<div class="hp"><i style="width:${pct}%"></i></div>`:''}${chips.length?`<div class="chips">${chips.join('')}</div>`:''}</div>`;
- return `<div class="${cls.join(' ')}" ${A(c,key)} title="${esc(c.name)} · ${c.id}"><div class="card ${colc} t-${cap?'cap':c.type}">${art?`<img class="art" alt="" draggable="false" src="${art.src}" onload="ARTOK('${art.k}',this)" onerror="ARTMISS('${art.k}',this)">`:''}${frame}</div>${ov}</div>`};
+ const peeks=eqs.map((q,i)=>`<div class="eqpeek" style="--i:${i+1}">${cardH(q,'att')}</div>`).join(''),meds=eqs.length?`<div class="meds">${eqs.map(q=>`<span class="medal" data-pv="${q.id}" title="Equipped: ${esc(q.name)}" aria-label="Equipped: ${esc(q.name)}">⚒</span>`).join('')}</div>`:'';
+ return `<div class="${cls.join(' ')}" ${A(c,key)} title="${esc(c.name)} · ${c.id}">${peeks}<div class="card ${colc} t-${cap?'cap':c.type}">${art?`<img class="art" alt="" draggable="false" src="${art.src}" onload="ARTOK('${art.k}',this)" onerror="ARTMISS('${art.k}',this)">`:''}${frame}</div>${ov}${meds}</div>`};
 const pileH=n=>{const a=artFor(['card-back']);return `<div class="slot back${a&&a.ok?' hasart':''}" aria-hidden="true"><div class="card back">${a?`<img class="art" alt="" src="${a.src}" onload="ARTOK('${a.k}',this)" onerror="ARTMISS('${a.k}',this)">`:''}<div class="frame"><div class="fa">?</div></div></div><div class="cnt">${n}</div></div>`};
 const backH=()=>{const a=artFor(['card-back']);return `<div class="slot back${a&&a.ok?' hasart':''}" aria-hidden="true"><div class="card back">${a?`<img class="art" alt="" src="${a.src}" onload="ARTOK('${a.k}',this)" onerror="ARTMISS('${a.k}',this)">`:''}<div class="frame"><div class="fa">?</div></div></div></div>`};
-const zone=(n,l,key,cls)=>`<div class="zone ${cls||''}${l.length?'':' zempty'}" role="group" aria-label="${esc(ui.zp)} ${esc(n)}, ${l.length} card${l.length===1?'':'s'}"><div class="zl">${n}<em>${l.length}</em></div><div class="cs">${l.length?l.map(c=>cardH(c,key)).join(''):'<span class="empty">empty</span>'}</div></div>`;
+const zone=(n,l0,key,cls)=>{const l=key==='camp'?l0.filter(c=>!(c.type==='equipment'&&c.on)):l0;return `<div class="zone ${cls||''}${l.length?'':' zempty'}" role="group" aria-label="${esc(ui.zp)} ${esc(n)}, ${l.length} card${l.length===1?'':'s'}"><div class="zl">${n}<em>${l.length}</em></div><div class="cs">${l.length?l.map(c=>cardH(c,key)).join(''):'<span class="empty">empty</span>'}</div></div>`};
 /* ---------- hover preview ---------- */
 const pvText=(c,f)=>{const cap=c.cap||c.cn,st=GQ.st(c),l=[];
  l.push(`<b>${esc(cap?capNm(c):c.name)}</b>${f.z==='bg'&&c.rested?' <span class="hint">(Rested)</span>':''}`);
@@ -2249,7 +2249,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='lay'){LS.set('gq.layout',t.value);applyLayout();return render()}
  if(t.id==='spd'){ui.speed=t.value;LS.set('gq.speed',ui.speed);return render()}
  const k=t.dataset&&t.dataset.cfg;if(k)D({t:'cfg',k,v:t.type==='checkbox'?t.checked:t.tagName==='SELECT'?t.value:+t.value})});
-document.addEventListener('mouseover',e=>{if(document.body.classList.contains('mob'))return;const t=e.target.closest&&e.target.closest('.slot[data-id],.gem[data-id]');if(t)showPv(t.dataset.id,e.clientX);else hidePv()});
+document.addEventListener('mouseover',e=>{if(document.body.classList.contains('mob'))return;const t=e.target.closest&&e.target.closest('.medal[data-pv],.slot[data-id],.gem[data-id]');if(t)showPv(t.dataset.pv||t.dataset.id,e.clientX);else hidePv()});
 document.addEventListener('focusin',e=>{if(document.body.classList.contains('mob'))return;const t=e.target.closest&&e.target.closest('.slot[data-id],.gem[data-id]');if(t){const r=t.getBoundingClientRect();showPv(t.dataset.id,r.left+r.width/2)}else hidePv()});
 document.addEventListener('mouseleave',hidePv);
 document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}});
