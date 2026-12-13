@@ -921,7 +921,7 @@ function act(s0,a){
  case'recruit':{main();const f=find(s,a.id);if(f.pi!==s.cur||f.z!=='hand'||f.c.type!=='hire')E('Pick a Hire in current hand');
   /* optional Battleground cap (cfg.bgCap, 0 = off): recruiting onto a full board sends one of your Hires (not the Captain) to the Wayside */
   let dropC=null;if(s.cfg.bgCap>0&&p.bg.filter(h=>h.type==='hire').length>=s.cfg.bgCap){const d=a.drop&&p.bg.find(h=>h.id===a.drop&&h.type==='hire'&&!h.cap);if(!d)E('Battleground is full ('+s.cfg.bgCap+', the Captain counts): choose one of your Hires (not the Captain) to send to the Wayside');dropC=d}
-  pay(s,p,f.c);if(dropC){remove(s,dropC.id);p.discard.push(dropC);L(s,'Battleground full: '+dropC.name+' goes to the Wayside to make room')}remove(s,a.id);f.c.rec=s.turn;f.c.rested=false;p.bg.push(f.c);L(s,'recruited '+f.c.name);emit(s,'recruit',{src:f.c.id,pi:s.cur});break}
+  pay(s,p,f.c);if(dropC){remove(s,dropC.id);p.discard.push(dropC);L(s,'Battleground full: '+dropC.name+' goes to the Wayside to make room')}remove(s,a.id);f.c.rec=s.turn;f.c.rested=false;p.bg.push(f.c);L(s,'recruited '+f.c.name);emit(s,'recruit',{src:f.c.id,pi:s.cur});s.fx.next={k:'recruited',win:true};break}
  case'action':{main();const f=find(s,a.id),t=find(s,a.target);if(f.pi!==s.cur||f.z!=='hand'||f.c.type!=='action')E('Pick an Action in hand');
   if(t.pi!==1-s.cur||t.z!=='bg'||t.c.cap)E('Target: opposing Hire in their Battleground (a Descended Captain is not a Hire)');pay(s,p,f.c);remove(s,a.id);p.discard.push(f.c);L(s,f.c.name+' targets '+t.c.name);destroy(s,a.target);break}
  case'attack':{main();const f=find(s,a.id),t=find(s,a.target);if(f.pi!==s.cur||f.z!=='bg')E('Attacker must be in your Battleground');canAtk(s,f.c);
@@ -1545,6 +1545,15 @@ s=GQ.blank({startCrystals:6,threshold:99,destMax:1500,tpScale:1});s.phase='main'
    {const{x,H,P,es}=mkC([[400,true]]);const y=fin(pump(x,P,P.id));ok('70i Only when ITS OWN strength is increased: boosting another Hire does not trigger it',alive(y,es[0].id))}
    {let g2=GQ.newGame({p2Energy:1}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,GQ.actor(g2));if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
     ok('70j AI vs AI with the reworked Charhound plays to a win without error or a stuck window ('+n2+' steps)',!er2&&g2.winner!==null)}
+  /* 70m: every recruit opens an Effect Window (Swift responses). Lava Bat + Charhound on the other side can pop the new Hire. */
+  {const CD=GQ.DEF.decks.mordanis.find(e=>e.name==='Charhound'),BD=GQ.DEF.decks.mordanis.find(e=>e.name==='Lava Bat');
+   const mk3=(withBat)=>{const x=GQ.blank({startCrystals:6,threshold:99,tpScale:5,destMax:2000});x.phase='main';x.turn=8;x.cur=1;x.players[1].charged=true;
+    const H=GQ.fxAttach(x,GQ.mk(x,0,'Charhound',4,800,'hire',1),CD);H.rec=-1;x.players[0].bg.push(H);let B=null;if(withBat){B=GQ.fxAttach(x,GQ.mk(x,0,'Lava Bat',2,500,'hire',1),BD);B.rec=-1;x.players[0].bg.push(B)}
+    const E=GQ.mk(x,1,'Enemy',2,700,'hire',1);x.players[1].hand.push(E);return{x,H,B,E}};
+   {const{x,H,B,E}=mk3(true);let y=GQ.act(x,{t:'recruit',id:E.id});ok('70m A plain recruit opens an Effect Window and the other player (holding an Active Lava Bat) gets priority',!!y.fx.win&&y.fx.win.pi===0&&y.fx.win.reason==='recruited');
+    y=GQ.act(y,{t:'activate',id:B.id,ab:'lavabat',targets:{t1:H.id}});let n=0;while((y.fx.win||y.fx.ask)&&n++<10){const q=y.fx.ask;y=q?GQ.act(y,{t:'fxTarget',id:q.legal[0]}):GQ.act(y,{t:'fxPass'})}
+    ok('70n Lava Bat boosts Charhound in that window: the 700 Hire that was just recruited is destroyed, and the recruiter carries on with their Main phase',!y.players[1].bg.some(c=>c.id===E.id)&&y.cur===1&&y.phase==='main'&&!y.fx.win)}
+   {const{x,E}=mk3(false);const y=GQ.act(x,{t:'recruit',id:E.id});ok('70o With nothing that can respond, the window passes by itself (no stop for the player)',!y.fx.win&&y.players[1].bg.some(c=>c.id===E.id))}}
   }
   /* 71: Crimson Squire, Karis (ST01-008) */
   {const KD=GQ.DEF.decks.mordanis.find(e=>e.name==='Crimson Squire, Karis');
