@@ -32,21 +32,34 @@ export class Room {
   }
 
   async fetch(req) {
-    const role = new URL(req.url).searchParams.get('role') === 'guest' ? 'guest' : 'host';
-    const hosts = this.ctx.getWebSockets('host');
-    const guests = this.ctx.getWebSockets('guest');
+    const q = new URL(req.url).searchParams;
+    const role = q.get('role') === 'guest' ? 'guest' : 'host';
+    const tok = (q.get('tok') || '').slice(0, 64);
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
 
     // A browser cannot read an HTTP error from a failed websocket, so refuse by closing with a code.
     const refuse = (code, why) => { server.accept(); server.close(code, why); return new Response(null, { status: 101, webSocket: client }); };
-    if (role === 'host' && hosts.length) return refuse(4409, 'Room code already in use');
-    if (role === 'guest' && !hosts.length) return refuse(4404, 'No game with that code');
-    if (role === 'guest' && guests.length) return refuse(4409, 'Room is full');
+    if (tok.length < 8) return refuse(4400, 'Missing key');
 
+    // Each seat is claimed by a secret key the player's browser makes, so only that player can come back to it.
+    const toks = (await this.ctx.storage.get('toks')) || {};
+    if (role === 'host') {
+      if (toks.host && toks.host !== tok) return refuse(4409, 'Room code already in use');
+      if (!toks.host) { toks.host = tok; await this.ctx.storage.put('toks', toks); }
+    } else {
+      if (!toks.host) return refuse(4404, 'No game with that code');
+      if (toks.guest && toks.guest !== tok) return refuse(4409, 'Room is full');
+      if (!toks.guest) { toks.guest = tok; await this.ctx.storage.put('toks', toks); }
+    }
+    await this.ctx.storage.deleteAlarm();
+
+    // A seat has one connection. A new one from the same player replaces the old, stale one.
+    for (const old of this.ctx.getWebSockets(role)) { try { old.serializeAttachment({ replaced: true }); old.close(4001, 'Replaced'); } catch (e) {} }
     this.ctx.acceptWebSocket(server, [role]);
-    if (role === 'host') server.send(JSON.stringify({ srv: 'wait' }));
-    else for (const ws of [...hosts, server]) ws.send(JSON.stringify({ srv: 'peer', on: 1 }));
+    const others = this.ctx.getWebSockets(role === 'host' ? 'guest' : 'host');
+    if (others.length) { for (const ws of [...others, server]) { try { ws.send(JSON.stringify({ srv: 'peer', on: 1 })); } catch (e) {} } }
+    else server.send(JSON.stringify({ srv: 'wait' }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -60,14 +73,19 @@ export class Room {
     for (const o of this.others(ws)) { try { o.send(msg); } catch (e) {} }
   }
 
-  gone(ws) {
-    const role = this.ctx.getTags(ws)[0];
-    for (const o of this.others(ws)) {
-      try { o.send(JSON.stringify({ srv: 'peer', on: 0 })); } catch (e) {}
-      if (role === 'host') { try { o.close(4410, 'Host left'); } catch (e) {} }
-    }
+  async gone(ws) {
+    const att = ws.deserializeAttachment && ws.deserializeAttachment();
+    if (att && att.replaced) return; // replaced by the same player's new connection: nobody left
+    for (const o of this.others(ws)) { try { o.send(JSON.stringify({ srv: 'peer', on: 0 })); } catch (e) {} }
+    const live = this.ctx.getWebSockets().filter(w => w !== ws);
+    // Empty room: forget the seats after 30 minutes.
+    if (!live.length) await this.ctx.storage.setAlarm(Date.now() + 30 * 60 * 1000);
   }
 
-  webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 ? 1000 : code); } catch (e) {} }
-  webSocketError(ws) { this.gone(ws); }
+  async alarm() {
+    if (!this.ctx.getWebSockets().length) await this.ctx.storage.deleteAll();
+  }
+
+  async webSocketClose(ws, code) { await this.gone(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch (e) {} }
+  async webSocketError(ws) { await this.gone(ws); }
 }

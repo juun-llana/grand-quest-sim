@@ -421,6 +421,7 @@ body.aim,body.aim *{cursor:crosshair!important}
 #swiftnote{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:46;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 22px 14px;border-radius:14px;width:max-content;max-width:min(92vw,430px);text-align:center;background:rgba(14,20,30,.96);border:1px solid #ffd24d;box-shadow:0 10px 36px rgba(0,0,0,.6),0 0 18px rgba(255,210,77,.25);color:#fff;font:700 1rem var(--ui,var(--font))}#swiftnote .yn{display:flex;gap:10px}#swiftpick{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:46;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;border-radius:999px;background:rgba(14,20,30,.95);border:1px solid #ffd24d;box-shadow:0 6px 20px rgba(0,0,0,.5);color:#fff;font:700 .88rem var(--ui,var(--font));white-space:nowrap}#swiftpick button{border-radius:999px;padding:5px 16px;font-weight:700}body.mob #swiftpick{top:4px;font-size:.8rem;padding-left:12px}#swiftnote .why{font-weight:500;font-size:.88rem;line-height:1.35;color:#d7dfeb;display:grid;gap:3px}#swiftnote .why b{color:#ffd24d;font-weight:700}#swiftnote button{border-radius:999px;padding:6px 22px;font-weight:700}
 .mctl .swt{display:inline-flex;align-items:center;gap:7px;padding:1px 10px 1px 8px}.swt .swk{position:relative;flex:0 0 auto;width:30px;height:17px;border-radius:9px;background:#3a4658;border:1px solid var(--ln);transition:background .15s}.swt .swk::after{content:'';position:absolute;top:1px;left:1px;width:13px;height:13px;border-radius:50%;background:#aab2c1;transition:transform .15s,background .15s}.swt.on .swk{background:var(--gold);border-color:var(--gold)}.swt.on .swk::after{transform:translateX(13px);background:#1b1405}.swt:focus-visible{outline:2px solid var(--sel);outline-offset:2px}@media(prefers-reduced-motion:reduce){.swt .swk,.swt .swk::after{transition:none}}
 body.mob .swt .swl{display:none}body.mob .mctl .swt{min-height:36px;padding:0 9px 0 7px}
+.rejoin{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;padding:8px 10px;border:1px solid var(--gold);border-radius:10px;background:rgba(232,187,78,.1)}.rejoin div{flex:1 1 160px;display:flex;flex-direction:column;font-size:.84rem}.rejoin span{color:var(--mut);font-size:.76rem}
 #swiftnote.in{animation:swin .22s ease-out}@keyframes swin{from{opacity:0;transform:translate(-50%,-44%)}to{opacity:1;transform:translate(-50%,-50%)}}@media(prefers-reduced-motion:reduce){#swiftnote.in{animation:none}}
 #tbanner{position:fixed;inset:0;z-index:57;pointer-events:none;display:grid;place-items:center}
 #tbanner .tb-band{position:relative;width:100%;height:clamp(86px,15vh,132px);display:grid;place-items:center;overflow:hidden;background:linear-gradient(90deg,rgba(7,11,17,0) 0,rgba(7,11,17,.9) 14%,rgba(10,16,24,.94) 50%,rgba(7,11,17,.9) 86%,rgba(7,11,17,0) 100%);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -1802,12 +1803,14 @@ const netDec=(t,type)=>{const [u,p,fb,cs]=t.replace(/\s+/g,'').split('|');if(!u|
  const cands=(cs||'').split(';').filter(Boolean).map(c=>{const f=c.split(',');return 'a=candidate:'+f[0]+' 1 udp '+f[1]+' '+f[2]+' '+f[3]+' typ '+f[4]});
  const sdp=['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','a=msid-semantic: WMS','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0','a=ice-ufrag:'+u,'a=ice-pwd:'+p,'a=fingerprint:sha-256 '+fp,'a=setup:'+(type==='offer'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',...cands,''].join('\r\n');
  return {type,sdp}};
-function netClose(){try{NET.dc&&NET.dc.close()}catch(e){}try{NET.pc&&NET.pc.close()}catch(e){}try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}try{if(NET.ws){const w=NET.ws;NET.ws=null;w.onclose=null;w.close()}}catch(e){}clearInterval(NET.ping);NET.on=false;NET.pc=NET.dc=NET.conn=NET.peer=null;NET.buf={}}
+function netClose(){try{NET.dc&&NET.dc.close()}catch(e){}try{NET.pc&&NET.pc.close()}catch(e){}try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}try{if(NET.ws){const w=NET.ws;NET.ws=null;w.onclose=null;w.close()}}catch(e){}clearInterval(NET.ping);clearTimeout(NET.pt);clearTimeout(NET.rt2);clearTimeout(NET.st);NET.sess=null;NET.away=false;try{localStorage.removeItem('gq.net')}catch(e){}NET.on=false;NET.pc=NET.dc=NET.conn=NET.peer=null;NET.buf={}}
 function netSend(m){if(NET.ws){if(NET.ws.readyState===1)NET.ws.send(JSON.stringify(m));return}if(NET.conn&&NET.conn.open)NET.conn.send(m);else if(NET.dc&&NET.dc.readyState==='open')NET.dc.send(JSON.stringify(m))}
 function netHandle(m){
-  if(m.k==='init'&&NET.role==='guest'){FXQ.atk=null;hist=[];S=m.state;NET.me=1;NET.n=0;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.msg='Connected. You are Player 2.';ui.err=false;ui.sel=null;ui.mode=null;render();netSend({k:'ready'})}
-  else if(m.k==='ready'&&NET.role==='host'){NET.me=0;NET.n=0;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.msg='Connected. You are Player 1.';ui.err=false;ui.sel=null;ui.mode=null;render()}
-  else if(m.k==='act'&&NET.on){try{const B=S;S=GQ.act(S,m.a);NET.n++;fxNote(m.a,B);ui.mode=null;ui.sel=null;ui.menu=null;ui.msg=S.log[S.log.length-1];ui.err=false;if(m.L!==S.log.length){ui.msg='Out of sync with your friend (log length differs). Start a new online game.';ui.err=true}}catch(e){ui.msg='Friend action failed: '+e.message+'. The games may be out of sync.';ui.err=true}render()}}
+  if(m.k==='init'&&NET.role==='guest'){FXQ.atk=null;hist=[];S=m.state;NET.me=1;NET.n=0;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.msg='Connected. You are Player 2.';ui.err=false;ui.sel=null;ui.mode=null;render();netSave();netSend({k:'ready'})}
+  else if(m.k==='ready'&&NET.role==='host'){NET.me=0;NET.n=0;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.msg='Connected. You are Player 1.';ui.err=false;ui.sel=null;ui.mode=null;render();netSave()}
+  else if(m.k==='hello'&&NET.on){const mn=NET.n,ml=S.log.length;if(mn>m.n||(mn===m.n&&ml!==m.L&&NET.role==='host'))netSend({k:'sync',n:mn,state:JSON.parse(JSON.stringify(S))})}
+  else if(m.k==='sync'&&NET.on&&m.state){FXQ.atk=null;hist=[];S=m.state;NET.n=m.n;netSetup();ui.sel=null;ui.mode=null;ui.menu=null;ui.msg='Back in sync with your friend.';ui.err=false;netSave();render()}
+  else if(m.k==='act'&&NET.on){try{const B=S;S=GQ.act(S,m.a);NET.n++;fxNote(m.a,B);ui.mode=null;ui.sel=null;ui.menu=null;ui.msg=S.log[S.log.length-1];ui.err=false;if(m.L!==S.log.length){ui.msg='Out of sync with your friend (log length differs). Start a new online game.';ui.err=true}netSave()}catch(e){ui.msg='Friend action failed: '+e.message+'. The games may be out of sync.';ui.err=true}render()}}
 function netOpened(){if(ui.net)ui.net.state='open';if(NET.role==='host'){const st=JSON.parse(JSON.stringify(S));netSend({k:'init',state:st})}}
 function netGone(){if(NET.on){NET.on=false;ui.msg='Your friend disconnected.';ui.err=true;render()}else if(ui.net&&ui.net.state==='open'){ui.net.state='closed';ui.net.err='The connection closed before the game started.';render()}}
 function netWire(dc){NET.dc=dc;dc.onopen=netOpened;dc.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}netHandle(m)};dc.onclose=netGone}
@@ -1816,27 +1819,46 @@ const NETNO='Could not reach the matchmaking server. Check your connection, or u
 const netCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 function netErr(e){const t=e&&e.type;return t==='peer-unavailable'?'No game found with that code. Check it and try again.':t==='unavailable-id'?'Code clash, try again.':t==='webrtc'?NOP:NETNO+' ['+(t||(e&&e.message)||'unknown')+']'}
 function netWireConn(c){NET.conn=c;c.on('open',netOpened);c.on('data',m=>{if(m&&typeof m==='object')netHandle(m)});c.on('close',netGone);c.on('error',e=>{if(ui.net){ui.net.err=netErr(e);render()}})}
-/* ---- relay through your own Cloudflare Worker (see the relay folder): both browsers connect to it and it passes their moves along, so it works on any network. Put the worker address in RELAY_URL, like wss://gq-relay.yourname.workers.dev ---- */
+/* ---- relay through your own Cloudflare Worker (see the relay folder): both browsers connect to it and it passes their moves along, so it works on any network. Put the worker address in RELAY_URL, like wss://gq-relay.yourname.workers.dev. A dropped connection comes back by itself (same room, same seat, secret key kept in this browser) and a reloaded page can Rejoin. ---- */
 const RELAY_URL='wss://gq-relay.grand-quest.workers.dev';
 const relayOn=()=>!!(window.GQ_RELAY_URL||RELAY_URL);
 const NOR='Could not connect to the game relay. Check your connection or any content blocker, or use the manual codes below.';
-function relayOpen(role,code){return new Promise((res,rej)=>{
+const relayUp=()=>!!(NET.ws&&NET.ws.readyState===1);
+const relayAway=()=>!!(NET.on&&NET.sess&&(NET.away||!relayUp()));
+const netTok=()=>{try{const a=new Uint8Array(12);crypto.getRandomValues(a);return[...a].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}};
+function relayOpen(role,code,tok){return new Promise((res,rej)=>{
  const base=String(window.GQ_RELAY_URL||RELAY_URL).replace(/\/+$/,'');let ws,fin=false;
- try{ws=new WebSocket(base+'/room/'+code+'?role='+role)}catch(e){rej(Error(NOR));return}
- NET.ws=ws;const ok=()=>{if(!fin){fin=true;clearTimeout(tm);res()}},bad=m=>{if(!fin){fin=true;clearTimeout(tm);rej(Error(m))}};
- const tm=setTimeout(()=>{bad(NOR);try{ws.onclose=null;ws.close()}catch(e){}},10000);
- ws.onopen=()=>{NET.ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},25000)};
- ws.onmessage=ev=>{if(typeof ev.data!=='string'||ev.data==='pong')return;let m;try{m=JSON.parse(ev.data)}catch(e){return}
-  if(m.srv==='wait')ok();
-  else if(m.srv==='peer'){if(m.on){ok();netOpened()}else netGone()}
+ try{ws=new WebSocket(base+'/room/'+code+'?role='+role+'&tok='+tok)}catch(e){rej(Error(NOR));return}
+ NET.ws=ws;const ok=()=>{if(!fin){fin=true;clearTimeout(tm);res()}},bad=(m,fatal)=>{if(!fin){fin=true;clearTimeout(tm);const e=Error(m);e.fatal=!!fatal;rej(e)}};
+ const tm=setTimeout(()=>{if(NET.ws===ws){NET.ws=null;ws.onclose=null;try{ws.close()}catch(e){}}bad(NOR)},10000);
+ ws.onopen=()=>{clearInterval(NET.ping);NET.ping=setInterval(()=>relayPing(ws),20000)};
+ ws.onmessage=ev=>{if(typeof ev.data!=='string')return;if(ev.data==='pong'){clearTimeout(NET.pt);return}let m;try{m=JSON.parse(ev.data)}catch(e){return}
+  if(m.srv==='wait'){ok();relayPeer(false,true)}
+  else if(m.srv==='peer'){ok();relayPeer(!!m.on)}
   else netHandle(m)};
- ws.onclose=ev=>{if(NET.ws!==ws)return;clearInterval(NET.ping);NET.ws=null;
-  if(!fin)return bad(ev.code===4404?'No game found with that code. Check it and try again.':ev.code===4409?(role==='host'?'CLASH':'That room is already full.'):NOR);
-  if(ev.code!==4410)netGone()}})}
-async function netHostRelay(){netClose();NET.role='host';let code,err;for(let i=0;i<3;i++){code=netCode();try{await relayOpen('host',code);err=null;break}catch(e){err=e;if(e.message!=='CLASH')break;netClose();NET.role='host'}}
- if(err)throw err.message==='CLASH'?Error('Could not make a room, try again.'):err;if(ui.net){ui.net.code=code;ui.net.state='room';render()}}
+ ws.onclose=ev=>{if(NET.ws!==ws)return;clearInterval(NET.ping);clearTimeout(NET.pt);NET.ws=null;
+  if(!fin)return bad(ev.code===4404?'No game found with that code. Check it and try again.':ev.code===4409?(role==='host'?'CLASH':'That room is already full.'):ev.code===4001?'This game was opened in another tab.':NOR,ev.code===4404||ev.code===4409||ev.code===4001);
+  if(ev.code===4001)return relayFail('This game was opened in another tab or window.');relayLost()}})}
+function relayPing(ws){if(NET.ws!==ws||ws.readyState!==1)return;try{ws.send('ping')}catch(e){}clearTimeout(NET.pt);NET.pt=setTimeout(()=>{if(NET.ws===ws){NET.ws=null;ws.onclose=null;try{ws.close()}catch(e){}relayLost()}},8000)}
+function relayPeer(on,wait){
+ if(NET.on&&NET.sess){if(on){NET.away=false;ui.msg='Your friend is here.';ui.err=false;relayHello()}else{NET.away=true;ui.msg=wait?'Reconnected. Waiting for your friend…':'Your friend is away. Waiting for them to come back…';ui.err=true}render();return}
+ if(on)netOpened();else if(ui.net&&NET.role==='host'&&ui.net.state==='open'){ui.net.state='room';render()}}
+function relayHello(){netSend({k:'hello',n:NET.on?NET.n:-1,L:S.log.length})}
+function relayLost(){if(!NET.sess)return;if(NET.on){ui.msg='Connection lost. Reconnecting…';ui.err=true;render()}relayRetry(0)}
+function relayRetry(i,now){clearTimeout(NET.rt2);if(!NET.sess||relayUp())return;if(i>150)return relayFail('Could not get back into the game. Press New and start again.');
+ NET.rt2=setTimeout(()=>{if(!NET.sess||relayUp())return;const q=NET.sess;relayOpen(q.role,q.code,q.tok).then(()=>{},e=>{if(e.fatal||e.message==='CLASH')relayFail(/^No game/.test(e.message)?'That online room has expired. Press New to start a new game.':/already full|CLASH/.test(e.message)?'Someone else has this seat in the room.':e.message);else relayRetry(i+1)})},now?0:Math.min(1000*(i+1),5000))}
+function relayFail(m){const was=NET.on;NET.on=false;NET.sess=null;try{NET.ws&&(NET.ws.onclose=null,NET.ws.close())}catch(e){}NET.ws=null;clearInterval(NET.ping);clearTimeout(NET.rt2);try{localStorage.removeItem('gq.net')}catch(e){}ui.msg=m;ui.err=true;if(was||ui.net){if(ui.net){ui.net.err=m;ui.net.state=ui.net.role==='host'?'starting':'join'}}render()}
+function relayKick(){if(!NET.sess||(NET.ws&&NET.ws.readyState===0))return;if(relayUp())relayPing(NET.ws);else relayRetry(0,true)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)relayKick()});addEventListener('online',relayKick);addEventListener('pageshow',relayKick);
+/* the game state is saved on this device after every move, so a reloaded page can Rejoin */
+function netSaveNow(){if(!NET.on||!NET.sess)return;if(S.winner!==null){try{localStorage.removeItem('gq.net')}catch(e){}return}LS.set('gq.net',{sess:NET.sess,me:NET.me,n:NET.n,t:Date.now(),state:S})}
+function netSave(){if(!NET.on||!NET.sess)return;clearTimeout(NET.st);NET.st=setTimeout(netSaveNow,400)}
+addEventListener('pagehide',netSaveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)netSaveNow()});
+function netRejoin(){const sv=ui.rejoin;if(!sv)return;ui.rejoin=null;netClose();LS.set('gq.net',sv);NET.sess=sv.sess;NET.role=sv.sess.role;NET.me=sv.me;NET.n=sv.n;NET.away=true;FXQ.atk=null;hist=[];S=sv.state;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.sel=null;ui.mode=null;ui.menu=null;ui.msg='Reconnecting…';ui.err=false;render();relayRetry(0,true)}
+async function netHostRelay(){netClose();NET.role='host';const tok=netTok();let code,err;for(let i=0;i<3;i++){code=netCode();NET.sess={code,role:'host',tok};try{await relayOpen('host',code,tok);err=null;break}catch(e){err=e;if(e.message!=='CLASH')break}}
+ if(err){NET.sess=null;throw err.message==='CLASH'?Error('Could not make a room, try again.'):err}if(ui.net){ui.net.code=code;ui.net.state='room';render()}}
 async function netJoinRelay(code){netClose();NET.role='guest';code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4)throw Error('Enter the room code your friend gave you.');if(ui.net)ui.net.state='joining';
- try{await relayOpen('guest',code)}catch(e){netClose();if(ui.net){ui.net.err=e.message;ui.net.state='join';render()}}}
+ NET.sess={code,role:'guest',tok:netTok()};try{await relayOpen('guest',code,NET.sess.tok)}catch(e){netClose();if(ui.net){ui.net.err=e.message;ui.net.state='join';render()}}}
 const netHostAny=()=>relayOn()?netHostRelay().catch(e=>{if(ui.net){ui.net.err=(e&&e.message)||String(e);ui.net.state='starting';render()}}):netHostPeer();
 const netJoinAny=c=>relayOn()?netJoinRelay(c).catch(e=>{if(ui.net){ui.net.err=(e&&e.message)||String(e);ui.net.state='join';render()}}):netJoinPeer(c);
 function netHostPeer(){netClose();NET.role='host';if(!window.Peer)throw Error(NETNO);const code=netCode(),p=NET.peer=new Peer('gqr-'+code,window.GQ_PEER_OPTS||{});setTimeout(()=>{if(NET.peer===p&&ui.net&&ui.net.state==='starting'&&!ui.net.err){ui.net.err=NETNO+' [timed out]';render()}},12000);
@@ -1866,8 +1888,9 @@ function netDlg(){const n=ui.net,host=n.role==='host';let body='';
   else body=`<p>Paste the invite code your friend sent you:</p><textarea id="nt-in" rows="4" placeholder="Paste the host's invite code"></textarea><div class="bar"><button class="pri" type="button" data-net="join">Create reply code</button></div>`}
  return `<div id="start" role="dialog" aria-modal="true" aria-labelledby="nt-t"><div class="box"><h2 id="nt-t">${host?'Host an online game':'Join an online game'}</h2>${body}<div class="err" role="alert">${esc(n.err||'')}</div><div class="bar"><button type="button" data-net="cancel">Cancel</button></div></div></div>`}
 function D(a){ui.aiStop=false;
+ if(relayAway()){ui.msg=NET.away&&relayUp()?'Your friend is away. Waiting for them to come back…':'Reconnecting… try again in a moment.';ui.err=true;return render()}
  if(a.t==='recruit'&&!a.drop&&S.cfg.bgCap>0&&S.players[S.cur].bg.filter(h=>h.type==='hire').length>=S.cfg.bgCap&&S.players[S.cur].bg.some(h=>h.type==='hire'&&!h.cap)&&!isAI(S.cur)){ui.mode='drop';ui.dropFor=a.id;ui.sel=null;ui.menu=null;ui.msg='';ui.err=false;return render()}
- try{const n=GQ.act(S,a),B=S;hist.push(JSON.stringify(S));S=n;if(NET.on){NET.n++;netSend({k:'act',a,L:S.log.length})}fxNote(a,B);ui.mode=null;ui.msg='';ui.err=false;if(['attack','attackDest','activate','capAbility','recruit','action','charge','descend','block','decline','end'].includes(a.t)){ui.sel=null;ui.menu=null}}catch(e){ui.msg=e.message;ui.err=true}render()}
+ try{const n=GQ.act(S,a),B=S;hist.push(JSON.stringify(S));S=n;if(NET.on){NET.n++;netSend({k:'act',a,L:S.log.length});netSave()}fxNote(a,B);ui.mode=null;ui.msg='';ui.err=false;if(['attack','attackDest','activate','capAbility','recruit','action','charge','descend','block','decline','end'].includes(a.t)){ui.sel=null;ui.menu=null}}catch(e){ui.msg=e.message;ui.err=true}render()}
 const ZN={hand:'hand',bg:'Battleground',camp:'Camp',discard:'Wayside',keep:'Crystal Keep',cap:'Captain zone'};
 function cardLabel(c,key){const p=S.players[c.o].name,st=GQ.st(c),hire=c.type==='hire';
  if(key==='keep')return p+' Crystal Keep: '+(c.type==='crystal'?'Crystal':c.name)+', '+(c.rested?'Rested':'Active');
@@ -2220,7 +2243,7 @@ function render(){
  /* Swift: whenever a human player holds priority in an Effect Window and can activate something, remember who and which cards (shown by the top notice and a highlight) */
  WINSET=new Set();WINACT=null;try{if(!ui.start&&S.winner===null&&S.fx.win&&!S.fx.ask){const a=GQ.actor(S);if(!isAI(a)){const L=GQ.legalResp(S,a);if(L.length){WINACT=a;L.forEach(r=>WINSET.add(r.id))}}}}catch(e){}
  /* Swift prompt switch off: a window where you could respond is passed for you straight away (no notice, no stop) */
- if(!ui.swp&&WINACT!==null){WINSET=new Set();WINACT=null;if(!ui.mode&&!ui.swQ){ui.swQ=true;setTimeout(()=>{ui.swQ=false;try{if(!ui.swp&&!ui.start&&!ui.mode&&S.winner===null&&S.fx.win&&!S.fx.ask){const a=GQ.actor(S);if(!isAI(a)&&GQ.legalResp(S,a).length)D({t:'fxPass'})}}catch(e){}},0)}}
+ if(!ui.swp&&WINACT!==null){WINSET=new Set();WINACT=null;if(!ui.mode&&!ui.swQ&&!relayAway()){ui.swQ=true;setTimeout(()=>{ui.swQ=false;try{if(!ui.swp&&!ui.start&&!ui.mode&&S.winner===null&&S.fx.win&&!S.fx.ask){const a=GQ.actor(S);if(!isAI(a)&&GQ.legalResp(S,a).length)D({t:'fxPass'})}}catch(e){}},0)}}
  ui.fxLegal=null;try{if(ui.mode==='drop'&&ui.dropFor)ui.fxLegal=S.players[S.cur].bg.filter(h=>h.type==='hire'&&!h.cap).map(h=>h.id);else if(S.fx.ask&&['target','discard'].includes(S.fx.ask.k))ui.fxLegal=S.fx.ask.legal;else if(ui.mode==='fxa'&&ui.fxa){const k=ui.fxa,f=GQ.tryFind(S,k.id),ab=GQ.abilities(f.c).find(x=>x.id===k.ab);ui.fxLegal=GQ.legalIds(S,f.pi,k.id,ab.targets[k.slots[k.i]],k.tg)}}catch(e){ui.fxLegal=null}
  const fk=focusKey(document.activeElement),tx=($('io')||{}).value,tk=($('dk')||{}).value;
  const cfm=!!(S.fx.ask&&S.fx.ask.k==='confirm'&&!isAI(S.fx.ask.pi));const win=S.winner!==null&&!ui.winDismissed&&!ui.start,steps=['Ready','Draw / resources','Main','End'],si=S.phase==='draw'?1:2;
@@ -2287,6 +2310,7 @@ function setupDlg(){const u=ui.setup,m=u.mode,tab=ui.sutab||'play';
  const num=(id,l,v,min,max,step,hint)=>`<label class="nf" for="${id}"><span>${l}</span><input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${v}" aria-describedby="${id}-h"></label><span id="${id}-h" class="hint">${hint}</span>`;
  const chk=(id,on,l,hint)=>`<label class="cf"><input type="checkbox" id="${id}" ${on?'checked':''}><span>${l}${hint?`<small>${hint}</small>`:''}</span></label>`;
  return `<div id="start" role="dialog" aria-modal="true" aria-labelledby="su-t"><div class="box" id="suf" role="group" aria-labelledby="su-t"><h2 id="su-t">New game</h2>
+ ${ui.rejoin?`<div class="rejoin"><div><b>Online game in progress</b><span>Room ${esc(ui.rejoin.sess.code)}, you are Player ${ui.rejoin.me+1}.</span></div><button type="button" class="pri" data-g="rejoin">Rejoin</button><button type="button" data-g="forget">Forget</button></div>`:''}
  <div class="sutabs" role="tablist"><button type="button" role="tab" data-sutab="play" aria-selected="${tab==='play'}">Players</button><button type="button" role="tab" data-sutab="rules" aria-selected="${tab==='rules'}">Rules &amp; decks</button></div>
  <div class="supanel" data-supanel="play" ${tab==='play'?'':'hidden'}>
   <div class="mcs" role="radiogroup" aria-label="Game type">
@@ -2402,6 +2426,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-id],[data-
   if(g==='undo'&&NET.on){ui.msg='Undo is off in online games.';ui.err=true;return render()}
   if(g==='undo'){if(!hist.length)return;FXQ.atk=null;S=JSON.parse(hist.pop());ui.msg='Undone';ui.err=false;ui.aiStop=false;return render()}
   if(g==='new'||g==='newgame2'){FXQ.atk=null;ui.start=true;if(S.winner!==null)ui.winDismissed=true;ui.focusSel='input[name="mode"]:checked';return render()}
+  if(g==='rejoin')return netRejoin();
+  if(g==='forget'){ui.rejoin=null;try{localStorage.removeItem('gq.net')}catch(e){}return render()}
   if(g==='startgame')return startFromForm();
   if(g==='cancelstart'){ui.start=false;return render()}
   if(g==='dismisswin'){ui.winDismissed=true;ui.focusSel='#dtog';return render()}
@@ -2461,5 +2487,7 @@ CARD ART: put PNGs in a folder named art next to this file, named after the card
 ACCESSIBILITY: all controls are buttons or form fields with labels; cards are focusable (Tab, then Enter or Space); Esc cancels targeting or closes dialogs; status changes are announced; Menu > Display has A-/A+ text size, Cards -/+ card size and a High contrast theme (saved in this browser).
 EDIT (Menu > Debug > Show manual edit buttons): +/- buttons for Treasure, Keep, Aether, Destination current/max; card inspector toggles Rested/attacked, damage, zone moves; export JSON to the box, edit, Load; Deck list JSON edits the deck (applies on New game; add "blk":true for a Blocker). Older saves are migrated when loaded.
 PROVISIONAL (Config): Player 1 Rested Crystals, one attack per Hire, attackers Rest, autoPay, hand size, draw, Aether gain, block reciprocity. Descend cost, Captain effects and Aether spending are manual.`;
-applyPrefs();{const jm=String(location.hash).match(/join=([A-Za-z0-9]{4,8})/i);if(jm){ui.start=false;ui.first=false;ui.net={role:'guest',state:'join',code:jm[1].toUpperCase()};try{netJoinAny(jm[1]);}catch(e){ui.net.err=e.message;ui.net.state='join'}}}render();artLoad();
+applyPrefs();{const sv=LS.get('gq.net',null),jm=String(location.hash).match(/join=([A-Za-z0-9]{4,8})/i),live=sv&&sv.sess&&sv.state&&relayOn()&&Date.now()-sv.t<6*3600e3;
+ if(live&&(!jm||jm[1].toUpperCase()===sv.sess.code)){ui.rejoin=sv;if(jm)netRejoin()}
+ else if(jm){ui.start=false;ui.first=false;ui.net={role:'guest',state:'join',code:jm[1].toUpperCase()};try{netJoinAny(jm[1]);}catch(e){ui.net.err=e.message;ui.net.state='join'}}}render();artLoad();
 </script></body></html>
