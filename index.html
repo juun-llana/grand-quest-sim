@@ -92,9 +92,23 @@ button.mini{min-height:20px;min-width:20px;padding:0 6px;font-size:.72rem;line-h
 .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:2 1 300px}.acts b{margin-right:2px}
 .endw{display:flex;gap:6px;align-items:center;margin-left:auto}.endw .end{min-height:36px;padding:4px 18px;font-size:.95rem}
 /* ---- preview ---- */
-#pv{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:30;display:none;pointer-events:none;background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:10px;width:min(310px,44vw);box-shadow:0 10px 36px rgba(0,0,0,.7)}#pv.on{display:block}#pv.r{left:auto;right:14px}
-.pvc{display:flex;justify-content:center;--ch:min(36vh,310px);--cw:calc(var(--ch)*.714);padding:10px 0 8px}.pvc .slot{cursor:default}.pvc .slot:hover{transform:none}
-.pvc .chips,.pvc .pill{display:none}.pvt{font-size:.8rem;line-height:1.35}.pvt b{font:700 .98rem var(--font);color:var(--gold)}.pvt p{margin:3px 0}
+#pv{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:30;display:none;pointer-events:none;width:min(330px,46vw);max-height:calc(100vh - 16px);overflow:hidden;padding:8px 12px 10px;border-radius:16px;border:1px solid rgba(232,187,78,.7);background:radial-gradient(120% 70% at 50% 0%,rgba(232,187,78,.16),transparent 60%),linear-gradient(180deg,#1b2635,#0e151f);box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 0 4px rgba(232,187,78,.28),0 18px 44px rgba(0,0,0,.75)}#pv.on{display:block}#pv.r{left:auto;right:14px}
+.pvc{display:flex;justify-content:center;--ch:min(24vh,230px);--cw:calc(var(--ch)*.714);padding:4px 0 8px}.pvc .slot{cursor:default;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}.pvc .slot:hover{transform:none}
+.pvc .chips,.pvc .pill,.pvc .meds,.pvc .eqpeek{display:none}.pvt{font-size:.78rem;line-height:1.38;color:var(--ink)}
+.pvh{text-align:center;border-top:1px solid rgba(232,187,78,.35);border-bottom:1px solid rgba(232,187,78,.35);padding:5px 0 5px;margin-bottom:7px;background:linear-gradient(90deg,transparent,rgba(232,187,78,.1),transparent)}
+.pvn{font:700 1.12rem/1.15 Georgia,'Times New Roman',serif;color:#f6dc8e;letter-spacing:.02em;text-shadow:0 1px 0 #000}
+.pvs{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;margin-top:3px;font-size:.68rem;color:var(--mut)}
+.pvs .ty{font-weight:700;color:var(--ink)}.pvs .st{padding:0 7px;border-radius:9px;font-weight:700;font-size:.64rem}.pvs .st.ac{background:rgba(95,199,141,.2);color:#7fe0a8}.pvs .st.rs{background:rgba(255,255,255,.12);color:#cfd6e2}.pvs .no{opacity:.6}
+.cdot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#999;box-shadow:0 0 0 1px rgba(0,0,0,.6)}.cdot.c-red{background:#e0564a}.cdot.c-blue{background:#4a8ee0}.cdot.c-green{background:#4cb36b}.cdot.c-yellow{background:#e0c04a}.cdot.c-purple{background:#9a6ad8}
+.pvg{display:flex;justify-content:center;gap:6px;margin-bottom:6px}
+.gm{flex:1 1 0;min-width:0;text-align:center;padding:4px 4px 3px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}.gm .gl{display:block;font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.gm .gv{display:block;font:800 1.3rem/1.1 Georgia,serif;color:#fff}.gm .gv small{font-size:.7rem;font-weight:600;color:var(--mut)}.gm .gs{display:block;font-size:.6rem;color:var(--mut)}
+.gm.up{border-color:rgba(95,199,141,.7);background:rgba(95,199,141,.12)}.gm.up .gv{color:#7fe8ac}.gm.dn{border-color:rgba(255,136,120,.7);background:rgba(255,136,120,.12)}.gm.dn .gv{color:#ff9d8f}
+.pvhp{position:relative;height:14px;border-radius:8px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);overflow:hidden;margin-bottom:6px}.pvhp i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3aa56b,#7be0a3)}.pvhp span{position:absolute;inset:0;text-align:center;font-size:.62rem;line-height:14px;font-weight:700;text-shadow:0 1px 1px #000}
+.pvk{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-bottom:5px}
+.pt{margin:0 0 5px;padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.28);border-left:3px solid rgba(232,187,78,.6)}
+.kwt{display:inline-block;margin:0 2px 0 0;padding:0 6px;border-radius:5px;font-size:.66rem;font-weight:800;line-height:1.5;color:#10151c;background:#c9d2e0}.kwt.kc{background:#ff9a7a}.kwt.km{background:#f0c85a}.kwt.kp{background:#7fe0a8}.kwt.ke{background:#d6a870}.kwt.ko{background:#a9c4ee}
+.pvb{margin-top:6px;padding:6px 8px 5px;border-radius:10px;background:rgba(255,255,255,.05);border:1px dashed rgba(232,187,78,.5)}.pvb .bt{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:#f0c85a;font-weight:800;margin-bottom:3px}
+.pvb ul{list-style:none;margin:0;padding:0}.pvb li{display:flex;gap:7px;align-items:baseline;margin:2px 0}.pvb li b{min-width:34px;text-align:right;font:800 .95rem Georgia,serif;color:var(--mut)}.pvb li.up b{color:#7fe8ac}.pvb li.dn b{color:#ff9d8f}.pvb li.sh b{color:#8ec1ff}.pvb li.eq b{color:#f0c85a}.pvb li span{font-weight:700}.pvb li em{display:block;font-style:normal;font-weight:400;font-size:.68rem;color:var(--mut)}
 /* ---- drawer ---- */
 #drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100vw);background:var(--panel);border-left:2px solid var(--ln);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .16s;z-index:40;box-shadow:-10px 0 30px rgba(0,0,0,.5)}#drawer.open{transform:none}#drawer[inert]{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#drawer{transition:none}}
@@ -274,7 +288,7 @@ button.pri{background:var(--gold);color:#1b1503;border-color:var(--gold)}button.
 /* floating bar, preview, dialogs */
 #actbar{background:var(--raise);border:1px solid var(--gold);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.55);backdrop-filter:none}
 #actbar.err{border-color:var(--warn);box-shadow:0 8px 24px rgba(0,0,0,.55)}
-#pv{background:var(--panel);border:1px solid #52627a;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.6)}.pvt b{font:700 1rem var(--ui);color:var(--ink)}
+
 #drawer{background:var(--panel);border-left:1px solid var(--ln);box-shadow:-8px 0 24px rgba(0,0,0,.45)}
 .dh b,.dbody h4,#start legend{font-family:var(--ui);color:var(--ink)}
 .tabs button[aria-selected=true]{background:var(--gold);color:#1b1503}
@@ -1826,15 +1840,43 @@ const pileH=n=>{const a=artFor(['card-back']);return `<div class="slot back${a&&
 const backH=()=>{const a=artFor(['card-back']);return `<div class="slot back${a&&a.ok?' hasart':''}" aria-hidden="true"><div class="card back">${a?`<img class="art" alt="" src="${a.src}" onload="ARTOK('${a.k}',this)" onerror="ARTMISS('${a.k}',this)">`:''}<div class="frame"><div class="fa">?</div></div></div></div>`};
 const zone=(n,l0,key,cls)=>{const l=key==='camp'?l0.filter(c=>!(c.type==='equipment'&&c.on)):l0;return `<div class="zone ${cls||''}${l.length?'':' zempty'}" role="group" aria-label="${esc(ui.zp)} ${esc(n)}, ${l.length} card${l.length===1?'':'s'}"><div class="zl">${n}<em>${l.length}</em></div><div class="cs">${l.length?l.map(c=>cardH(c,key)).join(''):'<span class="empty">empty</span>'}</div></div>`};
 /* ---------- hover preview ---------- */
-const pvText=(c,f)=>{const cap=c.cap||c.cn,st=GQ.st(c),l=[];
- l.push(`<b>${esc(cap?capNm(c):c.name)}</b>${f.z==='bg'&&c.rested?' <span class="hint">(Rested)</span>':''}`);
- const kw=(c.kw||[]).length?' · '+esc(c.kw.join(', ')):'',tr=c.tribe?' · '+esc(c.tribe):'';
- if(cap)l.push(`<p>${c.flipped?`Captain · Strength ${st-c.dmg}${(c.dmg||st!==c.str)?' of '+st:''} · ${c.tp} TP`:'Captain'}${tr}${kw}</p>`);
- else l.push(`<p>${c.type==='hire'?`Cost ${c.cost} · Strength ${st-c.dmg}${(c.dmg||st!==c.str)?' of '+st:''} · ${c.tp} TP${tr}`:`${esc(c.type==='action'?'Action':c.type)} · Cost ${c.cost}`}${kw}</p>`);
- const para=t=>String(t).split(/\n\n/).forEach(x=>l.push(`<p>${esc(x)}</p>`));
+const KWT={'optional':'o','once per turn':'o','counter attack':'c','swift':'c','main':'m','auto':'m','permanent':'p','equip':'e','armor':'p','blocker':'p','on attack':'m','your turn':'o',"opponent's turn":'o'};
+const kwFmt=t=>esc(t).replace(/\[([^\]]+)\]/g,(m,k)=>{const b=k.toLowerCase().replace(/\s*\d+$/,'');return `<span class="kwt k${KWT[b]||'o'}">${k}</span>`});
+const pvText=(c,f)=>{const cap=c.cap||c.cn,st=GQ.st(c),l=[],hire=c.type==='hire'&&!cap,live=st-(c.dmg||0),P=c.o!==undefined?S.players[c.o]:null;
+ const typ=cap?'Captain':c.type==='hire'?'Hire':c.type==='action'?'Action':c.type==='equipment'?'Equipment':c.type==='sustainable'?'Sustainable':c.type;
+ const dot=c.col?`<i class="cdot c-${esc(c.col)}" title="${esc(c.col)}"></i>`:'';
+ l.push(`<div class="pvh"><div class="pvn">${esc(cap?capNm(c):c.name)}</div><div class="pvs">${dot}<span class="ty">${typ}</span>${c.tribe?`<span class="tb">${esc(c.tribe)}</span>`:''}${f.z==='bg'&&c.rested?'<span class="st rs">Rested</span>':f.z==='bg'&&hire?'<span class="st ac">Active</span>':''}${c.no?`<span class="no">${esc(c.no)}</span>`:''}</div></div>`);
+ /* stat gems */
+ const base=c.str,delta=st-base,sc=delta>0?'up':delta<0?'dn':'';
+ const gem=(lab,val,cls,sub)=>`<div class="gm ${cls||''}"><span class="gl">${lab}</span><span class="gv">${val}</span>${sub?`<span class="gs">${sub}</span>`:''}</div>`;
+ const g=[gem('Cost',c.cost)];
+ if(hire||(cap&&c.flipped)){g.push(gem('Strength',live+(live!==st?`<small>/${st}</small>`:''),sc,delta?`${base} base ${delta>0?'+':'−'}${Math.abs(delta)}`:''));g.push(gem('TP',c.tp))}
+ else if(cap)g.push(gem('Descend',c.dc,'', 'Crystals'));
+ else if(c.type==='equipment')g.push(gem('Equip',c.eq||0,'','Crystals'));
+ l.push(`<div class="pvg">${g.join('')}</div>`);
+ if(hire&&c.dmg)l.push(`<div class="pvhp"><i style="width:${Math.max(0,Math.round(live/st*100))}%"></i><span>${c.dmg} damage taken</span></div>`);
+ const kws=[...(c.kw||[])];if(kws.length)l.push(`<div class="pvk">${kws.map(k=>`<span class="kwt kp">${esc(k)}</span>`).join('')}</div>`);
+ const para=t=>String(t).split(/\n\n/).forEach(x=>l.push(`<p class="pt">${kwFmt(x)}</p>`));
+ const tx=[];const keep=l.length;
  if(cap){if(c.fx)para(capText(c,!!c.flipped)+((c.flipped||c.ftx)?'':'. Descend: tap '+c.dc+' Crystals.'))}
  else if(c.text)para(c.text);
- else{if(c.armor)l.push(`<p>[Armor ${c.armor}] During combat, this hire takes ${c.armor} less combat damage.</p>`);if(c.type==='action'&&!c.eff)l.push('<p>Destroy one opposing Hire.</p>');GQ.abilities(c).filter(a=>a.text).forEach(a=>l.push(`<p>${esc(a.text)}</p>`))}
+ else{if(c.armor)l.push(`<p class="pt">${kwFmt('[Armor '+c.armor+'] During combat, this hire takes '+c.armor+' less combat damage.')}</p>`);if(c.type==='action'&&!c.eff)l.push('<p class="pt">Destroy one opposing Hire.</p>');GQ.abilities(c).filter(a=>a.text).forEach(a=>l.push(`<p class="pt">${kwFmt(a.text)}</p>`))}
+ /* buffs */
+ const B=[],n=(v,t,why)=>B.push(`<li class="${v>0?'up':v<0?'dn':''}"><b>${v>0?'+':v<0?'−':''}${v?Math.abs(v):''}</b><span>${t}<em>${why||''}</em></span></li>`);
+ if(c.bonus)n(c.bonus,'Strength','until the end of this turn');
+ if(c.bb)n(c.bb,'Strength','until the end of this battle');
+ if(c.pc)n(c.pc,'Strength','permanent counter');
+ if(c.pb)n(c.pb,'Strength','from a passive effect');
+ if(c.dp)n(c.dp,'combat damage','dealt in battle (does not change Strength)');
+ if(c.dr)B.push(`<li class="sh"><b>⛨</b><span>${c.dr>=1e6?'Takes no combat damage':'Takes '+c.dr+' less damage'}<em>until the end of this turn</em></span></li>`);
+ [...new Set(c.kwx||[])].forEach(k=>B.push(`<li class="up"><b>★</b><span>Gains ${esc(k)}<em>until the end of this turn</em></span></li>`));
+ [...new Set(c.kwp||[])].forEach(k=>B.push(`<li class="up"><b>★</b><span>Has ${esc(k)}<em>from a passive effect</em></span></li>`));
+ (c.rs||[]).forEach(r=>B.push(`<li class="dn"><b>✕</b><span>Restricted: ${esc(r)}</span></li>`));
+ if(P){if(hire||cap){P.camp.filter(q=>q.type==='equipment'&&q.on===c.id).forEach(q=>B.push(`<li class="eq"><b>⚒</b><span>Equipped: ${esc(q.name)}<em>${esc((q.text||'').replace(/\n+/g,' ').slice(0,90))}</em></span></li>`))}
+  if(c.type==='equipment'&&c.on){const w=safeFind(c.on);B.push(`<li class="eq"><b>⚒</b><span>Equipped to ${w?esc(w.c.name):'a Hire'}</span></li>`)}}
+ if(f.z==='bg'&&hire&&S.cfg.summoningSickness&&c.rec===S.turn&&c.o===S.cur)B.push(`<li class="dn"><b>…</b><span>Just recruited<em>cannot attack this turn</em></span></li>`);
+ if(c.used)B.push(`<li><b>✓</b><span>Ability used this turn</span></li>`);
+ if(B.length)l.push(`<div class="pvb"><div class="bt">Buffs &amp; effects</div><ul>${B.join('')}</ul></div>`);
  return l.join('')};
 function showPv(id,x){const el=$('pv');if(!el)return;const f=safeFind(id);if(!f||(f.c.type==='crystal')||(f.z==='hand'&&isAI(f.pi)&&!S.ai.show)){el.className='';return}
  const c=f.c;el.innerHTML=`<div class="pvc">${cardH(Object.assign({},c,{rested:false,att:false}),'pv')}</div><div class="pvt">${pvText(c,f)}</div>`;el.className='on'+((x!==undefined&&x<innerWidth/2)?' r':'')}
