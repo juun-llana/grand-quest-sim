@@ -21,10 +21,14 @@ const GQ = (() => {
   // The eight plain test Hires (cost 1 to 8, Strength 200 + 200 per cost) used by the generic decks.
   const HIRES8 = Array.from({ length: 8 }, (_, i) => i + 1).map(c => ({
     name: 'Hire ' + c,
+    no: 'PH-HIRE-' + c, // placeholder, not a real card yet
     cost: c,
     str: 200 + 200 * c,
     n: 4,
   }));
+  // RULE FOR EVERY CARD: it has a unique card number in its `no` field (ST01-004), and everything that needs
+  // to point at a card (targeting, conditions, art, deck lists, tests) uses that number, never the name.
+  // Add each new card to a deck list and the CARD registry checks it for you (missing or duplicate numbers fail at load).
   // HOW A CARD IS WRITTEN. A card is a plain object; the fields you will touch most:
   //   name, type ('hire' | 'action' | 'equipment' ...), cost, str (Strength), tp (Treasure Points),
   //   col (colour), tribe, no (card number), n (how many copies go in the deck), kw (keywords, e.g. ['blocker'])
@@ -70,10 +74,11 @@ const GQ = (() => {
     ],
   };
   // The old placeholder action card (kept for the generic decks and older saved games).
-  const DESTROY = { name: 'Destroy One Hire', type: 'action', cost: 5, n: 4 };
+  const DESTROY = { name: 'Destroy One Hire', no: 'PH-DESTROY', type: 'action', cost: 5, n: 4 };
   /* Mordanis kill spell: power decides what you can remove */
   const CRUSH = {
     name: 'Crush the Weak',
+    no: 'TEMP-CRUSH', // TEMPORARY: replace with the real card number
     type: 'action',
     cost: 5,
     n: 2,
@@ -232,7 +237,7 @@ const GQ = (() => {
         on: 'strength',
         role: 'tgt',
         who: 'ally',
-        cond: [{ c: 'evSrc', cap: true, cn: 'Mordanis', owner: 'you' }],
+        cond: [{ c: 'evSrc', cap: true, no: 'ST01-001', owner: 'you' }],
         effect: [{ op: 'strength', n: 200, to: 'self' }],
         text: "[Auto] When your card's strength is increased by your {Mordanis} Captain's effect: This card gains +200 strength until the end of this turn.",
       },
@@ -431,7 +436,7 @@ const GQ = (() => {
         front: 200,
         back: 300,
         descend: 5,
-        id: 'ST01-001',
+        no: 'ST01-001',
         frontName: 'Crimson Knight, Mordanis',
         backName: 'Mordanis | Crimson Knight',
         tribe: 'Human/Knight',
@@ -445,6 +450,7 @@ const GQ = (() => {
   /* Radiant Fox: first yellow Hire */
   const FOX = {
     name: 'Radiant Fox',
+    no: 'PH-FOX',
     type: 'hire',
     cost: 2,
     str: 300,
@@ -464,7 +470,7 @@ const GQ = (() => {
             zone: 'hand',
             type: 'hire',
             cost: { min: 2, max: 2 },
-            notName: 'Radiant Fox',
+            notNo: 'PH-FOX',
           },
         },
         effect: [{ op: 'play', to: 't1' }],
@@ -474,6 +480,7 @@ const GQ = (() => {
   };
   const SEVER = {
     name: 'Severance',
+    no: 'PH-SEVER',
     type: 'action',
     cost: 6,
     n: 4,
@@ -489,9 +496,10 @@ const GQ = (() => {
   ).concat([
     FOX,
     SEVER,
-    { name: 'Initiate', cost: 2, str: 100, n: 4 },
+    { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 4 },
     {
       name: 'Ciradyn',
+      no: 'PH-CIRADYN',
       cap: true,
       fx: 'ward',
       n: 1,
@@ -503,6 +511,21 @@ const GQ = (() => {
       descend: 5,
     },
   ]);
+  // CARD REGISTRY: every card, looked up by its CARD NUMBER (CARD['ST01-004'] is Lava Bat).
+  // The number is the one permanent identity of a card. Names can change; numbers never do.
+  // Always refer to a card by number in rules, targeting, art, saved decks and tests.
+  // Loading fails loudly if a card has no number, or two different cards share one.
+  // Numbers starting 'PH-' are placeholders for cards that do not exist yet; 'TEMP-' means a number is missing.
+  const CARD = {};
+  [DESTROY].concat(DECK_M, DECK_C).forEach(e => {
+    if (!e.no) throw Error('Card without a card number: ' + e.name);
+    const o = CARD[e.no];
+    if (o && o.name !== e.name)
+      throw Error('Card number ' + e.no + ' is used by both ' + o.name + ' and ' + e.name);
+    if (!o) CARD[e.no] = e;
+  });
+  // The card number for a card name (only used to upgrade old saved games that predate card numbers).
+  const noOfName = nm => (Object.values(CARD).find(e => e.name === nm) || {}).no;
   // DEF = the default rule settings. Every New game starts from these; CFGNOTE (just below) explains each one.
   // The 'PROVISIONAL' ones are rules the designer has not finalised yet.
   const DEF = {
@@ -620,6 +643,7 @@ const GQ = (() => {
       );
     Object.assign(c, {
       cap: true,
+      no: e.no,
       cn: nm,
       rush: e.rush !== false,
       fx: e.fx || 'boost',
@@ -1245,11 +1269,7 @@ const GQ = (() => {
     if (sp.type && sp.type !== 'any' && c.type !== sp.type) return false;
     if (sp.type === 'hire' && c.cap) return false;
     // a Captain is never a Hire for targeting, even Descended
-    if (
-      sp.not === 'self' &&
-      c.id === srcId
-    )
-      return false;
+    if (sp.not === 'self' && c.id === srcId) return false;
     for (const k of [].concat(sp.is || [])) {
       if (
         (k === 'rested' && !c.rested) ||
@@ -1282,8 +1302,9 @@ const GQ = (() => {
     }
     if (sp.distinct && ch && ch[sp.distinct] === c.id)
       return false; /* distinct:'t1' = not the card already chosen for slot t1 */
-    if (sp.notName && [].concat(sp.notName).includes(c.name)) return false;
-    if (sp.name && ![].concat(sp.name).includes(c.name)) return false;
+    // target rules name cards by CARD NUMBER (never by name): notNo = not these cards, no = only these
+    if (sp.notNo && [].concat(sp.notNo).includes(c.no)) return false;
+    if (sp.no && ![].concat(sp.no).includes(c.no)) return false;
     if (sp.col && c.col !== sp.col) return false;
     if (sp.kw && !hasKw(c, sp.kw)) return false;
     return true;
@@ -1336,7 +1357,7 @@ const GQ = (() => {
         if (
           !f ||
           (k.cap && !f.c.cap) ||
-          (k.cn && f.c.cn !== k.cn) ||
+          (k.no && f.c.no !== k.no) ||
           (k.owner === 'you' && f.c.o !== ctrl)
         )
           return false;
@@ -3394,6 +3415,12 @@ const GQ = (() => {
     c.decks.ciradyn.forEach(e => {
       if (e.name === 'Initiate' && e.n === 1) e.n = 4;
     });
+    // old saves: give every deck entry and card its card number (looked up by name, once)
+    Object.values(c.decks).forEach(d =>
+      d.forEach(e => {
+        if (!e.no) e.no = noOfName(e.cap && e.name === 'Captain' ? 'Mordanis' : e.name);
+      })
+    );
     Object.values(c.decks).forEach(d =>
       d.forEach(e => {
         if (e.cap) {
@@ -3405,6 +3432,7 @@ const GQ = (() => {
     (s.players || []).forEach(p =>
       ZONES.forEach(z =>
         (p[z] || []).forEach(x => {
+          if (!x.no) x.no = noOfName(x.cn || x.name);
           if (x.cap && !x.fx) {
             x.fx = 'boost';
             x.cn = 'Mordanis';
@@ -3799,6 +3827,7 @@ const GQ = (() => {
   return {
     AIX,
     CARDS: { CRUSH, BPARRY, SLASH, SLIDE, SWORD },
+    CARD,
     DEF,
     CFGNOTE,
     ZONES,

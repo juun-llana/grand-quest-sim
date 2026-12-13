@@ -308,7 +308,7 @@ function runTests() {
   {
     const dm = GQ.newGame({ deckSel: ['mordanis', 'ciradyn'] }),
       dc = dm.players[1],
-      ini = [...dc.deck, ...dc.hand].filter(c => c.name === 'Initiate');
+      ini = [...dc.deck, ...dc.hand].filter(c => c.no === 'PH-INITIATE');
     ok(
       '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 40 cards (four 100 Strength cost-2 Initiates) + Ciradyn; mixed matches allowed',
       dm.players[0].deck.length + dm.players[0].hand.length === 50 &&
@@ -1138,7 +1138,7 @@ function runTests() {
   {
     const x = GQ.blank({ startCrystals: 6, threshold: 99 });
     x.phase = 'main';
-    const e = GQ.DEF.decks.ciradyn.find(d => d.name === 'Severance');
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-SEVER');
     const A = put(x, 1, 'bg', 900, 1, { rested: true }),
       B = put(x, 1, 'bg', 900, 1),
       C = put(x, 1, 'bg', 900, 1, { rested: true });
@@ -1167,7 +1167,7 @@ function runTests() {
     const mk = () => {
       const x = GQ.blank({ startCrystals: 6, threshold: 99 });
       x.phase = 'main';
-      const e = GQ.DEF.decks.ciradyn.find(d => d.name === 'Radiant Fox');
+      const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-FOX');
       const F1 = GQ.fxAttach(x, GQ.mk(x, 0, 'Radiant Fox', 2, 300, 'hire', 1), e),
         F2 = GQ.fxAttach(x, GQ.mk(x, 0, 'Radiant Fox', 2, 300, 'hire', 1), e),
         T2 = GQ.mk(x, 0, 'Two', 2, 500, 'hire', 1),
@@ -1456,7 +1456,7 @@ function runTests() {
   {
     const g = GQ.newGame({ tpScale: 1 }),
       all = x => x.players[0].deck.concat(x.players[0].hand),
-      cg = all(g).filter(c => c.name === 'Cave Goblin'),
+      cg = all(g).filter(c => c.no === 'ST01-002'),
       gs = GQ.newGame({}),
       gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] });
     ok(
@@ -1475,13 +1475,13 @@ function runTests() {
             !(c.kw || []).length
         ) &&
         all(gs)
-          .filter(c => c.name === 'Cave Goblin')
+          .filter(c => c.no === 'ST01-002')
           .every(c => c.tp === 5) &&
-        !all(g).some(c => c.name === 'Hire 1') &&
+        !all(g).some(c => c.no === 'PH-HIRE-1') &&
         all(g).length === 50 &&
-        gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.name === 'Hire 1').length ===
+        gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-1').length ===
           4 &&
-        !gc.players[0].deck.some(c => c.name === 'Cave Goblin')
+        !gc.players[0].deck.some(c => c.no === 'ST01-002')
     );
   }
   {
@@ -1529,7 +1529,7 @@ function runTests() {
     );
   }
   {
-    const E = GQ.DEF.decks.mordanis.find(d => d.name === 'Dynamite Goblin');
+    const E = GQ.DEF.decks.mordanis.find(d => d.no === 'ST01-003');
     const mk = (cfg, pre) => {
       const x = GQ.blank(
         Object.assign({ startCrystals: 6, threshold: 99999, destMax: 1000, tpScale: 1 }, cfg || {})
@@ -1607,7 +1607,7 @@ function runTests() {
       );
     }
     {
-      const BE = GQ.DEF.decks.mordanis.find(d => d.name === 'Burgin the Brute');
+      const BE = GQ.DEF.decks.mordanis.find(d => d.no === 'ST01-012');
       const mkB = () => {
         const x = GQ.blank({ startCrystals: 6, threshold: 99999, destMax: 3000, tpScale: 1 });
         x.phase = 'main';
@@ -1641,10 +1641,10 @@ function runTests() {
       };
       const g = GQ.newGame({}),
         dk = g.players[0].deck.concat(g.players[0].hand),
-        bg = dk.filter(c => c.name === 'Burgin the Brute'),
-        h6 = dk.filter(c => c.name === 'Hire 6');
+        bg = dk.filter(c => c.no === 'ST01-012'),
+        h6 = dk.filter(c => c.no === 'PH-HIRE-6');
       const gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] }),
-        ch6 = gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.name === 'Hire 6');
+        ch6 = gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-6');
       ok(
         '65 Burgin the Brute (ST01-012): in the Mordanis deck as a red Human/Knight Hire, cost 6, Strength 1100, 10 TP at the default scale (2 x 5), [Armor 200] + the On Attack text; replaces the placeholder Hire 6 (the deck is now 50); Ciradyn deck untouched',
         bg.length === 4 &&
@@ -1767,7 +1767,7 @@ function runTests() {
       }
     }
     {
-      const LE = GQ.DEF.decks.mordanis.find(d => d.name === 'Lava Bat');
+      const LE = GQ.DEF.decks.mordanis.find(d => d.no === 'ST01-004');
       const mkL = () => {
         const x = GQ.blank({ startCrystals: 6, threshold: 99999, destMax: 3000, tpScale: 1 });
         x.phase = 'main';
@@ -1801,7 +1801,7 @@ function runTests() {
       };
       const g = GQ.newGame({}),
         gd = g.players[0].deck.concat(g.players[0].hand),
-        lb = gd.filter(c => c.name === 'Lava Bat'),
+        lb = gd.filter(c => c.no === 'ST01-004'),
         gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] });
       ok(
         '66 Lava Bat (ST01-004): in the Mordanis deck as a red Beast Hire, cost 2, Strength 500, TP 1 (5 at the default scale), a Swift activated ability that Rests it; it replaces the four placeholder Initiates (the deck is now 50); the Ciradyn deck is untouched',
@@ -1818,9 +1818,9 @@ function runTests() {
               GQ.abilities(c)[0].cost[0].op === 'restSelf' &&
               /^\[Swift\]/.test(GQ.abilities(c)[0].text)
           ) &&
-          gd.filter(c => c.name === 'Initiate').length === 0 &&
+          gd.filter(c => c.no === 'PH-INITIATE').length === 0 &&
           g.players[0].deck.length + g.players[0].hand.length === 50 &&
-          gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.name === 'Initiate')
+          gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-INITIATE')
             .length === 4
       );
       {
@@ -1973,7 +1973,7 @@ function runTests() {
           'bg',
           'Lavalin Mage',
           700,
-          GQ.DEF.decks.mordanis.find(e => e.name === 'Lavalin Mage'),
+          GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-005'),
           { cost: 3, rec: -1 }
         );
         const B = fxC(x, 0, 'bg', 'Booster', 900, {
@@ -2010,7 +2010,7 @@ function runTests() {
       const use = (x, B, L) =>
         GQ.act(x, { t: 'activate', id: B.id, ab: 'b', targets: { t1: L.id } });
       {
-        const c = GQ.DEF.decks.mordanis.find(e => e.name === 'Lavalin Mage'),
+        const c = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-005'),
           g = GQ.newGame({}),
           all = g.players[0].deck.concat(g.players[0].hand);
         ok(
@@ -2022,9 +2022,9 @@ function runTests() {
             c.tribe === 'Wizard' &&
             c.no === 'ST01-005' &&
             c.n === 4 &&
-            !GQ.DEF.decks.mordanis.some(e => e.name === 'Hire 3') &&
+            !GQ.DEF.decks.mordanis.some(e => e.no === 'PH-HIRE-3') &&
             all.length === 50 &&
-            all.filter(q => q.name === 'Lavalin Mage').length === 4
+            all.filter(q => q.no === 'ST01-005').length === 4
         );
       }
       {
@@ -2149,7 +2149,7 @@ function runTests() {
     }
     /* 68: Laval Captain (ST01-006) */
     {
-      const LD = GQ.DEF.decks.mordanis.find(e => e.name === 'Laval Captain');
+      const LD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-006');
       const mkV = fn => {
         const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 1000 });
         x.phase = 'main';
@@ -2184,9 +2184,9 @@ function runTests() {
             LD.tribe === 'Human' &&
             LD.no === 'ST01-006' &&
             LD.n === 4 &&
-            !GQ.DEF.decks.mordanis.some(e => e.name === 'Hire 4') &&
+            !GQ.DEF.decks.mordanis.some(e => e.no === 'PH-HIRE-4') &&
             all.length === 50 &&
-            all.filter(q => q.name === 'Laval Captain').length === 4
+            all.filter(q => q.no === 'ST01-006').length === 4
         );
       }
       {
@@ -2293,7 +2293,7 @@ function runTests() {
     }
     /* 69: Smart AI holds up Laval Captain */
     {
-      const LD = GQ.DEF.decks.mordanis.find(e => e.name === 'Laval Captain');
+      const LD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-006');
       const mkG = threat => {
         const x = GQ.blank({ startCrystals: 0, threshold: 40, tpScale: 5, destMax: 2000 });
         x.phase = 'main';
@@ -2351,7 +2351,7 @@ function runTests() {
     }
     /* 70: Charhound (ST01-007), reworked: 800 Strength, [Auto] [Once Per Turn] destroy up to 1 opposing Hire with 700 or less Strength when its strength is increased by your card effect */
     {
-      const CD = GQ.DEF.decks.mordanis.find(e => e.name === 'Charhound'),
+      const CD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-007'),
         PUMP = {
           ab: [
             {
@@ -2548,8 +2548,8 @@ function runTests() {
       }
       /* 70m: every recruit opens an Effect Window (Swift responses). Lava Bat + Charhound on the other side can pop the new Hire. */
       {
-        const CD = GQ.DEF.decks.mordanis.find(e => e.name === 'Charhound'),
-          BD = GQ.DEF.decks.mordanis.find(e => e.name === 'Lava Bat');
+        const CD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-007'),
+          BD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-004');
         const mk3 = withBat => {
           const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
           x.phase = 'main';
@@ -2602,7 +2602,7 @@ function runTests() {
     }
     /* 71: Crimson Squire, Karis (ST01-008) */
     {
-      const KD = GQ.DEF.decks.mordanis.find(e => e.name === 'Crimson Squire, Karis');
+      const KD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-008');
       const mkK = fn => {
         let s = GQ.newGame({}),
           k = 0;
@@ -2648,9 +2648,9 @@ function runTests() {
             KD.tribe === 'Human/Knight' &&
             KD.no === 'ST01-008' &&
             KD.n === 2 &&
-            !GQ.DEF.decks.mordanis.some(e => e.name === 'Hire 7') &&
+            !GQ.DEF.decks.mordanis.some(e => e.no === 'PH-HIRE-7') &&
             all.length === 50 &&
-            all.filter(q => q.name === 'Crimson Squire, Karis').length === 2
+            all.filter(q => q.no === 'ST01-008').length === 2
         );
       }
       {
@@ -2707,7 +2707,7 @@ function runTests() {
           K2.rec = -1;
           s.players[0].bg.push(K2);
         });
-        const K2 = s.players[0].bg.filter(c => c.name === 'Crimson Squire, Karis')[1];
+        const K2 = s.players[0].bg.filter(c => c.no === 'ST01-008')[1];
         let y = go(GQ.act(s, { t: 'capAbility', id: cap.id, target: A.id }));
         ok('71f Two Karis both trigger (+200 each)', st(y, K) === 1100 && st(y, K2) === 1100);
       }
@@ -2735,7 +2735,7 @@ function runTests() {
     }
     /* 72: Mountain Ogre (ST01-009), the first Blocker */
     {
-      const OD = GQ.DEF.decks.mordanis.find(e => e.name === 'Mountain Ogre');
+      const OD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-009');
       const mkO = (atk, fn) => {
         const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
         x.phase = 'main';
@@ -2780,7 +2780,7 @@ function runTests() {
             (OD.kw || []).includes('blocker') &&
             !GQ.DEF.decks.mordanis.some(e => /^Hire \d$/.test(e.name)) &&
             all.length === 50 &&
-            all.filter(q => q.name === 'Mountain Ogre').length === 2
+            all.filter(q => q.no === 'ST01-009').length === 2
         );
       }
       {
@@ -2951,8 +2951,8 @@ function runTests() {
             const a = g.players[0].deck.concat(g.players[0].hand);
             return (
               a.length === 50 &&
-              a.filter(c => c.name === 'Lava Slide').length === 2 &&
-              a.filter(c => c.name === 'Crush the Weak').length === 2
+              a.filter(c => c.no === 'ST01-015').length === 2 &&
+              a.filter(c => c.no === 'TEMP-CRUSH').length === 2
             );
           })(GQ.newGame({}))
       );
@@ -3066,7 +3066,7 @@ function runTests() {
               if (
                 a.t === 'activate' &&
                 GQ.tryFind(g, a.id) &&
-                GQ.tryFind(g, a.id).c.name === 'Lava Slide'
+                GQ.tryFind(g, a.id).c.no === 'ST01-015'
               )
                 pl++;
               g = GQ.act(g, a);
@@ -3121,7 +3121,7 @@ function runTests() {
             SW.n === 2 &&
             SW.col === 'red' &&
             all.length === 50 &&
-            all.filter(q => q.name === 'Laval Sword').length === 2
+            all.filter(q => q.no === 'ST01-017').length === 2
         );
       }
       {
@@ -3436,7 +3436,7 @@ function runTests() {
           const B = GQ.fxAttach(
             x,
             GQ.mk(x, 0, 'Bat', 2, 500, 'hire', 1),
-            GQ.DEF.decks.mordanis.find(e => e.name === 'Lava Bat')
+            GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-004')
           );
           B.rec = -1;
           x.players[0].bg.push(B);
@@ -3529,8 +3529,8 @@ function runTests() {
             const a = g.players[0].deck.concat(g.players[0].hand);
             return (
               a.length === 50 &&
-              a.filter(c => c.name === 'Laval Sword Slash').length === 2 &&
-              a.filter(c => c.name === 'Crimson Squire, Karis').length === 2
+              a.filter(c => c.no === 'ST01-014').length === 2 &&
+              a.filter(c => c.no === 'ST01-008').length === 2
             );
           })(GQ.newGame({}))
       );
@@ -3655,7 +3655,7 @@ function runTests() {
               if (
                 a.t === 'activate' &&
                 GQ.tryFind(g, a.id) &&
-                GQ.tryFind(g, a.id).c.name === 'Laval Sword Slash'
+                GQ.tryFind(g, a.id).c.no === 'ST01-014'
               )
                 pl++;
               g = GQ.act(g, a);
@@ -3722,8 +3722,8 @@ function runTests() {
           BP.no === 'ST01-013' &&
           /Counter Attack/.test(BP.text) &&
           (g =>
-            g.players[0].deck.concat(g.players[0].hand).filter(c => c.name === 'Blazing Parry')
-              .length === 4)(GQ.newGame({}))
+            g.players[0].deck.concat(g.players[0].hand).filter(c => c.no === 'ST01-013').length ===
+            4)(GQ.newGame({}))
       );
       {
         const { x, A, P } = mkP2(1000, 800, { dest: 600 });
@@ -3860,7 +3860,7 @@ function runTests() {
               if (
                 a.t === 'activate' &&
                 GQ.tryFind(g, a.id) &&
-                GQ.tryFind(g, a.id).c.name === 'Blazing Parry'
+                GQ.tryFind(g, a.id).c.no === 'ST01-013'
               )
                 pl++;
               g = GQ.act(g, a);
@@ -3883,7 +3883,7 @@ function runTests() {
     }
     /* 75: Crimson Tactician, Salem (ST01-011) */
     {
-      const SD = GQ.DEF.decks.mordanis.find(e => e.name === 'Crimson Tactician, Salem'),
+      const SD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-011'),
         CD2 = {
           ab: [
             {
@@ -3949,7 +3949,7 @@ function runTests() {
             SD.no === 'ST01-011' &&
             SD.n === 2 &&
             all.length === 50 &&
-            all.filter(q => q.name === 'Crimson Tactician, Salem').length === 2
+            all.filter(q => q.no === 'ST01-011').length === 2
         );
       }
       {
@@ -4035,7 +4035,7 @@ function runTests() {
         const B = GQ.fxAttach(
           x,
           GQ.mk(x, 0, 'Goblin Brute', 5, 1000, 'hire', 2),
-          GQ.DEF.decks.mordanis.find(d => d.name === 'Goblin Brute')
+          GQ.DEF.decks.mordanis.find(d => d.no === 'ST01-010')
         );
         x.players[0].hand.push(B);
         const es = opp.map(([str, rested]) => {
@@ -4060,7 +4060,7 @@ function runTests() {
         return y;
       };
       {
-        const e = GQ.DEF.decks.mordanis.find(d => d.name === 'Goblin Brute');
+        const e = GQ.DEF.decks.mordanis.find(d => d.no === 'ST01-010');
         ok(
           '74a Goblin Brute: cost 5, 1000 Strength, 2 TP, Goblin, 4 copies in the Mordanis deck (deck is now 50 with Crush the Weak kept)',
           e &&
@@ -4069,7 +4069,7 @@ function runTests() {
             e.tp === 2 &&
             e.tribe === 'Goblin' &&
             e.n === 4 &&
-            GQ.DEF.decks.mordanis.some(d => d.name === 'Crush the Weak')
+            GQ.DEF.decks.mordanis.some(d => d.no === 'TEMP-CRUSH')
         );
       }
       {
@@ -4344,7 +4344,7 @@ function runTests() {
     {
       const g = GQ.newGame({ tpScale: 1 }),
         all = x => x.players[0].deck.concat(x.players[0].hand),
-        dg = all(g).filter(c => c.name === 'Dynamite Goblin'),
+        dg = all(g).filter(c => c.no === 'ST01-003'),
         gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] });
       ok(
         '62h Dynamite Goblin in the Mordanis deck: 4 copies replace the placeholder Hire 2, red Goblin, cost 2, Strength 500, 1 TP, effect text matches the card; deck is now 50; Ciradyn deck untouched (its 2 Hire 2 remain)',
@@ -4361,11 +4361,11 @@ function runTests() {
               c.ab[0].text ===
                 '[Optional] [On Recruit] Choose a Destination: Deal 200 damage to the chosen Destination.'
           ) &&
-          !all(g).some(c => c.name === 'Hire 2') &&
+          !all(g).some(c => c.no === 'PH-HIRE-2') &&
           all(g).length === 50 &&
-          gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.name === 'Hire 2').length ===
+          gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-2').length ===
             2 &&
-          !gc.players[0].deck.some(c => c.name === 'Dynamite Goblin')
+          !gc.players[0].deck.some(c => c.no === 'ST01-003')
       );
     }
     {
@@ -4387,6 +4387,58 @@ function runTests() {
         !er2 && g.winner !== null
       );
     }
+  }
+  /* 71: CARD NUMBERS. Every card is identified by its number (CARD['ST01-004'] = Lava Bat), never by name */
+  {
+    const decks = Object.values(GQ.DEF.decks).flat();
+    ok(
+      '71a Every card in every deck has a card number, and the registry has one entry per number',
+      decks.every(e => e.no && GQ.CARD[e.no] && GQ.CARD[e.no].name === e.name)
+    );
+    const byNo = {};
+    Object.values(GQ.CARD).forEach(e => (byNo[e.name] = (byNo[e.name] || 0) + 1));
+    ok(
+      '71b No two cards share a name or a number (one registry entry per card)',
+      Object.values(byNo).every(n => n === 1)
+    );
+    ok(
+      '71c Real cards map number to name: ST01-001 Mordanis, ST01-004 Lava Bat, ST01-007 Charhound, ST01-017 Laval Sword',
+      GQ.CARD['ST01-001'].name === 'Mordanis' &&
+        GQ.CARD['ST01-004'].name === 'Lava Bat' &&
+        GQ.CARD['ST01-007'].name === 'Charhound' &&
+        GQ.CARD['ST01-017'].name === 'Laval Sword'
+    );
+    const g = GQ.newGame({});
+    const cards = g.players.flatMap(p => [...p.deck, ...p.hand, ...p.capz]);
+    ok(
+      '71d Every card in a new game (including both Captains) carries its card number',
+      cards.length > 0 && cards.every(c => c.no && GQ.CARD[c.no])
+    );
+    const old = JSON.parse(JSON.stringify(g));
+    const strip = o => {
+      if (Array.isArray(o)) o.forEach(strip);
+      else if (o && typeof o === 'object') {
+        delete o.no;
+        Object.values(o).forEach(strip);
+      }
+    };
+    strip(old);
+    const up = GQ.migrate(old);
+    const cards2 = up.players.flatMap(p => [...p.deck, ...p.hand, ...p.capz]);
+    ok(
+      '71e An old saved game with no card numbers is upgraded by name on load (every card and deck entry gets its number back)',
+      cards2.every(c => c.no && GQ.CARD[c.no]) &&
+        Object.values(up.cfg.decks)
+          .flat()
+          .every(e => e.no)
+    );
+    let threw = '';
+    try {
+      GQ.act(g, { t: 'recruit', id: 'nope' });
+    } catch (e) {
+      threw = e.message;
+    }
+    ok('71f (sanity) the engine still rejects a bad card id after the card-number change', !!threw);
   }
   return R.join('\n');
 }

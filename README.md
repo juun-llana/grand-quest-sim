@@ -55,3 +55,13 @@ The code is formatted with Prettier (settings in `.prettierrc.json`). After edit
 
 then `npm run build` and `npm test`. `src/art-data.js` and `src/vendor/` are left alone on purpose.
 Each source file starts with a comment saying what it is for, and every function has a one-line comment above it.
+
+## Cards are identified by card number
+
+Every card has a unique number in its `no` field (for example `ST01-004` is Lava Bat). Use the number,
+never the name, anywhere the code needs to point at a card: target rules (`no` / `notNo`), conditions,
+art file names (`art/st01-004.png`; the card name still works as a fallback), deck lists and tests.
+`GQ.CARD['ST01-004']` returns a card's definition. The game refuses to load if a card has no number or two
+cards share one, and tests 71a to 71f check this. Numbers starting `PH-` are placeholders for cards that do not
+exist yet, and `TEMP-` marks a number that still has to be filled in (Crush the Weak is `TEMP-CRUSH`).
+Names can still be changed freely: they are only what the player reads.

@@ -70,6 +70,14 @@ async function artClear() {
   } catch (e) {}
   render();
 }
+// Turns a file-name key into the card-number key when it is a card's name:
+// 'lava-bat' -> 'st01-004', 'mordanis-descended' -> 'st01-001-descended'. Other names are kept as they are.
+function artKeyOf(k) {
+  const m = /-descended$/.exec(k),
+    base = m ? k.slice(0, m.index) : k,
+    e = Object.values(GQ.CARD).find(x => slug(x.name) === base);
+  return e ? slug(e.no) + (m ? '-descended' : '') : k;
+}
 // Adds image files (dropped or picked) as card art. The file name decides the card: lava-bat.png.
 function artFiles(files) {
   const jobs = [...files]
@@ -77,7 +85,7 @@ function artFiles(files) {
     .map(
       f =>
         new Promise(res => {
-          const k = slug(f.name.replace(/\.[a-z0-9]+$/i, '')),
+          const k = artKeyOf(slug(f.name.replace(/\.[a-z0-9]+$/i, ''))),
             fr = new FileReader();
           fr.onload = () => {
             const im = new Image();

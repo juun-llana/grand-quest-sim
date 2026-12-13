@@ -372,3 +372,11 @@ The new-game menu's option cards used the class `mc`, which the turn strip also 
 - The game is saved on the device after every move (and when the page is hidden). After a reload or after the phone killed the tab: opening the same invite link rejoins automatically, and opening the page normally shows "Online game in progress, Rejoin / Forget" at the top of the New game box. The save is dropped when the game ends, on Forget, or on New.
 - Saves older than 6 hours are ignored. If the room expired, the game says so and asks you to press New.
 Tested with two browsers against a local copy of the worker: drop and auto-reconnect, a move made while the other side was away (blocked), a lost move (resynced), reload of the joiner (auto rejoin), reload of both (Rejoin), Forget, and a stranger trying the room (refused).
+
+## Cards are identified by card number
+
+Every card has a unique `no` (ST01-004 = Lava Bat) and the whole codebase refers to cards by it: target rules use
+`no` / `notNo` (were `name` / `notName`), the Karis condition uses the Captain's number (ST01-001), card art is found
+by number first (`art/st01-004.png`) then by name, and tests look cards up by number. `GQ.CARD[no]` is the registry;
+loading fails on a missing or duplicate number. Old saved games get their numbers filled in by name when loaded.
+Placeholder cards use `PH-...` numbers. Crush the Weak has no real number yet (`TEMP-CRUSH`).

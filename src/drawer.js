@@ -23,34 +23,38 @@ const logHtml = () =>
 function artHtml() {
   const keys = [];
   const seen = new Set();
-  const add = (k, label) => {
+  const add = (k, label, alt) => {
     if (!seen.has(k)) {
       seen.add(k);
-      keys.push([k, label]);
+      keys.push([k, label, alt]);
     }
   };
   Object.values(S.cfg.decks).forEach(d =>
     d.forEach(e => {
-      const base = slug(
-        e.img
-          ? String(e.img)
-              .replace(/\.[a-z0-9]+$/i, '')
-              .split('/')
-              .pop()
-          : e.name
-      );
-      add(base, e.name);
-      if (e.cap) add(base + '-descended', e.name + ' (Descended side, optional)');
+      const base = slug(e.no);
+      add(base, e.no + ' ' + e.name, slug(e.name));
+      if (e.cap)
+        add(
+          base + '-descended',
+          e.no + ' ' + e.name + ' (Descended side, optional)',
+          slug(e.name) + '-descended'
+        );
     })
   );
   add('card-back', 'Card back (hidden hands, draw pile)');
-  const have = k => (ART.map[k] ? 'added here' : ART.ok.has(k) ? 'art/ folder' : '');
+  // art counts as present under its card number or (older files) its card name
+  const have = (k, alt) =>
+    ART.map[k] || ART.map[alt]
+      ? 'added here'
+      : ART.ok.has(k) || ART.ok.has(alt)
+        ? 'art/ folder'
+        : '';
   return `<h4>Card art</h4><p class="hint">Each card is shown with its PNG when one exists, and with a generated card frame when not. Live values (current Strength, Rested, damage, bonuses) are drawn on top of your art. Cards are 5:7; name each file after the card.</p>
  <div class="drop" id="drop">Drop PNG files here<br><label>or <input type="file" id="artin" accept="image/*" multiple></label></div>
  ${ART.persist ? '' : '<div class="warnbox">This browser is not keeping images between visits here. They stay until you close the page; use the art/ folder for permanent art.</div>'}
- <p class="hint">Or put files in a folder named <b>art</b> next to this HTML file (for example <b>art/hire-3.png</b>) and reload. Files you add here take priority over the folder.</p>
+ <p class="hint">Or put files in a folder named <b>art</b> next to this HTML file (for example <b>art/st01-004.png</b>) and reload. Files you add here take priority over the folder.</p>
  <div class="bar"><button data-g="artclear">Remove art added here</button></div>
- <table class="art"><tr><th>Card</th><th>File name</th><th>Status</th></tr>${keys.map(([k, l]) => `<tr><td>${esc(l)}</td><td><code>${k}.png</code></td><td class="${have(k) ? 'ok' : 'no'}">${have(k) ? '✓ ' + have(k) : '-'}</td></tr>`).join('')}</table>`;
+ <table class="art"><tr><th>Card</th><th>File name</th><th>Status</th></tr>${keys.map(([k, l, alt]) => `<tr><td>${esc(l)}</td><td><code>${k}.png</code></td><td class="${have(k, alt) ? 'ok' : 'no'}">${have(k, alt) ? '✓ ' + have(k, alt) : '-'}</td></tr>`).join('')}</table>`;
 }
 // The Display tab: text size, card size, contrast, layout, animation speed.
 function displayHtml() {
