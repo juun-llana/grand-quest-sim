@@ -1803,9 +1803,9 @@ function netWire(dc){NET.dc=dc;dc.onopen=netOpened;dc.onmessage=ev=>{let m;try{m
 /* ---- room codes through PeerJS's free matchmaking server (the game still runs directly between the two browsers) ---- */
 const NETNO='Could not reach the matchmaking server. Check your connection, or use the manual codes below. (This does not work inside the Claude artifact viewer: open your hosted link or the downloaded file.)';
 const netCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
-function netErr(e){const t=e&&e.type;return t==='peer-unavailable'?'No game found with that code. Check it and try again.':t==='unavailable-id'?'Code clash, try again.':t==='webrtc'?NOP:NETNO}
+function netErr(e){const t=e&&e.type;return t==='peer-unavailable'?'No game found with that code. Check it and try again.':t==='unavailable-id'?'Code clash, try again.':t==='webrtc'?NOP:NETNO+' ['+(t||(e&&e.message)||'unknown')+']'}
 function netWireConn(c){NET.conn=c;c.on('open',netOpened);c.on('data',m=>{if(m&&typeof m==='object')netHandle(m)});c.on('close',netGone);c.on('error',e=>{if(ui.net){ui.net.err=netErr(e);render()}})}
-function netHostPeer(){netClose();NET.role='host';if(!window.Peer)throw Error(NETNO);const code=netCode(),p=NET.peer=new Peer('gqr-'+code,window.GQ_PEER_OPTS||{});
+function netHostPeer(){netClose();NET.role='host';if(!window.Peer)throw Error(NETNO);const code=netCode(),p=NET.peer=new Peer('gqr-'+code,window.GQ_PEER_OPTS||{});setTimeout(()=>{if(NET.peer===p&&ui.net&&ui.net.state==='starting'&&!ui.net.err){ui.net.err=NETNO+' [timed out]';render()}},12000);
  p.on('open',()=>{if(ui.net){ui.net.code=code;ui.net.state='room';render()}});
  p.on('connection',c=>{if(NET.conn){c.close();return}netWireConn(c)});
  p.on('error',e=>{if(!ui.net)return;if(e.type==='unavailable-id'){try{netHostPeer()}catch(_){}return}ui.net.err=netErr(e);render()})}
@@ -1820,7 +1820,7 @@ async function netFinish(txt){await NET.pc.setRemoteDescription(netDec(txt,'answ
 function netDlg(){const n=ui.net,host=n.role==='host';let body='';
  const manual=`<div class="bar"><button type="button" data-net="manual">Use manual codes instead</button></div>`;
  if(host){
-  if(n.state==='starting')body='<p>Setting up your room…</p>';
+  if(n.state==='starting')body=n.err?`<p>Could not set up a room.</p><div class="bar"><button class="pri" type="button" data-net="retry">Try again</button><button type="button" data-net="manual">Use manual codes instead</button></div>`:'<p>Setting up your room…</p>';
   else if(n.state==='room')body=`<p>Tell your friend this room code (or send them the link):</p><div class="roomc" aria-label="Room code ${esc(n.code)}">${esc(n.code)}</div><div class="bar"><button class="pri" type="button" data-net="copycode">Copy code</button><button type="button" data-net="copylink">Copy link</button></div><p>Waiting for your friend to join…</p>${manual}`;
   else if(n.state==='offer')body=`<p>1. Send this code to your friend (message, chat, anything).</p><textarea id="nt-out" readonly rows="4">${esc(n.code)}</textarea><div class="bar"><button type="button" data-net="copy">Copy code</button></div><p>2. Paste the code they send back here:</p><textarea id="nt-in" rows="4" placeholder="Paste your friend's reply code"></textarea><div class="bar"><button class="pri" type="button" data-net="finish">Connect</button></div>`;
   else body=`<p>Connecting… the game starts when the link opens. If this takes more than 20 seconds, cancel and try again (some networks block direct connections).</p>`}
@@ -2314,6 +2314,7 @@ document.addEventListener('click',e=>{const nb=e.target.closest&&e.target.closes
  if(k==='copycode'){copy(n.code,nb,'Copied');return}
  if(k==='copylink'){copy(location.href.split('#')[0]+'#join='+n.code,nb,'Link copied');return}
  if(k==='joinpeer'){n.err='';const v=($('nt-code')||{}).value||'';n.code=v;try{netJoinPeer(v);render()}catch(x){n.err=x.message;n.state='join';render()}return}
+ if(k==='retry'){n.err='';n.state='starting';render();try{netHostPeer()}catch(x){n.err=x.message;render()}return}
  if(k==='manual'){netClose();n.err='';if(n.role==='host'){n.state='starting';render();netHost().catch(x=>{n.err=RTC?'Could not create a code: '+x.message:NOP;render()})}else{n.state='paste';render()}return}
  const txt=($('nt-in')||{}).value||'';n.err='';
  if(k==='finish'){netFinish(txt).catch(x=>{n.err='That code did not work: '+x.message;n.state='offer';render()});return}
