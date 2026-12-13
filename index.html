@@ -1791,8 +1791,8 @@ const netDec=(t,type)=>{const [u,p,fb,cs]=t.replace(/\s+/g,'').split('|');if(!u|
  const cands=(cs||'').split(';').filter(Boolean).map(c=>{const f=c.split(',');return 'a=candidate:'+f[0]+' 1 udp '+f[1]+' '+f[2]+' '+f[3]+' typ '+f[4]});
  const sdp=['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','a=msid-semantic: WMS','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0','a=ice-ufrag:'+u,'a=ice-pwd:'+p,'a=fingerprint:sha-256 '+fp,'a=setup:'+(type==='offer'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',...cands,''].join('\r\n');
  return {type,sdp}};
-function netClose(){try{NET.dc&&NET.dc.close()}catch(e){}try{NET.pc&&NET.pc.close()}catch(e){}try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}NET.on=false;NET.pc=NET.dc=NET.conn=NET.peer=null}
-function netSend(m){if(NET.conn&&NET.conn.open)NET.conn.send(m);else if(NET.dc&&NET.dc.readyState==='open')NET.dc.send(JSON.stringify(m))}
+function netClose(){try{NET.dc&&NET.dc.close()}catch(e){}try{NET.pc&&NET.pc.close()}catch(e){}try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}try{NET.rt&&NET.rt.close()}catch(e){}NET.on=false;NET.pc=NET.dc=NET.conn=NET.peer=NET.rt=NET.ch=null;NET.buf={}}
+function netSend(m){if(NET.ch){relaySend(m);return}if(NET.conn&&NET.conn.open)NET.conn.send(m);else if(NET.dc&&NET.dc.readyState==='open')NET.dc.send(JSON.stringify(m))}
 function netHandle(m){
   if(m.k==='init'&&NET.role==='guest'){FXQ.atk=null;hist=[];S=m.state;NET.me=1;NET.n=0;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.msg='Connected. You are Player 2.';ui.err=false;ui.sel=null;ui.mode=null;render();netSend({k:'ready'})}
   else if(m.k==='ready'&&NET.role==='host'){NET.me=0;NET.n=0;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.msg='Connected. You are Player 1.';ui.err=false;ui.sel=null;ui.mode=null;render()}
@@ -1805,6 +1805,25 @@ const NETNO='Could not reach the matchmaking server. Check your connection, or u
 const netCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 function netErr(e){const t=e&&e.type;return t==='peer-unavailable'?'No game found with that code. Check it and try again.':t==='unavailable-id'?'Code clash, try again.':t==='webrtc'?NOP:NETNO+' ['+(t||(e&&e.message)||'unknown')+']'}
 function netWireConn(c){NET.conn=c;c.on('open',netOpened);c.on('data',m=>{if(m&&typeof m==='object')netHandle(m)});c.on('close',netGone);c.on('error',e=>{if(ui.net){ui.net.err=netErr(e);render()}})}
+/* ---- relay through Ably (free plan): both browsers talk to Ably's servers, so it works on any network. Paste your Ably key into RELAY_KEY (Ably dashboard > your app > API Keys). The key is visible in this file, so make a key that is limited to the channel name gq-* with only Publish, Subscribe and Presence ticked. ---- */
+const RELAY_KEY='';
+const relayOn=()=>!!(window.GQ_RELAY_KEY||RELAY_KEY);
+function netLoadAbly(){return window.Ably?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.ably.com/lib/ably.min-2.js';s.onload=res;s.onerror=()=>rej(Error('Could not load the relay library. Check your connection or any content blocker.'));document.head.appendChild(s);setTimeout(()=>rej(Error('Loading the relay library timed out.')),12000)})}
+function relaySend(m){const s=JSON.stringify(m),L=24000,pub=d=>NET.ch.publish('m',Object.assign({from:NET.id},d));if(s.length<=L){pub({s});return}const c=Math.random().toString(36).slice(2),n=Math.ceil(s.length/L);for(let i=0;i<n;i++)pub({c,i,n,s:s.slice(i*L,(i+1)*L)})}
+function relayRecv(msg){const d=msg.data;if(!d||d.from!==NET.peerId)return;let s=d.s;if(d.c){const b=NET.buf=NET.buf||{};(b[d.c]=b[d.c]||[])[d.i]=d.s;if(b[d.c].filter(x=>x!==undefined).length<d.n)return;s=b[d.c].join('');delete b[d.c]}try{netHandle(JSON.parse(s))}catch(e){}}
+async function relayOpen(role,code){await netLoadAbly();const id=role+'-'+Math.random().toString(36).slice(2,8),rt=NET.rt=new Ably.Realtime({key:window.GQ_RELAY_KEY||RELAY_KEY,clientId:id,echoMessages:false});NET.id=id;NET.peerId=null;
+ rt.connection.on('failed',()=>{if(ui.net&&!NET.on){ui.net.err='Could not connect to the relay (it may be down or the key is wrong).';ui.net.state=role==='host'?'starting':'join';render()}});
+ const ch=NET.ch=rt.channels.get('gq-'+code);await ch.subscribe('m',relayRecv);
+ ch.presence.subscribe('leave',m=>{if(NET.peerId&&m.clientId===NET.peerId)netGone()});return ch}
+async function netHostRelay(){netClose();NET.role='host';const code=netCode(),ch=await relayOpen('host',code);
+ ch.presence.subscribe('enter',m=>{if(String(m.clientId).startsWith('guest-')&&!NET.peerId){NET.peerId=m.clientId;netOpened()}});
+ await ch.presence.enter({role:'host'});if(ui.net){ui.net.code=code;ui.net.state='room';render()}}
+async function netJoinRelay(code){netClose();NET.role='guest';code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4)throw Error('Enter the room code your friend gave you.');if(ui.net)ui.net.state='joining';const ch=await relayOpen('guest',code);
+ const find=async()=>{const ms=await ch.presence.get();return ms.find(m=>String(m.clientId).startsWith('host-'))};let host=await find();for(let i=0;!host&&i<8;i++){await new Promise(r=>setTimeout(r,500));host=await find()}
+ if(!host){netClose();if(ui.net){ui.net.err='No game found with that code. Check it and try again.';ui.net.state='join';render()}return}
+ NET.peerId=host.clientId;await ch.presence.enter({role:'guest'})}
+const netHostAny=()=>relayOn()?netHostRelay().catch(e=>{if(ui.net){ui.net.err=(e&&e.message)||String(e);ui.net.state='starting';render()}}):netHostPeer();
+const netJoinAny=c=>relayOn()?netJoinRelay(c).catch(e=>{if(ui.net){ui.net.err=(e&&e.message)||String(e);ui.net.state='join';render()}}):netJoinPeer(c);
 function netHostPeer(){netClose();NET.role='host';if(!window.Peer)throw Error(NETNO);const code=netCode(),p=NET.peer=new Peer('gqr-'+code,window.GQ_PEER_OPTS||{});setTimeout(()=>{if(NET.peer===p&&ui.net&&ui.net.state==='starting'&&!ui.net.err){ui.net.err=NETNO+' [timed out]';render()}},12000);
  p.on('open',()=>{if(ui.net){ui.net.code=code;ui.net.state='room';render()}});
  p.on('connection',c=>{if(NET.conn){c.close();return}netWireConn(c)});
@@ -2294,7 +2313,7 @@ function startFromForm(){const mode=document.querySelector('input[name="mode"]:c
  const bc=Number($('su-bc').value);if(!Number.isInteger(bc)||bc<0||bc>12){err.textContent='Battleground Hire limit must be a whole number from 0 (no limit) to 12.';$('su-bc').setAttribute('aria-invalid','true');$('su-bc').focus();return}
  if(mode==='online'&&nrole==='guest'){ui.setup=Object.assign({},ui.setup,{mode,nrole});ui.start=false;ui.net={role:'guest',state:'join'};return render()}
  const sr=document.querySelector('input[name="seat"]:checked'),seat=sr?sr.value:'ai1';const d0=$('su-d0').value,d1=$('su-d1').value;const lv=$('su-lv').value;const cry=Math.max(0,Math.min(2,Number($('su-cry').value)||0));ui.setup={mode,nrole,seat,cry,th,sc,dm,pt,bc,ss,as,ft,ir,en,d0,d1,lv};hist=[];netClose();S=GQ.newGame(Object.assign({},S.cfg,{threshold:th,tpScale:sc,destMax:dm,p2Treasure:pt,bgCap:bc,startCrystals:cry,p1Rested:cry,summoningSickness:ss,atkSafe:as,flatTp:ft,instRecover:ir,p2Energy:en?1:0,deckSel:[d0,d1]}));
- if(mode==='online'){S.players[0].name='You';S.players[1].name='Friend';ui.start=false;ui.net={role:'host',state:'starting'};render();try{netHostPeer()}catch(e){ui.net.err=e.message;render()}return}
+ if(mode==='online'){S.players[0].name='You';S.players[1].name='Friend';ui.start=false;ui.net={role:'host',state:'starting'};render();try{netHostAny()}catch(e){ui.net.err=e.message;render()}return}
  if(mode==='ai1'){const sd=+seat.slice(2);S.ai={seats:[sd===0,sd===1],show:false,lvl:lv};S.players[sd].name='AI';S.players[1-sd].name='You'}
  else if(mode==='ai2'){S.ai={seats:[true,true],show:true,lvl:lv};S.players[0].name='AI 1';S.players[1].name='AI 2'}
  ui.sel=null;ui.mode=null;ui.start=false;ui.first=false;ui.aiStop=false;ui.paused=false;ui.msg='New game started. '+S.log[0];ui.err=false;ui.focusSel='#board';render()}
@@ -2313,8 +2332,8 @@ document.addEventListener('click',e=>{const nb=e.target.closest&&e.target.closes
  if(k==='copy'){const t=$('nt-out');t.select();copy(t.value,nb,'Copied');return}
  if(k==='copycode'){copy(n.code,nb,'Copied');return}
  if(k==='copylink'){copy(location.href.split('#')[0]+'#join='+n.code,nb,'Link copied');return}
- if(k==='joinpeer'){n.err='';const v=($('nt-code')||{}).value||'';n.code=v;try{netJoinPeer(v);render()}catch(x){n.err=x.message;n.state='join';render()}return}
- if(k==='retry'){n.err='';n.state='starting';render();try{netHostPeer()}catch(x){n.err=x.message;render()}return}
+ if(k==='joinpeer'){n.err='';const v=($('nt-code')||{}).value||'';n.code=v;try{netJoinAny(v);render()}catch(x){n.err=x.message;n.state='join';render()}return}
+ if(k==='retry'){n.err='';n.state='starting';render();try{netHostAny()}catch(x){n.err=x.message;render()}return}
  if(k==='manual'){netClose();n.err='';if(n.role==='host'){n.state='starting';render();netHost().catch(x=>{n.err=RTC?'Could not create a code: '+x.message:NOP;render()})}else{n.state='paste';render()}return}
  const txt=($('nt-in')||{}).value||'';n.err='';
  if(k==='finish'){netFinish(txt).catch(x=>{n.err='That code did not work: '+x.message;n.state='offer';render()});return}
@@ -2421,5 +2440,5 @@ CARD ART: put PNGs in a folder named art next to this file, named after the card
 ACCESSIBILITY: all controls are buttons or form fields with labels; cards are focusable (Tab, then Enter or Space); Esc cancels targeting or closes dialogs; status changes are announced; Menu > Display has A-/A+ text size, Cards -/+ card size and a High contrast theme (saved in this browser).
 EDIT (Menu > Debug > Show manual edit buttons): +/- buttons for Treasure, Keep, Aether, Destination current/max; card inspector toggles Rested/attacked, damage, zone moves; export JSON to the box, edit, Load; Deck list JSON edits the deck (applies on New game; add "blk":true for a Blocker). Older saves are migrated when loaded.
 PROVISIONAL (Config): Player 1 Rested Crystals, one attack per Hire, attackers Rest, autoPay, hand size, draw, Aether gain, block reciprocity. Descend cost, Captain effects and Aether spending are manual.`;
-applyPrefs();{const jm=String(location.hash).match(/join=([A-Za-z0-9]{4,8})/i);if(jm){ui.start=false;ui.first=false;ui.net={role:'guest',state:'join',code:jm[1].toUpperCase()};try{netJoinPeer(jm[1]);}catch(e){ui.net.err=e.message;ui.net.state='join'}}}render();artLoad();
+applyPrefs();{const jm=String(location.hash).match(/join=([A-Za-z0-9]{4,8})/i);if(jm){ui.start=false;ui.first=false;ui.net={role:'guest',state:'join',code:jm[1].toUpperCase()};try{netJoinAny(jm[1]);}catch(e){ui.net.err=e.message;ui.net.state='join'}}}render();artLoad();
 </script></body></html>
