@@ -435,10 +435,10 @@ body.aim,body.aim *{cursor:crosshair!important}
    the Captain, piles, Treasure and Crystals, Camp only appears when it holds cards, and the two Battleground panels take all
    the spare height so their cards are as large as the screen allows. Hand cards stay small and scroll sideways.
    --ms (from the window height) scales the fixed rows. */
-body.mob{--ms:1;--U:calc(1px*var(--ms));height:100dvh;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-body.mob #app{width:100%;max-width:520px;margin:0 auto;height:100dvh;flex:1 1 auto}
+body.mob{--ms:1;--U:calc(1px*var(--ms));height:var(--vh,100dvh);overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.mob #app{width:100%;max-width:520px;margin:0 auto;height:var(--vh,100dvh);flex:1 1 auto}
 body.mob #main{height:100%}
-body.mob #board{overflow:hidden!important;padding:4px 4px 3px;gap:3px;justify-content:flex-start;flex:1;min-height:0}
+body.mob #board{overflow:hidden!important;padding:4px 4px 16px;gap:3px;justify-content:flex-start;flex:1;min-height:0}
 body.mob #board .side{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:calc(3*var(--U));flex:1 1 auto!important;min-height:0;height:auto;padding:0;overflow:visible}
 body.mob #board .side.me{grid-template-rows:minmax(0,1fr) calc(42*var(--U)) auto calc(34*var(--U)) calc(54*var(--U) + 11px);grid-template-areas:"field field field field field field field field field field field field" "cap cap right right right right right right right right deck deck" "camp camp camp camp camp camp camp camp camp camp camp camp" "plate plate plate orbs orbs orbs orbs orbs keep keep keep keep" "hand hand hand hand hand hand hand hand hand hand hand hand"}
 body.mob #board .side.opp{grid-template-rows:calc(24*var(--U)) calc(34*var(--U)) auto calc(42*var(--U)) minmax(0,1fr);grid-template-areas:"hand hand hand hand hand hand hand hand hand hand hand hand" "plate plate plate orbs orbs orbs orbs orbs keep keep keep keep" "camp camp camp camp camp camp camp camp camp camp camp camp" "cap cap right right right right right right right right deck deck" "field field field field field field field field field field field field"}
@@ -2195,7 +2195,9 @@ function fxTurnWatch(){if(ui.start){FXQ.tk=null;return}
  const key=S.turn+':'+S.cur,prevTurn=FXQ.lt||0;if(key===FXQ.tk)return;const first=FXQ.tk==null;FXQ.tk=key;FXQ.lt=S.turn;
  if(S.winner!==null||!fxOn())return;if(first||S.turn>prevTurn)fxBanner(S.cur,fxScale())}
 function placeBar(){const ab=$('actbar'),t=document.querySelector('.side.me .hand');if(ab&&t){ab.style.bottom=Math.max(8,innerHeight-t.getBoundingClientRect().top+6)+'px'}}
-addEventListener('resize',()=>{if(applyLayout())return render();placeBar();placeMenu();arrowDraw();if(document.body.classList.contains('mob'))fit()});
+function setVh(){const h=(window.visualViewport&&visualViewport.height)||innerHeight;document.documentElement.style.setProperty('--vh',Math.round(h)+'px');if(scrollY)scrollTo(0,0)}
+setVh();addEventListener('orientationchange',()=>setTimeout(()=>{setVh();fit&&document.body.classList.contains('mob')&&fit()},250));if(window.visualViewport)visualViewport.addEventListener('resize',()=>{setVh();if(document.body.classList.contains('mob'))fit()});
+addEventListener('resize',()=>{setVh();if(applyLayout())return render();placeBar();placeMenu();arrowDraw();if(document.body.classList.contains('mob'))fit()});
 function render(){
  fxSnap();
  PLAYSET=new Set();try{if(!ui.start)[0,1].forEach(pi=>{if(!isAI(pi))GQ.legalResp(S,pi).forEach(r=>PLAYSET.add(r.id))})}catch(e){}
