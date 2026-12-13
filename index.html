@@ -1791,8 +1791,8 @@ const netDec=(t,type)=>{const [u,p,fb,cs]=t.replace(/\s+/g,'').split('|');if(!u|
  const cands=(cs||'').split(';').filter(Boolean).map(c=>{const f=c.split(',');return 'a=candidate:'+f[0]+' 1 udp '+f[1]+' '+f[2]+' '+f[3]+' typ '+f[4]});
  const sdp=['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','a=msid-semantic: WMS','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0','a=ice-ufrag:'+u,'a=ice-pwd:'+p,'a=fingerprint:sha-256 '+fp,'a=setup:'+(type==='offer'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',...cands,''].join('\r\n');
  return {type,sdp}};
-function netClose(){try{NET.dc&&NET.dc.close()}catch(e){}try{NET.pc&&NET.pc.close()}catch(e){}try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}try{NET.rt&&NET.rt.close()}catch(e){}NET.on=false;NET.pc=NET.dc=NET.conn=NET.peer=NET.rt=NET.ch=null;NET.buf={}}
-function netSend(m){if(NET.ch){relaySend(m);return}if(NET.conn&&NET.conn.open)NET.conn.send(m);else if(NET.dc&&NET.dc.readyState==='open')NET.dc.send(JSON.stringify(m))}
+function netClose(){try{NET.dc&&NET.dc.close()}catch(e){}try{NET.pc&&NET.pc.close()}catch(e){}try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}try{if(NET.ws){const w=NET.ws;NET.ws=null;w.onclose=null;w.close()}}catch(e){}clearInterval(NET.ping);NET.on=false;NET.pc=NET.dc=NET.conn=NET.peer=null;NET.buf={}}
+function netSend(m){if(NET.ws){if(NET.ws.readyState===1)NET.ws.send(JSON.stringify(m));return}if(NET.conn&&NET.conn.open)NET.conn.send(m);else if(NET.dc&&NET.dc.readyState==='open')NET.dc.send(JSON.stringify(m))}
 function netHandle(m){
   if(m.k==='init'&&NET.role==='guest'){FXQ.atk=null;hist=[];S=m.state;NET.me=1;NET.n=0;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.msg='Connected. You are Player 2.';ui.err=false;ui.sel=null;ui.mode=null;render();netSend({k:'ready'})}
   else if(m.k==='ready'&&NET.role==='host'){NET.me=0;NET.n=0;netSetup();ui.start=false;ui.first=false;ui.net=null;ui.msg='Connected. You are Player 1.';ui.err=false;ui.sel=null;ui.mode=null;render()}
@@ -1805,23 +1805,27 @@ const NETNO='Could not reach the matchmaking server. Check your connection, or u
 const netCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 function netErr(e){const t=e&&e.type;return t==='peer-unavailable'?'No game found with that code. Check it and try again.':t==='unavailable-id'?'Code clash, try again.':t==='webrtc'?NOP:NETNO+' ['+(t||(e&&e.message)||'unknown')+']'}
 function netWireConn(c){NET.conn=c;c.on('open',netOpened);c.on('data',m=>{if(m&&typeof m==='object')netHandle(m)});c.on('close',netGone);c.on('error',e=>{if(ui.net){ui.net.err=netErr(e);render()}})}
-/* ---- relay through Ably (free plan): both browsers talk to Ably's servers, so it works on any network. Paste your Ably key into RELAY_KEY (Ably dashboard > your app > API Keys). The key is visible in this file, so make a key that is limited to the channel name gq-* with only Publish, Subscribe and Presence ticked. ---- */
-const RELAY_KEY='';
-const relayOn=()=>!!(window.GQ_RELAY_KEY||RELAY_KEY);
-function netLoadAbly(){return window.Ably?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.ably.com/lib/ably.min-2.js';s.onload=res;s.onerror=()=>rej(Error('Could not load the relay library. Check your connection or any content blocker.'));document.head.appendChild(s);setTimeout(()=>rej(Error('Loading the relay library timed out.')),12000)})}
-function relaySend(m){const s=JSON.stringify(m),L=24000,pub=d=>NET.ch.publish('m',Object.assign({from:NET.id},d));if(s.length<=L){pub({s});return}const c=Math.random().toString(36).slice(2),n=Math.ceil(s.length/L);for(let i=0;i<n;i++)pub({c,i,n,s:s.slice(i*L,(i+1)*L)})}
-function relayRecv(msg){const d=msg.data;if(!d||d.from!==NET.peerId)return;let s=d.s;if(d.c){const b=NET.buf=NET.buf||{};(b[d.c]=b[d.c]||[])[d.i]=d.s;if(b[d.c].filter(x=>x!==undefined).length<d.n)return;s=b[d.c].join('');delete b[d.c]}try{netHandle(JSON.parse(s))}catch(e){}}
-async function relayOpen(role,code){await netLoadAbly();const id=role+'-'+Math.random().toString(36).slice(2,8),rt=NET.rt=new Ably.Realtime({key:window.GQ_RELAY_KEY||RELAY_KEY,clientId:id,echoMessages:false});NET.id=id;NET.peerId=null;
- rt.connection.on('failed',()=>{if(ui.net&&!NET.on){ui.net.err='Could not connect to the relay (it may be down or the key is wrong).';ui.net.state=role==='host'?'starting':'join';render()}});
- const ch=NET.ch=rt.channels.get('gq-'+code);await ch.subscribe('m',relayRecv);
- ch.presence.subscribe('leave',m=>{if(NET.peerId&&m.clientId===NET.peerId)netGone()});return ch}
-async function netHostRelay(){netClose();NET.role='host';const code=netCode(),ch=await relayOpen('host',code);
- ch.presence.subscribe('enter',m=>{if(String(m.clientId).startsWith('guest-')&&!NET.peerId){NET.peerId=m.clientId;netOpened()}});
- await ch.presence.enter({role:'host'});if(ui.net){ui.net.code=code;ui.net.state='room';render()}}
-async function netJoinRelay(code){netClose();NET.role='guest';code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4)throw Error('Enter the room code your friend gave you.');if(ui.net)ui.net.state='joining';const ch=await relayOpen('guest',code);
- const find=async()=>{const ms=await ch.presence.get();return ms.find(m=>String(m.clientId).startsWith('host-'))};let host=await find();for(let i=0;!host&&i<8;i++){await new Promise(r=>setTimeout(r,500));host=await find()}
- if(!host){netClose();if(ui.net){ui.net.err='No game found with that code. Check it and try again.';ui.net.state='join';render()}return}
- NET.peerId=host.clientId;await ch.presence.enter({role:'guest'})}
+/* ---- relay through your own Cloudflare Worker (see the relay folder): both browsers connect to it and it passes their moves along, so it works on any network. Put the worker address in RELAY_URL, like wss://gq-relay.yourname.workers.dev ---- */
+const RELAY_URL='';
+const relayOn=()=>!!(window.GQ_RELAY_URL||RELAY_URL);
+const NOR='Could not connect to the game relay. Check your connection or any content blocker, or use the manual codes below.';
+function relayOpen(role,code){return new Promise((res,rej)=>{
+ const base=String(window.GQ_RELAY_URL||RELAY_URL).replace(/\/+$/,'');let ws,fin=false;
+ try{ws=new WebSocket(base+'/room/'+code+'?role='+role)}catch(e){rej(Error(NOR));return}
+ NET.ws=ws;const ok=()=>{if(!fin){fin=true;clearTimeout(tm);res()}},bad=m=>{if(!fin){fin=true;clearTimeout(tm);rej(Error(m))}};
+ const tm=setTimeout(()=>{bad(NOR);try{ws.onclose=null;ws.close()}catch(e){}},10000);
+ ws.onopen=()=>{NET.ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},25000)};
+ ws.onmessage=ev=>{if(typeof ev.data!=='string'||ev.data==='pong')return;let m;try{m=JSON.parse(ev.data)}catch(e){return}
+  if(m.srv==='wait')ok();
+  else if(m.srv==='peer'){if(m.on){ok();netOpened()}else netGone()}
+  else netHandle(m)};
+ ws.onclose=ev=>{if(NET.ws!==ws)return;clearInterval(NET.ping);NET.ws=null;
+  if(!fin)return bad(ev.code===4404?'No game found with that code. Check it and try again.':ev.code===4409?(role==='host'?'CLASH':'That room is already full.'):NOR);
+  if(ev.code!==4410)netGone()}})}
+async function netHostRelay(){netClose();NET.role='host';let code,err;for(let i=0;i<3;i++){code=netCode();try{await relayOpen('host',code);err=null;break}catch(e){err=e;if(e.message!=='CLASH')break;netClose();NET.role='host'}}
+ if(err)throw err.message==='CLASH'?Error('Could not make a room, try again.'):err;if(ui.net){ui.net.code=code;ui.net.state='room';render()}}
+async function netJoinRelay(code){netClose();NET.role='guest';code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4)throw Error('Enter the room code your friend gave you.');if(ui.net)ui.net.state='joining';
+ try{await relayOpen('guest',code)}catch(e){netClose();if(ui.net){ui.net.err=e.message;ui.net.state='join';render()}}}
 const netHostAny=()=>relayOn()?netHostRelay().catch(e=>{if(ui.net){ui.net.err=(e&&e.message)||String(e);ui.net.state='starting';render()}}):netHostPeer();
 const netJoinAny=c=>relayOn()?netJoinRelay(c).catch(e=>{if(ui.net){ui.net.err=(e&&e.message)||String(e);ui.net.state='join';render()}}):netJoinPeer(c);
 function netHostPeer(){netClose();NET.role='host';if(!window.Peer)throw Error(NETNO);const code=netCode(),p=NET.peer=new Peer('gqr-'+code,window.GQ_PEER_OPTS||{});setTimeout(()=>{if(NET.peer===p&&ui.net&&ui.net.state==='starting'&&!ui.net.err){ui.net.err=NETNO+' [timed out]';render()}},12000);
