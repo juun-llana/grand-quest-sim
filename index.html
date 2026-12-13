@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Grand Quest Playtest Simulator</title>
 <style>
 :root{color-scheme:dark;--ink:#ece7d8;--mut:#aab2c1;--bg:#0b1118;--felt1:#1f3040;--felt2:#0a1017;--panel:#151f2b;--pan:#212d3c;--ln:#3b4859;--gold:#e8bb4e;--p0:#62b8f2;--p1:#f2907e;--h0:#1d5380;--h1:#822f27;--ok:#5fc78d;--warn:#ff8878;--sel:#ffd24d;--card:#f1e8d2;--cardink:#251e12;--font:Georgia,'Times New Roman',serif;--ui:system-ui,-apple-system,'Segoe UI',sans-serif;--fit:1;--plh:116px;--chr:calc(clamp(40px,min(calc((100vh - 308px)/4.4),calc((100vh - 378px)/3.7)),200px)*var(--fit));--c:calc(var(--chr)*var(--cs,1));--cs:1;--ch:calc(var(--chr)*var(--cs));--cw:calc(var(--ch)*.714)}
@@ -435,7 +435,7 @@ body.aim,body.aim *{cursor:crosshair!important}
    the Captain, piles, Treasure and Crystals, Camp only appears when it holds cards, and the two Battleground panels take all
    the spare height so their cards are as large as the screen allows. Hand cards stay small and scroll sideways.
    --ms (from the window height) scales the fixed rows. */
-body.mob{--ms:1;--U:calc(1px*var(--ms));height:var(--vh,100dvh);overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html:has(body.mob){overflow:hidden;overscroll-behavior:none}body.mob{--ms:1;--U:calc(1px*var(--ms));position:fixed;top:0;left:0;right:0;width:100%;height:var(--vh,100dvh);overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}
 body.mob #app{width:100%;max-width:520px;margin:0 auto;height:var(--vh,100dvh);flex:1 1 auto}
 body.mob #main{height:100%}
 body.mob #board{overflow:hidden!important;padding:4px 4px var(--bp,16px);gap:3px;justify-content:flex-start;flex:1;min-height:0}
@@ -2199,6 +2199,7 @@ function fxTurnWatch(){if(ui.start){FXQ.tk=null;return}
  const key=S.turn+':'+S.cur,prevTurn=FXQ.lt||0;if(key===FXQ.tk)return;const first=FXQ.tk==null;FXQ.tk=key;FXQ.lt=S.turn;
  if(S.winner!==null||!fxOn())return;if(first||S.turn>prevTurn)fxBanner(S.cur,fxScale())}
 function placeBar(){const ab=$('actbar'),t=document.querySelector('.side.me .hand');if(ab&&t){ab.style.bottom=Math.max(8,innerHeight-t.getBoundingClientRect().top+6)+'px'}}
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>{if(document.body.classList.contains('mob'))e.preventDefault()},{passive:false}));document.addEventListener('touchmove',e=>{if(e.touches.length>1&&document.body.classList.contains('mob'))e.preventDefault()},{passive:false});
 function setVh(){const h=(window.visualViewport&&visualViewport.height)||innerHeight;document.documentElement.style.setProperty('--vh',Math.round(h)+'px');document.documentElement.style.setProperty('--bp',(window.top===window&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone?152:window.top===window?44:16)+'px');if(scrollY)scrollTo(0,0)}
 setVh();addEventListener('orientationchange',()=>setTimeout(()=>{setVh();fit&&document.body.classList.contains('mob')&&fit()},250));if(window.visualViewport)visualViewport.addEventListener('resize',()=>{setVh();if(document.body.classList.contains('mob'))fit()});
 addEventListener('resize',()=>{setVh();if(applyLayout())return render();placeBar();placeMenu();arrowDraw();if(document.body.classList.contains('mob'))fit()});
