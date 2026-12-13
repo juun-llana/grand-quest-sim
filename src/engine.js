@@ -1,0 +1,618 @@
+/* ================= RULES ENGINE v0.3 (pure; no DOM) ================= */
+const GQ=(()=>{
+/* ---- MAP OF THIS FILE ----
+   1  utilities, config (DEF/CFGNOTE) and card data (decks)      add new decks / config switches here
+   2  state: zones, card + player constructors, newGame          add new zones / card fields here
+   3  core rules: destroy, damage, scoring, attacks, turn steps    vanilla rules; they only EMIT events
+   4  effects engine (4a registry .. 4i settle)                    add keywords, costs, instructions, events here
+   5  act(): the single action dispatcher (pure, throws on illegal)
+   6  AI: fxAI (effect choices), aiH (Standard), aiSearch (Smart)
+   7  save-state migration
+   UI (below the engine): rendering, input, setup dialog, README, tests (runTests)
+   Rule of thumb: card data describes WHAT; section 4 decides WHEN and WHETHER; sections 3 and 5 never contain card names. */
+/* ===== 1. UTILITIES, CONFIG, CARD DATA ===== */
+const clone=s=>JSON.parse(JSON.stringify(s));
+const st=c=>c.str+(c.bonus||0)+(c.pb||0)+(c.pc||0)+(c.bb||0);
+const pw=c=>st(c)+(c.dp||0);/* damage a card deals in combat: Strength + [Permanent] damage bonuses (Laval Sword) */
+const HIRES8=Array.from({length:8},(_,i)=>i+1).map(c=>({name:'Hire '+c,cost:c,str:200+200*c,n:4}));
+/* ST01-002 Cave Goblin (red): vanilla Hire, no effect text. Replaces the placeholder Hire 1 in the Mordanis deck. */
+const GOBLIN={name:'Cave Goblin',type:'hire',cost:1,str:400,tp:1,col:'red',tribe:'Goblin',no:'ST01-002',n:4};
+/* ST01-003 Dynamite Goblin (red): replaces the placeholder Hire 2 in the Mordanis deck. */
+const DYNAMITE={name:'Dynamite Goblin',type:'hire',cost:2,str:500,tp:1,col:'red',tribe:'Goblin',no:'ST01-003',n:4,ab:[{id:'dynamite',kind:'triggered',on:'recruit',who:'self',optional:true,targets:{t1:{zone:'dest'}},effect:[{op:'damage',to:'t1',n:200}],text:'[Optional] [On Recruit] Choose a Destination: Deal 200 damage to the chosen Destination.'}]};
+const DESTROY={name:'Destroy One Hire',type:'action',cost:5,n:4};
+/* Mordanis kill spell: power decides what you can remove */
+const CRUSH={name:'Crush the Weak',type:'action',cost:5,n:2,col:'red',timing:'main',text:'[Main] Choose 1 of your hires. Then, choose 1 of your opponent\'s hires with strength less than or equal to your chosen hire\'s: Destroy the chosen opponent\'s hire.',tg:{t1:{owner:'you',zone:'bg',type:'hire'},t2:{owner:'opp',zone:'bg',type:'hire',str:{maxOf:'t1'}}},eff:[{op:'destroy',to:'t2'}]};
+/* ST01-012 Burgin the Brute (red): [Armor 200] = during combat this hire takes 200 less combat damage. Replaces the placeholder Hire 6 (4 copies assumed). */
+const LAVABAT={name:'Lava Bat',type:'hire',cost:2,str:500,tp:1,col:'red',tribe:'Beast',no:'ST01-004',n:4,ab:[{id:'lavabat',kind:'activated',timing:'swift',cost:[{op:'restSelf'}],targets:{t1:{owner:'you',zone:'bg',type:'hire',opt:true}},effect:[{op:'strength',n:100,to:'t1'}],text:'[Swift] Switch this card to rest mode. Choose up to 1 hire in your Battleground: Give the chosen hire +100 strength until the end of this turn.'}]};
+const BURGIN={name:'Burgin the Brute',type:'hire',cost:6,str:1100,tp:2,col:'red',tribe:'Human/Knight',no:'ST01-012',n:4,armor:200,ab:[{id:'burgin',kind:'triggered',on:'attack',role:'src',who:'self',optional:true,targets:{t1:{owner:'you',zone:'bg',type:'hire'}},effect:[{op:'strength',n:100,to:'t1'}],text:'[Optional] [On Attack] Choose 1 hire in your Battleground: Give the chosen hire +100 strength until the end of this turn.'}]};
+/* ST01-005 Lavalin Mage (red): when one of YOUR card effects raises its strength, once per turn draw 1 then discard 1 (you choose). Replaces the placeholder Hire 3 (4 copies assumed). No art yet: shows the placeholder face. */
+const LAVALIN={name:'Lavalin Mage',type:'hire',cost:3,str:700,tp:1,col:'red',tribe:'Wizard',no:'ST01-005',n:4,ab:[{id:'lavalin',kind:'triggered',on:'strength',role:'tgt',who:'self',once:'turn',cond:[{c:'byYou'}],effect:[{op:'draw',n:1},{op:'discard',n:1}],text:'[Auto] [Once Per Turn] When this card\'s strength is increased by one of your card effects: Draw 1 card and discard 1 card.'}]};
+/* ST01-006 Laval Captain (red): [Optional] [Once Per Turn] when YOUR Destination becomes breached, you may Rest this card: recover your Destination to full. An optional once-per-turn ability is only used up when you accept it. Replaces the placeholder Hire 4 (4 copies assumed). No art yet. */
+const LAVALCAP={name:'Laval Captain',type:'hire',cost:4,str:900,tp:1,col:'red',tribe:'Human',no:'ST01-006',n:4,ab:[{id:'lavalcap',kind:'triggered',on:'breach',role:'tgt',who:'ally',optional:true,once:'turn',cost:[{op:'restSelf'}],effect:[{op:'recover'}],text:'[Optional] [Once Per Turn] When your Destination becomes breached, you may rest this card: Recover your Destination to full health.'}]};
+/* ST01-007 Charhound (red): 800 Strength. [Auto] [Once Per Turn] When this card's strength is increased by one of your card effects: choose up to 1 Hire in your opponent's Battleground with 700 or less Strength and destroy it. (The old [Main] (1) +200 pump was removed.) */
+const CHARHOUND={name:'Charhound',type:'hire',cost:4,str:800,tp:1,col:'red',tribe:'Beast',no:'ST01-007',n:4,ab:[{id:'charhound',kind:'triggered',on:'strength',role:'tgt',who:'self',once:'turn',cond:[{c:'byYou'}],targets:{t1:{owner:'opp',zone:'bg',type:'hire',str:{max:700},opt:true}},effect:[{op:'destroy',to:'t1'}],text:'[Auto] [Once Per Turn] When this card\'s strength is increased by your card effect: Choose up to one hire in your opponent\'s Battleground with 700 or less strength and destroy it.'}]};
+/* ST01-008 Crimson Squire, Karis (red): [Auto] when the strength of one of YOUR cards is increased by YOUR Mordanis Captain's effect, this card gains +200 until end of turn (not once-per-turn: the Captain's own ability already is). Cost 4 again, so it replaces the placeholder Hire 7 (4 copies assumed). No art yet. */
+const KARIS={name:'Crimson Squire, Karis',type:'hire',cost:4,str:900,tp:1,col:'red',tribe:'Human/Knight',no:'ST01-008',n:2,ab:[{id:'karis',kind:'triggered',on:'strength',role:'tgt',who:'ally',cond:[{c:'evSrc',cap:true,cn:'Mordanis',owner:'you'}],effect:[{op:'strength',n:200,to:'self'}],text:'[Auto] When your card\'s strength is increased by your {Mordanis} Captain\'s effect: This card gains +200 strength until the end of this turn.'}]};
+/* ST01-009 Mountain Ogre (red): the first Blocker. [Blocker] lets it intercept a Destination attack (it Rests when it blocks); [Optional] [On Block]: +100 Strength until end of turn. Cost 4 again, so it replaces the last placeholder, Hire 8 (4 copies assumed). No art yet. */
+const OGRE={name:'Mountain Ogre',type:'hire',cost:4,str:900,tp:1,col:'red',tribe:'Ogre',no:'ST01-009',n:2,kw:['blocker'],ab:[{id:'ogre',kind:'triggered',on:'block',role:'src',who:'self',optional:true,effect:[{op:'strength',n:100,to:'self'}],text:'[Optional] [On Block]: This hire gets +100 strength until the end of this turn.'}]};
+/* ST01-010 Goblin Brute (red): [Optional] [On Recruit] destroy 1 opposing Hire with 1000 or less Strength (Active or Rested). No placeholder Hire was left to replace, so its 4 copies are added to the Mordanis deck, which is now 44 cards (the plan is to grow decks toward 50). */
+const BRUTE={name:'Goblin Brute',type:'hire',cost:5,str:1000,tp:2,col:'red',tribe:'Goblin',no:'ST01-010',n:4,ab:[{id:'brute',kind:'triggered',on:'recruit',who:'self',optional:true,targets:{t1:{owner:'opp',zone:'bg',type:'hire',str:{max:1000}}},effect:[{op:'destroy',to:'t1'}],text:'[Optional] [On Recruit] Choose 1 hire in your opponent\'s Battleground with 1000 or less strength: Destroy the chosen hire.'}]};
+/* ST01-011 Crimson Tactician, Salem (red): [Optional] when one of your cards gets +Strength from one of your effects, weaken an opposing Hire by 300 until end of turn. The boss card: 2 copies, so the Mordanis deck stays at 50. */
+const SALEM={name:'Crimson Tactician, Salem',type:'hire',cost:6,str:1200,tp:2,col:'red',tribe:'Human',no:'ST01-011',n:2,ab:[{id:'salem',kind:'triggered',on:'strength',role:'tgt',who:'ally',optional:true,cond:[{c:'byYou'}],targets:{t1:{owner:'opp',zone:'bg',type:'hire'}},effect:[{op:'strength',n:-300,to:'t1'}],text:'[Optional] When your card\'s strength is increased by your card\'s effect: Choose 1 hire in your opponent\'s Battleground. Give the chosen hire -300 strength until the end of this turn.'}]};
+/* ST01-013 Blazing Parry (red Action): [Counter Attack] your attacked Hire in the Battleground (never a Destination, so it cannot be played against a Destination attack; and it is too late once a Blocker has blocked) gets +500 Strength until the end of this battle. The bonus ends after the battle's damage, so damage that is then at or above the Hire's own Strength destroys it. 4 copies assumed. */
+const BPARRY={name:'Blazing Parry',type:'action',cost:1,n:4,col:'red',no:'ST01-013',timing:'counter',text:'[Counter Attack]: Your Hire that is being attacked gains +500 strength until the end of this battle.',eff:[{op:'strength',n:500,to:'defender',until:'battle'}]};
+/* ST01-014 Laval Sword Slash (red Action, Knight/Flame): [Swift] If you control a Hire with 1400 or more Strength (a Captain is not a Hire), choose 1 opposing Hire: -600 Strength until end of turn. The condition is needed to play it and is checked again on resolution. 2 copies; Karis went from 4 to 2 to keep the deck at 50. */
+const SLASH={name:'Laval Sword Slash',type:'action',cost:2,n:2,col:'red',tribe:'Knight/Flame',no:'ST01-014',timing:'swift',text:'[Swift] If you control a hire with 1400 or more strength, choose 1 hire in your opponent\'s Battleground: Give the chosen hire -600 strength until the end of this turn.',cond:[{c:'ctrlStr',n:1400}],tg:{t1:{owner:'opp',zone:'bg',type:'hire'}},eff:[{op:'strength',n:-600,to:'t1',ifCtrlStr:1400}]};
+/* ST01-015 Lava Slide (red Action, Flame): [Main] choose up to 2 Hires on your opponent's field with 1100 or less Strength: destroy them. "Up to 2" is modelled as one required target plus one optional, different second target. 2 copies; Crush the Weak was cut from 4 to 2 to keep the deck at 50. */
+const SLIDE={name:'Lava Slide',type:'action',cost:7,n:2,col:'red',tribe:'Flame',no:'ST01-015',timing:'main',text:'[Main] Choose up to 2 hires on your opponent\'s field with 1100 or less strength: Destroy the chosen hires.',tg:{t1:{owner:'opp',zone:'bg',type:'hire',str:{max:1100}},t2:{owner:'opp',zone:'bg',type:'hire',str:{max:1100},opt:true,distinct:'t1'}},eff:[{op:'destroy',to:'t1'},{op:'destroy',to:'t2'}]};
+const SWORD={name:'Laval Sword',type:'equipment',cost:2,eq:2,n:2,col:'red',tribe:'Knight/Flame',no:'ST01-017',eqTg:{col:'red'},text:'[Equip 2] - Red hire.\n\n[Permanent] The equipped card deals +300 damage.',ab:[{id:'lavasword',kind:'passive',mod:{op:'dmgplus',n:300,to:'attached'},text:'[Permanent] The equipped card deals +300 damage.'}]};
+const DECK_M=HIRES8.map(h=>h.cost===1?Object.assign({},h,{n:h.n-GOBLIN.n}):h.cost===2?Object.assign({},h,{n:h.n-DYNAMITE.n}):h.cost===3?Object.assign({},h,{n:h.n-LAVALIN.n}):h.cost===4?Object.assign({},h,{n:h.n-LAVALCAP.n}):h.cost===5?Object.assign({},h,{n:h.n-CHARHOUND.n}):h.cost===7?Object.assign({},h,{n:0}):h.cost===8?Object.assign({},h,{n:0}):h.cost===6?Object.assign({},h,{n:h.n-BURGIN.n}):h).filter(h=>h.n>0).concat([GOBLIN,DYNAMITE,BURGIN,LAVALIN,LAVALCAP,CHARHOUND,KARIS,OGRE,BRUTE,SALEM,BPARRY,SLASH,SLIDE,SWORD]).concat([CRUSH,LAVABAT,{name:'Mordanis',cap:true,fx:'boost',rush:false,n:1,cost:6,str:1200,tp:2,front:200,back:300,descend:5,id:'ST01-001',frontName:'Crimson Knight, Mordanis',backName:'Mordanis | Crimson Knight',tribe:'Human/Knight',ftext:'[Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +200 strength until the end of this turn.\n\n[Descend] (5): Flip this card over, play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.',btext:'[Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +300 strength until the end of this turn.'}]);
+/* Ciradyn kill spell: punishes Hires that were left Rested */
+/* Radiant Fox: first yellow Hire */
+const FOX={name:'Radiant Fox',type:'hire',cost:2,str:300,tp:1,col:'yellow',n:2,ab:[{id:'fox',kind:'triggered',on:'recruit',who:'self',optional:true,targets:{t1:{owner:'you',zone:'hand',type:'hire',cost:{min:2,max:2},notName:'Radiant Fox'}},effect:[{op:'play',to:'t1'}],text:'[Optional] [On Play]: Play 1 hire not named “Radiant Fox” with a cost of 2 from your hand.'}]};
+const SEVER={name:'Severance',type:'action',cost:6,n:4,col:'yellow',timing:'main',text:'[Main] Choose 1 of your opponent\'s rested hires: Destroy the chosen hire.',tg:{t1:{owner:'opp',zone:'bg',type:'hire',is:'rested'}},eff:[{op:'destroy',to:'t1'}]};
+const DECK_C=HIRES8.map(h=>h.cost===2?Object.assign({},h,{n:h.n-FOX.n}):h).concat([FOX,SEVER,{name:'Initiate',cost:2,str:100,n:4},{name:'Ciradyn',cap:true,fx:'ward',n:1,cost:6,str:1200,tp:2,front:0,back:0,descend:5}]);
+const DEF={threshold:40,tpScale:5,destMax:2000,blockRecip:true,summoningSickness:true,oneAttack:true,attackRests:true,autoPay:true,handSize:5,draw:1,aetherGain:1,startCrystals:2,p2Energy:0,atkSafe:false,flatTp:false,bgCap:0,instRecover:false,p1Rested:2,p2Treasure:0,fxPause:false,fxAutoOrder:false,fxAutoTarget:false,tpDiv:4,tpRound:'ceil',aetherDeck:15,autoDraw:true,decks:{mordanis:DECK_M,ciradyn:DECK_C},deckSel:['mordanis','mordanis']};
+const CFGNOTE={p2Energy:'Player 2 starts with this many one-time energy markers (the New game box gives 1; 0 = off). A marker counts as 1 extra Active Crystal for any Crystal payment, is only used when the Active Crystals are not enough, and is gone once spent',tpScale:'Unit for Treasure: every Hire/Captain TP (printed or cost-based, or 1 with Flatten TP) is multiplied by this, and Winning Treasure is entered in the same units (default 5: a 2 TP Hire scores 10 and the default goal 40 = 8 circles of 5). 1 = the old values. Applies on New game. Effect amounts that add or spend Treasure are in these units',instRecover:'On = when an attack takes a Destination to 0 it breaches, scores, and the Destination is restored to full immediately (no Destination ever sits at 0, so there is no free follow-up hit). Off (default) = it stays at 0 and the next unblocked attack scores and restores it',flatTp:'On = every Hire and Captain scores exactly 1 TP, whatever its printed or cost-based TP (applies on New game). Off (default) = normal TP',atkSafe:'On = a Hire that attacks a Hire takes no damage; only the defender is damaged. Off (default) = both Hires deal damage to each other at once',fxPause:'Effects: always give players priority in Effect Windows, even when they have no legal response (step-through / debugging)',fxAutoOrder:'Effects: do not ask a player to order their simultaneous triggers (uses emission order)',fxAutoTarget:'Effects: auto-pick the first legal target for triggered abilities instead of asking',p2Treasure:'Treasure Player 2 starts with (a balance lever for the first-player advantage; applies to New game)',autoDraw:'Run the draw / resources step automatically at the start of each turn (off = press the button)',threshold:'Winning Treasure (reached by any scoring Destination attack, including a breach)',destMax:'Destination maximum Strength (applies to New game; edit a live one with the Destination buttons)',blockRecip:'PROVISIONAL a Blocker also deals its Strength to the attacker (simultaneous). Blocking always stops the attack',summoningSickness:'Summoning sickness: a Hire cannot attack the turn it is recruited (turn off to let new Hires attack)',p1Rested:'PROVISIONAL how many of Player 1 starting Crystals begin Rested (they refresh on Player 1 next turn)',tpDiv:'TP divisor when a deck entry has no explicit tp (applies on New game)',tpRound:'TP rounding, ceil or floor (applies on New game)',oneAttack:'PROVISIONAL one attack per Hire per turn',attackRests:'PROVISIONAL normal attackers Rest',autoPay:'Rest Keep Crystals automatically when paying a cost (off = manual, logged)',handSize:'PROVISIONAL opening hand',draw:'PROVISIONAL cards drawn per turn',aetherGain:'PROVISIONAL Aether gained per turn',startCrystals:'Crystals from outside the game that start in the Keep',aetherDeck:'Historical Aether deck size'};
+/* ===== 2. STATE ===== */
+const ZONES=['hand','deck','discard','bg','camp','keep','capz','exile'];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function mk(s,o,name,cost,str,type,tp,blk){return{id:'c'+(s.nid++),o,name,type:type||'hire',cost,str,tp:tp||0,blk:!!blk,rested:false,dmg:0,bonus:0,att:false,rec:-1}}
+function mkCap(s,o,e){const nm=e.name||'Mordanis',c=mk(s,o,nm,e.cost===undefined?6:e.cost,e.str||1200,'cap',s.cfg.tpScale*(s.cfg.flatTp?1:(e.tp===undefined?2:e.tp)));Object.assign(c,{cap:true,cn:nm,rush:e.rush!==false,fx:e.fx||'boost',b1:e.front===undefined?200:e.front,b2:e.back||300,bd:e.backDr===undefined?100:e.backDr,dc:e.descend||5,flipped:false,used:false,fn:e.frontName,bn:e.backName,tribe:e.tribe,ftx:e.ftext,btx:e.btext});return c}
+const deckOf=(s,o)=>s.cfg.decks[s.cfg.deckSel[o]]||s.cfg.decks.mordanis||Object.values(s.cfg.decks)[0];
+function starter(s,o){const d=[];deckOf(s,o).forEach(e=>{if(e.cap)return;for(let i=0;i<e.n;i++)d.push(fxAttach(s,mk(s,o,e.name,e.cost,e.str||0,e.type||'hire',s.cfg.tpScale*((s.cfg.flatTp&&(e.type||'hire')==='hire')?1:(e.tp===undefined?(s.cfg.tpRound==='floor'?Math.floor(e.cost/s.cfg.tpDiv):Math.ceil(e.cost/s.cfg.tpDiv)):e.tp)),e.blk),e))});return shuffle(d)}
+function blankPlayer(name,cfg){return{name,treasure:0,energy:0,hand:[],deck:[],discard:[],bg:[],camp:[],keep:[],charged:false,dest:{cur:cfg.destMax,max:cfg.destMax},ae:{pool:0,deck:cfg.aetherDeck},capz:[],exile:[],locked:false}}
+function blank(cfg){const c=Object.assign({},DEF,cfg||{});c.decks=clone(c.decks);c.deckSel=[0,1].map(i=>(c.deckSel&&c.decks[c.deckSel[i]])?c.deckSel[i]:Object.keys(c.decks)[0]);c.threshold=Math.max(1,Math.floor(+c.threshold||DEF.threshold));c.tpScale=Math.max(1,Math.floor(+c.tpScale||DEF.tpScale));c.destMax=Math.max(1,Math.floor(+c.destMax||DEF.destMax));c.p2Treasure=Math.max(0,Math.min(c.threshold-1,Math.floor(+c.p2Treasure||0)));const s={gid:Math.random().toString(36).slice(2),cfg:c,nid:1,turn:1,cur:0,phase:'draw',pending:null,winner:null,log:[],fx:newFx(),players:[blankPlayer('Player 1',c),blankPlayer('Player 2',c)]};s.players.forEach((p,i)=>{Object.assign(p.dest,{id:'dest'+i,o:i,type:'dest',name:'Destination'});for(let k=0;k<c.startCrystals;k++)p.keep.push(mk(s,i,'Crystal',0,0,'crystal'))});return s}
+function newGame(cfg){const s=blank(cfg);s.players.forEach((p,i)=>{p.deck=starter(s,i);deckOf(s,i).filter(e=>e.cap).forEach(e=>p.capz.push(fxAttach(s,mkCap(s,i,e),e)));p.dk=s.cfg.deckSel[i];for(let k=0;k<s.cfg.handSize;k++)p.hand.push(p.deck.pop())});s.players[0].keep.slice(0,s.cfg.p1Rested).forEach(c=>c.rested=true);s.players[1].treasure=s.cfg.p2Treasure;s.players[1].energy=Math.max(0,Math.floor(+s.cfg.p2Energy||0));L(s,'Game start. '+s.players[0].name+' goes first. Decks: '+s.cfg.deckSel.join(' vs ')+'. Win at '+s.cfg.threshold+' Treasure;'+(s.cfg.p2Treasure?' Player 2 starts with '+s.cfg.p2Treasure+' Treasure;':'')+' Destinations '+s.cfg.destMax+'; summoning sickness '+(s.cfg.summoningSickness?'on':'off')+'.');if(s.players[1].energy)L(s,s.players[1].name+' starts with '+s.players[1].energy+' one-time energy marker(s): counts as 1 extra Crystal, once');if(s.cfg.autoDraw)beginMain(s);return s}
+/* ===== 3. CORE RULES (vanilla: no card names, effects only via emit()) ===== */
+const L=(s,m)=>s.log.push('T'+s.turn+' '+s.players[s.cur].name+': '+m);
+const E=m=>{throw new Error(m)};
+function find(s,id){for(let pi=0;pi<2;pi++)for(const z of ZONES){const i=s.players[pi][z].findIndex(c=>c.id===id);if(i>=0)return{pi,z,i,c:s.players[pi][z][i]}}E('Card not found: '+id)}
+function remove(s,id){const f=find(s,id);s.players[f.pi][f.z].splice(f.i,1);return f}
+function destroy(s,id){const f=remove(s,id),c=f.c;c.dmg=0;c.rested=false;c.bonus=0;c.bb=0;c.pc=0;c.kwx=[];
+ if(c.cap){Object.assign(c,{flipped:false,type:'cap',name:c.cn||'Captain',dr:0});s.players[c.o].capz.push(c);s.players[c.o].locked=true;L(s,(c.cn||'Captain')+' left the field: returns to the Captain zone; it can never Descend again this game')}
+ else{s.players[c.o].discard.push(c);L(s,c.name+' ('+id+') destroyed')}
+ emit(s,'destroyed',{src:c.id,pi:c.o,ghost:{c,z:f.z,pi:f.pi}})}
+/* Effect damage to a Destination: never scores and never goes below 0. Any damage to a breached (0) Destination restores it to full. */
+function destEffectDamage(s,pi,n,x){const d=s.players[pi].dest,nm=s.players[pi].name+' Destination',m=n||0;
+ if(d.cur===0){d.cur=d.max;d.brc=(d.brc||0)+1;FL(x,m+' damage to the breached '+nm+': it recovers to '+d.max+' (effect damage never scores)');return}
+ const b=d.cur;d.cur=Math.max(0,d.cur-m);
+ if(d.cur===0){if(s.cfg.instRecover){d.cur=d.max;d.brc=(d.brc||0)+1;FL(x,m+' damage takes the '+nm+' ('+b+') to 0 and it recovers immediately to '+d.max+'; no TP')}else FL(x,m+' damage takes the '+nm+' ('+b+') to 0: breached, no TP')}
+ else FL(x,m+' damage to the '+nm+' ('+d.cur+'/'+d.max+'); no TP')}
+function dealt(s,c,n,src,combat){const e=Math.max(0,n-(c.dr||0)-(combat?(c.armor||0):0));/* [Armor X]: X less COMBAT damage (effect damage ignores it) */c.dmg+=e;emit(s,'damage',{src,tgt:c.id,n:e});if(c.dmg>=st(c))destroy(s,c.id)}
+function availCry(p){return p.keep.filter(k=>!k.rested).length+(p.energy||0)}
+function spendCry(s,p,n){const a=p.keep.filter(k=>!k.rested),u=Math.min(n,a.length);a.slice(0,u).forEach(k=>k.rested=true);const r=n-u;if(r>0){p.energy=(p.energy||0)-r;L(s,p.name+' spent the one-time energy marker')}}
+function pay(s,p,c){if(s.cfg.autoPay){const av=availCry(p);if(c.cost>av)E('Not enough Active Crystals ('+av+' of '+c.cost+')');spendCry(s,p,c.cost);L(s,'rested '+c.cost+' Crystal(s) in the Keep')}else L(s,'MANUAL PAYMENT: pay cost '+c.cost+' yourself')}
+function beginMain(s){const p=s.players[s.cur];for(let i=0;i<s.cfg.draw;i++){const c=p.deck.pop();if(c)p.hand.push(c)}if(p.ae.deck>0){const g=Math.min(s.cfg.aetherGain,p.ae.deck);p.ae.deck-=g;p.ae.pool+=g}s.phase='main';L(s,'draw/resources step; Main begins')}
+function startTurn(s){const p=s.players[s.cur];if(p.treasure>=s.cfg.threshold&&s.winner===null){s.winner=s.cur;L(s,'*** '+p.name+' WINS: '+p.treasure+' Treasure at the beginning of their turn ***');return}p.keep.forEach(c=>c.rested=false);p.bg.forEach(c=>{if(c.rested)emit(s,'ready',{src:c.id});c.rested=false});s.phase='draw';L(s,'Ready step done');emit(s,'turnStart',{pi:s.cur});s.fx.next={k:'begin',win:true};settle(s)}
+function canAtk(s,c){if(c.rested)E('Rested Hire cannot attack');if((c.rs||[]).includes('attack'))E('A restriction prevents this Hire from attacking');if(s.cfg.oneAttack&&c.att)E('Already attacked this turn');if(s.cfg.summoningSickness&&c.rec>=s.turn)E('Summoning sickness: recruited this turn, cannot attack yet')}
+const blockers=q=>q.bg.filter(c=>hasKw(c,'blocker')&&!c.rested&&!(c.rs||[]).includes('block'));
+function score(s,p,c){p.treasure+=c.tp;emit(s,'score',{src:c.id,pi:s.cur,n:c.tp});if(p.treasure>=s.cfg.threshold)L(s,p.name+' has '+p.treasure+' Treasure (goal '+s.cfg.threshold+'): wins at the beginning of their next turn')}
+/* Unblocked Destination attack, exactly per v0.3 pseudocode. */
+function resolve(s,p,o,c){const d=o.dest,sh=d.bb||0;d.bb=0;
+ if(sh>0&&pw(c)<=sh){L(s,c.name+' attacks '+o.name+' Destination, which has +'+sh+' Strength this battle: the attack ('+pw(c)+') is stopped, nothing happens');return}
+ if(sh>0){const A=pw(c)-sh;L(s,o.name+' Destination has +'+sh+' Strength this battle: '+c.name+' deals only '+A+' instead of '+pw(c));c={name:c.name,id:c.id,tp:c.tp,str:A}}
+ if(d.cur===0){score(s,p,c);d.cur=d.max;L(s,c.name+' follow-up scored +'+c.tp+' TP; Destination restored immediately to '+d.max)}
+ else{const b=d.cur;d.cur=Math.max(0,d.cur-pw(c));
+  if(d.cur===0){emit(s,'breach',{src:c.id,pi:s.cur,tgt:o.dest.id});score(s,p,c);
+   if(s.cfg.instRecover){d.cur=d.max;d.brc=(d.brc||0)+1;L(s,c.name+' BREACHED '+o.name+' Destination ('+b+'→0) and scored +'+c.tp+' TP; Destination restored immediately to '+d.max)}
+   else L(s,c.name+' BREACHED '+o.name+' Destination ('+b+'→0) and scored +'+c.tp+' TP; it remains at 0')}
+  else L(s,c.name+' dealt '+(b-d.cur)+' to '+o.name+' Destination ('+d.cur+'/'+d.max+'); no TP')}}
+/* ======================================================================
+   4. EFFECTS ENGINE  -  data-driven, opt-in
+   The engine is inert (s.fx.on === false) until a card carries abilities, so vanilla
+   games behave exactly as before.  Card data DESCRIBES effects; this section owns
+   timing, legality and resolution.  Sub-sections:
+     4a registry   EVENTS, KEYWORDS, COSTS (pre-colon), OPS (post-colon instructions)
+     4b cards      abilities(c), sources(s), zone rules
+     4c targets    specs, legal targets, conditions
+     4d events     emit() records triggers; processTriggers() places them (turn player first)
+     4e abilities  activate(): validate -> pay pre-colon costs NOW -> push post-colon entry
+     4f stack      resolveStack(): continuous LIFO, nothing added until it empties
+     4g windows    one generic response window (priority, passes, deferred game action)
+     4h passives   recalc() continuous modifiers, sba() state-based checks
+     4i settle()   the single driver that advances triggers / windows / deferred actions
+   ====================================================================== */
+/* ---- 4a registry ---- */
+const EVENTS=['recruit','attack','battle','destroyed','rest','ready','turnStart','turnEnd','damage','score','breach','strength','block'];
+const KEYWORDS={
+ blocker:{text:'May intercept an eligible Destination attack. Blocking is not universal.',status:'implemented'},
+ armor:{text:'[Armor X]: during combat this hire takes X less combat damage (effect damage is not reduced).',param:'X',status:'implemented'},
+ power:{text:'Strength-related mechanic, at most three levels.',max:3,status:'declared, rules TBD'},
+ arsenal:{text:'Equipment mechanic.',status:'declared, rules TBD'},
+ reload:{text:'Equipment mechanic.',status:'declared, rules TBD'}};
+const hasKw=(c,k)=>!!c&&((c.kw||[]).includes(k)||(c.kwx||[]).includes(k)||(c.kwp||[]).includes(k)||(k==='blocker'&&!!c.blk));
+const newFx=()=>({on:false,seq:1,stack:[],trig:[],win:null,ask:null,placing:null,next:null,resolving:false,busy:false,pend:null});
+const FL=(x,m)=>L(x.s,'   '+m);
+const who=(x,i)=>i.who==='opp'?1-x.ctrl:x.ctrl;
+/* Attach data-driven card text (keywords, abilities, action/equipment effects) to a card object. */
+function fxAttach(s,c,e){if(!e)return c;
+ if(e.kw){c.kw=e.kw.slice();if(e.kw.includes('blocker'))c.blk=true}
+ if(e.col)c.col=e.col;if(e.tribe)c.tribe=e.tribe;if(e.no)c.no=e.no;if(e.armor)c.armor=e.armor;if(e.eq!==undefined)c.eq=e.eq;if(e.eqTg)c.eqTg=clone(e.eqTg);if(e.text)c.text=e.text;
+ if(e.ab&&e.ab.length){c.ab=clone(e.ab);s.fx.on=true}
+ if(e.eff){c.eff=clone(e.eff);c.tg=clone(e.tg||{});c.timing=e.timing||'main';if(e.cond)c.cond=clone(e.cond);s.fx.on=true}
+ if(c.type==='sustainable'||c.type==='equipment')s.fx.on=true;
+ return c}
+/* ---- 4b cards ---- */
+const FXZ={hire:['bg'],cap:['capz'],action:['hand'],sustainable:['camp'],equipment:['camp'],dest:['dest']};
+function abilities(c){if(!c.ab&&!c.eff&&c.type!=='sustainable'&&c.type!=='equipment')return[];const a=(c.ab||[]).slice();
+ if(c.type==='action'&&c.eff)a.push({id:'play',kind:'activated',timing:c.timing||'main',zone:['hand'],cost:[{op:'payCost'},{op:'discardSelf'}],targets:c.tg||{},effect:c.eff,text:c.text,cond:c.cond});
+ if(c.type==='sustainable')a.push({id:'play',kind:'activated',timing:'main',zone:['hand'],cost:[{op:'payCost'},{op:'moveSelf',to:'camp'}],effect:[]});
+ if(c.type==='equipment'){a.push({id:'play',kind:'activated',timing:'main',zone:['hand'],cost:[{op:'payCost'},{op:'moveSelf',to:'camp'}],effect:[],text:'Play to your Camp'});
+  a.push({id:'equip',kind:'activated',timing:c.eqTiming||'main',zone:['camp'],cond:[{c:'unattached'}],targets:{t1:Object.assign({zone:'bg',owner:'you',type:'hire'},c.eqTg||{})},cost:[{op:'payEquip'}],effect:[{op:'attach',to:'t1'}],text:'Equip (cost '+(c.eq||0)+')'})}
+ return a}
+const zoneOK=(c,z,ab)=>(ab.zone||FXZ[c.type]||['bg']).includes(z)&&(ab.id==='equip'||!(c.type==='equipment'&&z==='camp'&&!c.on));
+function sources(s,ghost){const r=[];for(let pi=0;pi<2;pi++){const p=s.players[pi];for(const z of ['bg','camp','capz'])for(const c of p[z])if(!ghost||c.id!==ghost.c.id)r.push({c,z,pi});r.push({c:p.dest,z:'dest',pi})}if(ghost)r.push(ghost);return r}
+function fxFind(s,id){if(typeof id==='string'&&id.startsWith('dest')){const pi=+id.slice(4);return{pi,z:'dest',c:s.players[pi].dest}}return find(s,id)}
+const tryFind=(s,id)=>{try{return fxFind(s,id)}catch(e){return null}};
+/* ---- 4c targets & conditions ---- */
+function specOK(sp,ctrl,srcId,c,pi,s,ch){
+ const w=sp.owner||'any';if((w==='you'&&pi!==ctrl)||(w==='opp'&&pi===ctrl))return false;
+ if(sp.type&&sp.type!=='any'&&c.type!==sp.type)return false;if(sp.type==='hire'&&c.cap)return false;/* a Captain is never a Hire for targeting, even Descended */if(sp.not==='self'&&c.id===srcId)return false;
+ for(const k of [].concat(sp.is||[])){if((k==='rested'&&!c.rested)||(k==='active'&&c.rested)||(k==='damaged'&&!(c.dmg>0))||(k==='captain'&&!c.cap)||(k==='notCaptain'&&c.cap))return false}
+ if(sp.cost&&((sp.cost.min!==undefined&&c.cost<sp.cost.min)||(sp.cost.max!==undefined&&c.cost>sp.cost.max)))return false;
+ if(sp.str&&((sp.str.min!==undefined&&st(c)<sp.str.min)||(sp.str.max!==undefined&&st(c)>sp.str.max)))return false;
+ /* relative Strength: str:{maxOf:'t1'} = Strength no greater than the card chosen for slot t1 (minOf: no less) */
+ if(sp.str&&(sp.str.maxOf||sp.str.minOf)){const ref=sp.str.maxOf||sp.str.minOf,f=ch&&ch[ref]!==undefined&&s?tryFind(s,ch[ref]):null;if(!f)return false;if(sp.str.maxOf&&st(c)>st(f.c))return false;if(sp.str.minOf&&st(c)<st(f.c))return false}
+ if(sp.distinct&&ch&&ch[sp.distinct]===c.id)return false;/* distinct:'t1' = not the card already chosen for slot t1 */
+ if(sp.notName&&[].concat(sp.notName).includes(c.name))return false;if(sp.name&&![].concat(sp.name).includes(c.name))return false;
+ if(sp.col&&c.col!==sp.col)return false;if(sp.kw&&!hasKw(c,sp.kw))return false;return true}
+function cardsBy(s,ctrl,srcId,sp,ch){const out=[];for(let pi=0;pi<2;pi++)for(const z of [].concat(sp.zone||'bg')){const l=z==='dest'?[s.players[pi].dest]:(s.players[pi][z]||[]);for(const c of l)if(specOK(sp,ctrl,srcId,c,pi,s,ch))out.push({c,z,pi})}return out}
+const legalIds=(s,ctrl,srcId,sp,ch)=>cardsBy(s,ctrl,srcId,sp,ch).map(f=>f.c.id);
+const depOf=sp=>sp.str&&(sp.str.maxOf||sp.str.minOf);
+/* is there any way to fill slot k (including slots it depends on)? */
+function anyLegal(s,pi,srcId,ab,k,tg){const sp=ab.targets[k],d=depOf(sp);if(!d)return legalIds(s,pi,srcId,sp,tg).length>0;return legalIds(s,pi,srcId,ab.targets[d],tg).some(id=>legalIds(s,pi,srcId,sp,Object.assign({},tg,{[d]:id})).length>0)}
+function cond(s,ctrl,c,cn,ev){for(const k of [].concat(cn||[])){
+ if(k.c==='yourTurn'&&s.cur!==ctrl)return false;if(k.c==='oppTurn'&&s.cur===ctrl)return false;
+ if(k.c==='count'){const n=cardsBy(s,ctrl,c.id,k.spec||{}).length;if((k.min!==undefined&&n<k.min)||(k.max!==undefined&&n>k.max))return false}
+ if(k.c==='treasure'){const t=s.players[k.who==='opp'?1-ctrl:ctrl].treasure;if((k.min!==undefined&&t<k.min)||(k.max!==undefined&&t>k.max))return false}
+ if(k.c==='ctrlStr'&&!s.players[ctrl].bg.some(h=>h.type==='hire'&&!h.cap&&st(h)>=k.n))return false;if(k.c==='unattached'&&c.on)return false;if(k.c==='byYou'&&(!ev||ev.pi!==ctrl))return false;if(k.c==='evSrc'){const f=ev&&ev.src!==undefined&&tryFind(s,ev.src);if(!f||(k.cap&&!f.c.cap)||(k.cn&&f.c.cn!==k.cn)||(k.owner==='you'&&f.c.o!==ctrl))return false}
+ if(k.c==='self'){const f=tryFind(s,c.id);if(!f)return false;const ok=k.is==='rested'?f.c.rested:k.is==='active'?!f.c.rested:k.is==='damaged'?f.c.dmg>0:true;if(!ok)return false}}
+ return true}
+/* ---- 4d events & triggers ---- */
+function evMatch(s,c,ab,ev){const w=ab.who||'self',role=ab.role||'any',ids=role==='src'?[ev.src]:role==='tgt'?[ev.tgt]:[ev.src,ev.tgt];
+ if(w==='self')return ids.includes(c.id);if(w==='any')return true;
+ const subj=role==='tgt'?ev.to:role==='src'?ev.so:(ev.so!==undefined?ev.so:ev.to);
+ if(subj===undefined)return false;return w==='ally'?subj===c.o:subj!==c.o}
+function emit(s,type,ev){const fx=s.fx;if(!fx.on)return;ev=Object.assign({type,turn:s.turn},ev||{});
+ const own=id=>{const f=id&&tryFind(s,id);return f?f.c.o:(ev.ghost&&ev.ghost.c.id===id?ev.ghost.c.o:undefined)};ev.so=own(ev.src);ev.to=own(ev.tgt);
+ const gh=ev.ghost;delete ev.ghost;
+ for(const {c,z,pi} of sources(s,gh))for(const ab of abilities(c)){if(ab.kind!=='triggered'||ab.on!==type||!zoneOK(c,z,ab)||!evMatch(s,c,ab,ev))continue;
+  if(ab.cond&&!cond(s,pi,c,ab.cond,ev))continue;if(ab.once==='turn'&&c.ul&&c.ul[ab.id]===s.turn)continue;
+  if(ab.cost&&ab.cost.length&&!ab.cost.every(k=>COSTS[k.op]&&COSTS[k.op].can(costCtx(s,pi,c,undefined),k)))continue;if(ab.once==='turn'&&!ab.optional){c.ul=c.ul||{};c.ul[ab.id]=s.turn}fx.trig.push({tid:fx.seq++,src:c.id,ab:ab.id,ctrl:pi,ev,ch:{}})}}
+const restC=(s,c)=>{if(!c.rested){c.rested=true;emit(s,'rest',{src:c.id})}};
+/* Place pending triggers on the stack: turn player first; a player with several chooses their order
+   (resolution order); targets are chosen as each is placed.  Returns true when it needs an answer. */
+function processTriggers(s){const fx=s.fx;
+ for(let g=0;g<200;g++){
+  if(!fx.placing){if(!fx.trig.length)return false;
+   const pi=fx.trig.some(t=>t.ctrl===s.cur)?s.cur:1-s.cur,mine=fx.trig.filter(t=>t.ctrl===pi);
+   if(mine.length>1&&!s.cfg.fxAutoOrder){fx.ask={k:'order',pi,items:mine.map(t=>({tid:t.tid,name:(tryFind(s,t.src)||{c:{name:t.src}}).c.name,ab:t.ab}))};return true}
+   fx.trig=fx.trig.filter(t=>t.ctrl!==pi);fx.placing={pi,q:mine.slice().reverse()}}
+  const pl=fx.placing;if(!pl.q.length){fx.placing=null;continue}
+  const t=pl.q[0],f=tryFind(s,t.src),ab=f&&abilities(f.c).find(x=>x.id===t.ab);
+  if(!ab){pl.q.shift();continue}
+  const slots=Object.keys(ab.targets||{});let need=null,dead=false;
+  for(const k of slots){if(t.ch[k]!==undefined)continue;const sp=ab.targets[k],lg=legalIds(s,t.ctrl,t.src,sp,t.ch);
+   if(!lg.length){if(!sp.opt){dead=true;break}continue}
+   if(ab.optional){need={k,legal:lg};break}
+   if(sp.opt&&!s.cfg.fxAutoTarget){need={k,legal:lg,opt:true};break}/* 'up to one': the player is always asked and may choose 0 */
+   if(lg.length===1||(s.cfg.fxAutoTarget))t.ch[k]=lg[0];else{need={k,legal:lg};break}}
+  if(dead){L(s,'[fx] '+f.c.name+': trigger has no legal target; it does not go on the stack');pl.q.shift();continue}
+  if(ab.optional&&!t.cf){fx.ask={k:'confirm',pi:t.ctrl,tid:t.tid,name:f.c.name,text:ab.text||''};return true}
+  if(need){fx.ask={k:'target',pi:t.ctrl,tid:t.tid,slot:need.k,legal:need.legal,name:f.c.name,optional:!!need.opt};return true}
+  pl.q.shift();
+  /* an Optional once-per-turn ability is used up only now that it is being activated; a trigger cost is paid now */
+  if(ab.once==='turn'&&ab.optional){if(f.c.ul&&f.c.ul[ab.id]===s.turn)continue;f.c.ul=f.c.ul||{};f.c.ul[ab.id]=s.turn}
+  if(ab.cost&&ab.cost.length){const cx=costCtx(s,t.ctrl,f.c,t.ch);if(!ab.cost.every(k=>COSTS[k.op]&&COSTS[k.op].can(cx,k))){L(s,'[fx] '+f.c.name+': cost can no longer be paid; the trigger does not go on the stack');continue}ab.cost.forEach(k=>{COSTS[k.op].pay(cx,k);FL(cx,'[cost paid] '+k.op)})}
+  pushEntry(s,f.c,ab,t.ctrl,t.ch,t.ev,'trigger');openWin(s,'trigger')}
+ return false}
+/* ---- 4e abilities (activated) ---- */
+const slotSpecs=(ab)=>ab.targets||{};
+function pushEntry(s,c,ab,ctrl,tg,ev,kind){const fx=s.fx,ts={};if(fx.win&&kind!=='trigger')fx.win.resp=true;Object.keys(slotSpecs(ab)).forEach(k=>ts[k]=slotSpecs(ab)[k]);
+ const e={eid:fx.seq++,src:c.id,name:c.name,ab:ab.id,kind,ctrl,eff:clone(ab.effect||[]),tg:Object.assign({},tg),ts:clone(ts),ev:ev||{},txt:ab.text||''};
+ fx.stack.push(e);L(s,'[stack] '+(kind==='trigger'?'trigger: ':'')+c.name+(ab.text?' - '+ab.text:'')+' (stack '+fx.stack.length+')');return e}
+function openWin(s,reason){const fx=s.fx;if(!fx.win)fx.win={pi:s.cur,passes:0,reason};else{fx.win.pi=s.cur;fx.win.passes=0}
+ if(fx.next&&fx.next.win&&!fx.win.after){fx.win.after=fx.next;fx.next=null}}
+function timingOK(s,pi,ab){const fx=s.fx,w=fx.win;
+ if(ab.timing==='main')return!w&&!fx.stack.length&&pi===s.cur&&s.phase==='main'&&!s.pending&&!fx.ask;
+ if(ab.timing==='swift')return!!w||(pi===s.cur&&s.phase==='main'&&!s.pending&&!fx.ask);
+ if(ab.timing==='counter')return!!defCard(s,pi);return false}
+/* [Counter Attack]: only the defender, and only while the declared attack is still the last thing that happened: the window opened by the attack (a Hire attack or a Destination attack) with no response put on the stack yet. A Blocker blocking, or any response, replaces the attack as the last action, so it is too late. The defending card is the attacked Hire, or the Destination when a Destination is attacked. */
+function defCard(s,pi){const w=s.fx.win,af=w&&w.after;if(!af||pi===s.cur||s.fx.ask||w.resp)return null;
+ if(af.k==='attackHire'){const f=tryFind(s,af.target);return f&&f.z==='bg'&&f.pi===pi&&f.c.type==='hire'?f:null}
+ return null}
+const costCtx=(s,pi,c,tg)=>({s,ctrl:pi,src:c.id,tg:tg,ev:{}});
+function chooseTargets(s,pi,c,ab,given,strict){const tg={};
+ for(const k of Object.keys(slotSpecs(ab))){const sp=ab.targets[k],lg=legalIds(s,pi,c.id,sp,tg);
+  if(given&&given[k]!==undefined){if(!lg.includes(given[k]))E('Illegal target for '+k);tg[k]=given[k]}
+  else if(!sp.opt){if(strict)E('Choose a target for '+k);if(!anyLegal(s,pi,c.id,ab,k,tg))return null}}
+ return tg}
+function activate(s,a){const fx=s.fx,w=fx.win;if(fx.ask)E('Answer the pending Effect choice first');
+ const pi=w?w.pi:s.cur,f=fxFind(s,a.id),c=f.c;if(f.pi!==pi)E('You do not control that card, or it is not your priority');
+ const ab=abilities(c).find(x=>x.id===a.ab&&x.kind==='activated');if(!ab)E('No such activated ability');
+ if(!zoneOK(c,f.z,ab))E('That card is not in a zone where the ability works');
+ if(!timingOK(s,pi,ab))E(ab.timing==='main'?'Main abilities: only in your Main Phase with an empty Effect Stack':'Swift abilities: only in your Main Phase or an open Effect Window');
+ if(ab.once==='turn'&&c.ul&&c.ul[ab.id]===s.turn)E('Already used this turn');
+ if(ab.cond&&!cond(s,pi,c,ab.cond))E('Activation condition not met');
+ const tg=chooseTargets(s,pi,c,ab,a.targets,true),x=costCtx(s,pi,c,tg);
+ L(s,'[activate] '+c.name+(ab.text?': '+ab.text:''));
+ for(const k of ab.cost||[]){const op=COSTS[k.op];if(!op)E('Unknown cost '+k.op);if(!op.can(x,k))E('Cannot pay cost: '+(k.op));op.pay(x,k);FL(x,'[cost paid] '+k.op)}
+ if(ab.once==='turn'){c.ul=c.ul||{};c.ul[ab.id]=s.turn}
+ pushEntry(s,c,ab,pi,tg,{},'ability');
+ if(!fx.win)fx.win={pi,passes:0,reason:'ability'};fx.win.passes=0;fx.win.pi=1-pi}
+function legalResp(s,pi){if(!s.fx.on||s.winner!==null)return[];const out=[],p=s.players[pi];
+ const cand=sources(s).filter(q=>q.pi===pi).concat(p.hand.map(c=>({c,z:'hand',pi})));
+ for(const {c,z} of cand)for(const ab of abilities(c)){if(ab.kind!=='activated'||!zoneOK(c,z,ab)||!timingOK(s,pi,ab))continue;
+  if(ab.once==='turn'&&c.ul&&c.ul[ab.id]===s.turn)continue;if(ab.cond&&!cond(s,pi,c,ab.cond))continue;
+  if(chooseTargets(s,pi,c,ab,null,false)===null)continue;
+  const x=costCtx(s,pi,c,undefined);if(!(ab.cost||[]).every(k=>COSTS[k.op]&&COSTS[k.op].can(x,k)))continue;
+  out.push({id:c.id,ab:ab.id,name:c.name,text:ab.text||''})}
+ return out}
+/* Costs = everything BEFORE the colon: performed immediately and completely, never undone. */
+const selfF=x=>tryFind(x.s,x.src);
+const tgtF=(x,k)=>{const id=x.tg&&x.tg[k];return id?tryFind(x.s,id):null};
+const COSTS={
+ restSelf:{can:x=>{const f=selfF(x);return!!f&&!f.c.rested&&f.z!=='hand'},pay:x=>restC(x.s,selfF(x).c)},
+ restTarget:{can:(x,k)=>!x.tg||(()=>{const f=tgtF(x,k.to);return!!f&&!f.c.rested})(),pay:(x,k)=>restC(x.s,tgtF(x,k.to).c)},
+ crystals:{can:(x,k)=>availCry(x.s.players[x.ctrl])>=(k.n||1),pay:(x,k)=>{spendCry(x.s,x.s.players[x.ctrl],k.n||1)}},
+ aether:{can:(x,k)=>x.s.players[x.ctrl].ae.pool>=(k.n||1),pay:(x,k)=>{x.s.players[x.ctrl].ae.pool-=(k.n||1)}},
+ payCost:{can:x=>{const f=selfF(x);return!!f&&(!x.s.cfg.autoPay||availCry(x.s.players[x.ctrl])>=f.c.cost)},pay:x=>pay(x.s,x.s.players[x.ctrl],selfF(x).c)},
+ discardSelf:{can:x=>{const f=selfF(x);return!!f&&f.z==='hand'},pay:x=>{const f=selfF(x);remove(x.s,f.c.id);x.s.players[f.c.o].discard.push(f.c)}},
+ moveSelf:{can:x=>!!selfF(x),pay:(x,k)=>{const f=selfF(x);remove(x.s,f.c.id);x.s.players[f.c.o][k.to||'camp'].push(f.c)}},
+ payEquip:{can:x=>{const f=selfF(x);return!!f&&availCry(x.s.players[x.ctrl])>=(f.c.eq||0)},pay:x=>{const f=selfF(x);spendCry(x.s,x.s.players[x.ctrl],f.c.eq||0)}},
+ exileSelf:{can:x=>!!selfF(x),pay:x=>{const f=selfF(x);remove(x.s,f.c.id);x.s.players[f.c.o].exile.push(f.c)}}};
+/* ---- 4f effect stack & resolver ---- */
+/* Resolve a target reference: 'self' | 'tN' (chosen) | 'evSrc' | 'evTgt' | {all:spec}. Only still-valid cards are returned. */
+function refs(x,r){const s=x.s;r=r||'self';
+ if(r.all){return cardsBy(s,x.ctrl,x.src,r.all)}
+ if(r==='self'||r==='src'){const f=selfF(x);return f&&['bg','camp','capz','hand'].includes(f.z)?[f]:[]}
+ if(r==='defender'){const w=x.s.fx.win,af=w&&w.after;if(!af)return[];if(af.k==='attackHire'){const f=tryFind(x.s,af.target);return f&&f.z==='bg'&&f.pi===x.ctrl?[f]:[]}return[]}
+ if(r==='evSrc'||r==='evTgt'){const f=x.ev&&tryFind(s,x.ev[r==='evSrc'?'src':'tgt']);return f&&f.z==='bg'?[f]:[]}
+ const id=x.tg&&x.tg[r];if(!id)return[];const f=tryFind(s,id);if(!f)return[];
+ const sp=x.e&&x.e.ts&&x.e.ts[r];if(sp&&!sp.nocheck&&!cardsBy(s,x.ctrl,x.src,sp,x.tg).some(q=>q.c.id===id))return[];
+ return[f]}
+function eachTgt(x,i,fn){const l=refs(x,i.to);if(!l.length){FL(x,i.op+': no valid target, this instruction does nothing');return}l.forEach(f=>fn(f.c,f))}
+const OPS={
+ draw:(x,i)=>{const p=x.s.players[who(x,i)];for(let k=0;k<(i.n||1);k++){const c=p.deck.pop();if(!c){FL(x,'deck empty');break}p.hand.push(c)}FL(x,p.name+' drew '+(i.n||1))},
+ aether:(x,i)=>{const p=x.s.players[who(x,i)];p.ae.pool=Math.max(0,p.ae.pool+(i.n||1));FL(x,p.name+' aether pool '+(i.n>=0?'+':'')+(i.n||1))},
+ treasure:(x,i)=>{const p=x.s.players[who(x,i)];p.treasure=Math.max(0,p.treasure+(i.n||1));FL(x,p.name+' Treasure '+(i.n>=0?'+':'')+(i.n||1))},
+ destination:(x,i)=>{const d=x.s.players[who(x,i)].dest;d.cur=Math.max(0,Math.min(d.max,d.cur+(i.n||0)));FL(x,'Destination now '+d.cur+'/'+d.max)},
+ strength:(x,i)=>eachTgt(x,i,(c,f)=>{if(f&&f.z==='dest'){c.bb=(c.bb||0)+i.n;FL(x,'Destination '+(i.n>=0?'+':'')+i.n+' Strength until the end of this battle');return}if(i.until==='perm')c.pc=(c.pc||0)+i.n;else if(i.until==='battle')c.bb=(c.bb||0)+i.n;else c.bonus=(c.bonus||0)+i.n;FL(x,c.name+' '+(i.n>=0?'+':'')+i.n+' Strength'+(i.until==='perm'?' (permanent counter)':i.until==='battle'?' until the end of this battle':' until end of turn'));if(i.n>0)emit(x.s,'strength',{src:x.src,tgt:c.id,pi:x.ctrl,n:i.n})}),
+ discard:(x,i)=>{const pi=who(x,i),p=x.s.players[pi],n=i.n||1;if(!p.hand.length){FL(x,p.name+' has no card to discard');return}
+  if(p.hand.length<=n){const all=p.hand.splice(0);all.forEach(c=>p.discard.push(c));FL(x,p.name+' discards '+all.map(c=>c.name).join(', '));return}
+  x.s.fx.ask={k:'discard',pi,n:1,legal:p.hand.map(c=>c.id),name:x.e?x.e.name:'effect'};FL(x,p.name+' must discard 1 card')},
+ recover:(x,i)=>{const p=x.s.players[who(x,i)],d=p.dest;if(d.cur>=d.max){FL(x,p.name+' Destination is already at full health');return}const z=d.cur===0;d.cur=d.max;if(z)d.brc=(d.brc||0)+1;FL(x,p.name+' Destination recovers to '+d.max)},
+ noDamage:(x,i)=>eachTgt(x,i,c=>{c.dr=1e9;FL(x,c.name+' takes no combat damage this turn')}),
+ damage:(x,i)=>eachTgt(x,i,(c,f)=>{if(f&&f.z==='dest'){destEffectDamage(x.s,f.pi,i.n,x);return}FL(x,c.name+' is dealt '+i.n);dealt(x.s,c,i.n,x.src)}),
+ destroy:(x,i)=>eachTgt(x,i,c=>destroy(x.s,c.id)),
+ play:(x,i)=>eachTgt(x,i,(c,f)=>{if(!f||f.z!=='hand'||c.type!=='hire')return;remove(x.s,c.id);c.rec=x.s.turn;c.rested=false;x.s.players[c.o].bg.push(c);FL(x,x.s.players[c.o].name+' plays '+c.name+' from hand (no cost)');emit(x.s,'recruit',{src:c.id,pi:c.o})}),
+ rest:(x,i)=>eachTgt(x,i,c=>{restC(x.s,c);FL(x,c.name+' Rests')}),
+ ready:(x,i)=>eachTgt(x,i,c=>{if(c.rested){c.rested=false;emit(x.s,'ready',{src:c.id})}FL(x,c.name+' Readies')}),
+ bounce:(x,i)=>eachTgt(x,i,(c,f)=>{if(c.cap){FL(x,c.name+' cannot be returned');return}remove(x.s,c.id);Object.assign(c,{dmg:0,bonus:0,rested:false,pc:0,dr:0,att:false,rec:-1});x.s.players[c.o].hand.push(c);FL(x,c.name+' returns to hand')}),
+ exile:(x,i)=>eachTgt(x,i,c=>{if(c.cap){destroy(x.s,c.id);x.s.players[c.o].exile.push(x.s.players[c.o].capz.pop());x.s.players[c.o].locked=true;FL(x,c.name+' exiled');return}remove(x.s,c.id);x.s.players[c.o].exile.push(c);FL(x,c.name+' exiled')}),
+ keyword:(x,i)=>eachTgt(x,i,c=>{(c.kwx=c.kwx||[]).push(i.kw);FL(x,c.name+' gains '+i.kw+' until end of turn')}),
+ attach:(x,i)=>{const q=selfF(x);if(!q||q.z!=='camp'){FL(x,'attach: the Equipment is no longer in the Camp');return}eachTgt(x,i,h=>{q.c.on=h.id;FL(x,q.c.name+' is equipped to '+h.name)})},
+ if:(x,i)=>{const src=selfF(x);((src&&cond(x.s,x.ctrl,src.c,i.cond,x.ev))?i.then:i.else||[]).forEach(j=>exec(x,j))}};
+function exec(x,i){const f=OPS[i.op];if(!f){FL(x,'unknown instruction '+i.op);return}if(i.ifCtrlStr&&!x.s.players[x.ctrl].bg.some(h=>h.type==='hire'&&!h.cap&&st(h)>=i.ifCtrlStr)){FL(x,'You no longer control a Hire with '+i.ifCtrlStr+' or more Strength: no effect');return}f(x,i)}
+/* Continuous LIFO: nothing else may enter the stack until it is empty (triggers wait in fx.trig). */
+function resolveStack(s){const fx=s.fx;fx.resolving=true;
+ while(fx.stack.length&&s.winner===null){const e=fx.stack.pop();L(s,'[resolve] '+e.name+(e.txt?': '+e.txt:''));
+  const x={s,ctrl:e.ctrl,src:e.src,tg:e.tg,ev:e.ev,e};runEff(s,x,e.eff);if(fx.ask)break}
+ fx.resolving=false}
+/* run instructions in order; an instruction that needs a choice (discard) pauses here and the rest waits in fx.pend until it is answered */
+function runEff(s,x,list){for(let j=0;j<list.length;j++){exec(x,list[j]);if(s.fx.ask){s.fx.pend={ctx:{ctrl:x.ctrl,src:x.src,tg:x.tg,ev:x.ev,e:x.e},rest:list.slice(j+1)};return}}recalc(s);sba(s)}
+/* ---- 4g response windows ---- */
+function actWin(s,a){const fx=s.fx,w=fx.win;
+ if(a.t==='fxPass'){if(!w)E('No Effect Window is open');if(fx.ask)E('Answer the pending choice first');L(s,'[window] '+s.players[w.pi].name+' passes');w.passes++;w.pi=1-w.pi;return}
+ if(a.t==='fxOrder'){const k=fx.ask;if(!k||k.k!=='order')E('No ordering choice pending');const ids=a.ids||[];const mine=k.items.map(i=>i.tid);
+  if(ids.length!==mine.length||!mine.every(i=>ids.includes(i)))E('List every simultaneous trigger exactly once');
+  const sel=ids.map(id=>fx.trig.find(t=>t.tid===id));fx.trig=fx.trig.filter(t=>!ids.includes(t.tid));fx.placing={pi:k.pi,q:sel.slice().reverse()};fx.ask=null;L(s,'[order] '+s.players[k.pi].name+' orders triggers: '+sel.map(t=>(tryFind(s,t.src)||{c:{name:t.src}}).c.name).join(' then ')+' (first resolves first)');return}
+ if(a.t==='fxConfirm'){const k=fx.ask;if(!k||k.k!=='confirm')E('No activation choice pending');const q=fx.placing.q,t=q.find(z=>z.tid===k.tid);
+  if(a.yes){t.cf=true;fx.ask=null;L(s,'[fx] '+s.players[k.pi].name+' activates '+k.name);return}
+  const i=q.indexOf(t);if(i>=0)q.splice(i,1);fx.ask=null;L(s,'[fx] '+s.players[k.pi].name+' declines '+k.name);return}
+ if(a.t==='fxTarget'&&fx.ask&&fx.ask.k==='discard'){const k=fx.ask,p=s.players[k.pi];if(!k.legal.includes(a.id))E('Choose a card in your hand to discard');const i=p.hand.findIndex(c=>c.id===a.id);const c=p.hand.splice(i,1)[0];p.discard.push(c);L(s,'[fx] '+p.name+' discards '+c.name);fx.ask=null;const pd=fx.pend;fx.pend=null;if(pd){const x=Object.assign({s},pd.ctx);runEff(s,x,pd.rest)}return}
+ if(a.t==='fxTarget'){const k=fx.ask;if(!k||k.k!=='target')E('No target choice pending');if(a.decline){if(!k.optional)E('This effect is not optional');const q=fx.placing.q;const i=q.findIndex(z=>z.tid===k.tid);if(i>=0)q.splice(i,1);fx.ask=null;L(s,'[fx] '+s.players[k.pi].name+' declines '+k.name);return}if(!k.legal.includes(a.id))E('Illegal target');
+  const t=fx.placing.q.find(q=>q.tid===k.tid);t.ch[k.slot]=a.id;fx.ask=null;return}
+ E('Unknown effect action '+a.t)}
+/* ---- 4h passives & state-based checks ---- */
+function recalc(s){if(!s.fx.on)return;
+ for(const p of s.players)for(const z of ['bg','camp','capz'])for(const c of p[z]){c.pb=0;c.dp=0;c.kwp=[];c.rs=[]}
+ for(const {c,z,pi} of sources(s))for(const ab of abilities(c)){if(ab.kind!=='passive'||!zoneOK(c,z,ab)||!ab.mod)continue;if(ab.cond&&!cond(s,pi,c,ab.cond))continue;
+  const m=ab.mod,tl=m.to==='self'?[{c}]:m.to==='attached'?(c.on&&tryFind(s,c.on)?[tryFind(s,c.on)]:[]):cardsBy(s,pi,c.id,m.to||{owner:'you'});
+  tl.forEach(f=>{if(m.op==='strength')f.c.pb=(f.c.pb||0)+m.n;else if(m.op==='dmgplus')f.c.dp=(f.c.dp||0)+m.n;else if(m.op==='keyword')f.c.kwp.push(m.kw);else if(m.op==='restrict')f.c.rs.push(m.what)})}}
+function sba(s){for(let g=0;g<20;g++){let ch=false;
+ /* state check after every change: a Hire whose damage is at least its Strength is destroyed, so a Hire at 0 (or less) Strength dies even with no damage */
+ for(const p of s.players){for(const c of p.bg.slice())if(c.type==='hire'&&c.dmg>=st(c)){destroy(s,c.id);ch=true}
+  if(s.fx.on)for(const c of p.camp.slice())if(c.type==='equipment'&&c.on&&!s.players.some(q=>q.bg.some(h=>h.id===c.on))){c.on=undefined;L(s,'[fx] '+c.name+' is no longer equipped and stays in the Camp');ch=true}}
+ if(!ch)break;if(s.fx.on)recalc(s)}}
+/* ---- 4i settle: the one driver ---- */
+function runResume(s,r){const o=s.players[1-s.cur],p=s.players[s.cur];if(r.k==='attackHire'||r.k==='block'){runResume0(s,r,o,p);if(s.pending)return;s.players.forEach(q=>{q.dest.bb=0;q.bg.forEach(c=>{if(c.bb){c.bb=0}})});return}
+ runResume0(s,r,o,p)}
+function runResume0(s,r,o,p){
+ if(r.k==='attackHire'){const fa=tryFind(s,r.id),ft=tryFind(s,r.target);
+  if(!r.nb&&fa&&ft&&fa.z==='bg'&&ft.z==='bg'&&blockers(o).some(b=>b.id!==r.target)){s.pending={t:'block',att:r.id,target:r.target};L(s,fa.c.name+' attacks '+ft.c.name+': defender may BLOCK with a Blocker or DECLINE');return}
+  if(fa&&ft&&fa.z==='bg'&&ft.z==='bg'){const as=pw(fa.c),ts=ft.c.nd?0:pw(ft.c);if(!s.cfg.atkSafe)dealt(s,fa.c,ts,ft.c.id,true);dealt(s,ft.c,as,fa.c.id,true)}else L(s,'Combat does nothing: a participant left the Battleground')}
+ else if(r.k==='attackDest'){const f=tryFind(s,r.id);if(!f||f.z!=='bg'){o.dest.bb=0;L(s,'The Destination attack fizzles: the attacker left the Battleground');return}
+  if(blockers(o).length){s.pending={t:'block',att:r.id};L(s,f.c.name+' attacks '+o.name+' Destination: defender may BLOCK with a Blocker or DECLINE')}
+  else{L(s,f.c.name+' attacks '+o.name+' Destination (no legal Blocker)');resolve(s,p,o,f.c)}}
+ else if(r.k==='block'){const b=tryFind(s,r.blocker),at=tryFind(s,r.att);if(!b||!at||b.z!=='bg'||at.z!=='bg'){L(s,'Block does nothing: a participant left the Battleground');return}
+  const ast=pw(at.c),bst=pw(b.c);dealt(s,b.c,ast,at.c.id,true);if(s.cfg.blockRecip)dealt(s,at.c,b.c.nd?0:bst,b.c.id,true)}
+ else if(r.k==='end'){s.players.forEach(q=>{q.dest.bb=0;q.bg.forEach(c=>{c.dmg=0;c.att=false;c.bonus=0;c.bb=0;c.dr=0;c.nd=false;c.used=false;c.kwx=[]});q.capz.forEach(c=>c.used=false)});p.charged=false;L(s,'end of turn (Destinations are not healed)');s.cur=1-s.cur;s.turn++;startTurn(s)}
+ else if(r.k==='begin'){if(s.cfg.autoDraw)beginMain(s)}}
+function settle(s){const fx=s.fx;if(fx.busy)return;fx.busy=true;
+ try{for(let g=0;g<600;g++){
+  recalc(s);sba(s);
+  if(s.winner!==null){fx.win=null;fx.ask=null;fx.pend=null;fx.stack=[];fx.trig=[];fx.placing=null;fx.next=null;return}
+  if(fx.ask)return;
+  if(fx.trig.length||fx.placing){if(processTriggers(s))return;continue}
+  if(fx.win){const w=fx.win;
+   if(w.passes>=2){if(fx.stack.length){resolveStack(s);w.passes=0;w.pi=s.cur;if(!fx.trig.length&&!fx.stack.length){fx.win=null;if(w.after)fx.next=Object.assign({},w.after,{win:false})}continue}
+    fx.win=null;if(w.after)fx.next=Object.assign({},w.after,{win:false});continue}
+   if(!s.cfg.fxPause&&!legalResp(s,w.pi).length){w.passes++;w.pi=1-w.pi;continue}
+   return}
+  if(fx.next){const r=fx.next;fx.next=null;
+   if(r.win&&fx.on){fx.win={pi:s.cur,passes:0,reason:r.k,after:r};continue}
+   runResume(s,r);continue}
+  return}}
+ finally{fx.busy=false}}
+
+/* ======================================================================
+   5. ACTION DISPATCH  act(state,action) -> new state (clone) or throws
+   ====================================================================== */
+function act(s0,a){
+ const s=clone(s0),p=s.players[s.cur],o=s.players[1-s.cur];
+ recalc(s);
+ if(s.winner!==null&&!['card','move','adj','cfg','capt'].includes(a.t))E('Game over');
+ const main=()=>{if(s.phase!=='main')E('Only in Main phase (current: '+s.phase+')');if(s.pending)E('Resolve pending choice first');if(s.fx.win||s.fx.ask)E('Resolve the Effect Window first (respond or pass)')};
+ if((s.fx.win||s.fx.ask)&&!['activate','fxPass','fxOrder','fxTarget','fxConfirm','card','move','adj','cfg','capt','lock','phase','crystal'].includes(a.t))E('Resolve the Effect Window first (respond or pass)');
+ switch(a.t){
+ case'activate':activate(s,a);break;
+ case'fxPass':case'fxOrder':case'fxTarget':case'fxConfirm':actWin(s,a);break;
+ case'draw':for(let i=0;i<(a.n||1);i++){const c=p.deck.pop();if(!c){L(s,'deck empty');break}p.hand.push(c)}L(s,'drew '+(a.n||1));break;
+ case'beginMain':if(s.phase==='main')break;beginMain(s);break;
+ case'recruit':{main();const f=find(s,a.id);if(f.pi!==s.cur||f.z!=='hand'||f.c.type!=='hire')E('Pick a Hire in current hand');
+  /* optional Battleground cap (cfg.bgCap, 0 = off): recruiting onto a full board sends one of your Hires (not the Captain) to the Wayside */
+  let dropC=null;if(s.cfg.bgCap>0&&p.bg.filter(h=>h.type==='hire').length>=s.cfg.bgCap){const d=a.drop&&p.bg.find(h=>h.id===a.drop&&h.type==='hire'&&!h.cap);if(!d)E('Battleground is full ('+s.cfg.bgCap+', the Captain counts): choose one of your Hires (not the Captain) to send to the Wayside');dropC=d}
+  pay(s,p,f.c);if(dropC){remove(s,dropC.id);p.discard.push(dropC);L(s,'Battleground full: '+dropC.name+' goes to the Wayside to make room')}remove(s,a.id);f.c.rec=s.turn;f.c.rested=false;p.bg.push(f.c);L(s,'recruited '+f.c.name);emit(s,'recruit',{src:f.c.id,pi:s.cur});s.fx.next={k:'recruited',win:true};break}
+ case'action':{main();const f=find(s,a.id),t=find(s,a.target);if(f.pi!==s.cur||f.z!=='hand'||f.c.type!=='action')E('Pick an Action in hand');
+  if(t.pi!==1-s.cur||t.z!=='bg'||t.c.cap)E('Target: opposing Hire in their Battleground (a Descended Captain is not a Hire)');pay(s,p,f.c);remove(s,a.id);p.discard.push(f.c);L(s,f.c.name+' targets '+t.c.name);destroy(s,a.target);break}
+ case'attack':{main();const f=find(s,a.id),t=find(s,a.target);if(f.pi!==s.cur||f.z!=='bg')E('Attacker must be in your Battleground');canAtk(s,f.c);
+  if(t.pi!==1-s.cur||t.z!=='bg')E('Target an opposing Battleground Hire');if(!t.c.rested)E('Target must be Rested');
+  f.c.att=true;if(s.cfg.attackRests)restC(s,f.c);L(s,f.c.name+' attacks '+t.c.name+(s.cfg.atkSafe?' (attacker takes no damage)':' (simultaneous damage)'));emit(s,'attack',{src:f.c.id,tgt:t.c.id,pi:s.cur});emit(s,'battle',{src:f.c.id,tgt:t.c.id,pi:s.cur});s.fx.next={k:'attackHire',id:f.c.id,target:t.c.id,win:true};break}
+ case'attackDest':{main();const f=find(s,a.id);if(f.pi!==s.cur||f.z!=='bg')E('Attacker must be in your Battleground');canAtk(s,f.c);f.c.att=true;restC(s,f.c);emit(s,'attack',{src:f.c.id,tgt:o.dest.id,pi:s.cur,dest:true});s.fx.next={k:'attackDest',id:a.id,win:true};break}
+ case'block':{if(!s.pending)E('No block pending');const b=find(s,a.blocker);if(b.pi!==1-s.cur||b.z!=='bg'||!hasKw(b.c,'blocker')||(b.c.rs||[]).includes('block')||b.c.rested)E('Blocker must be an Active Blocker Hire in the defender Battleground');
+  const at=find(s,s.pending.att),hp=s.pending.target;restC(s,b.c);s.pending=null;L(s,b.c.name+(hp?' blocks; the attack is redirected to the Blocker and the original target is not hurt':' blocks; Destination attack stopped, no TP, no Destination damage'));emit(s,'block',{src:b.c.id,tgt:at.c.id,pi:b.pi});s.fx.next={k:'block',blocker:a.blocker,att:at.c.id,win:true};break}
+ case'decline':{if(!s.pending)E('No block pending');const at=find(s,s.pending.att),hp=s.pending.target;s.pending=null;L(s,'Defender declined to block');if(hp)runResume(s,{k:'attackHire',id:at.c.id,target:hp,nb:true});else resolve(s,p,o,at.c);break}
+ case'ready':{const f=find(s,a.id);f.c.rested=false;L(s,'readied '+f.c.name);break}
+ case'end':{if(s.pending)E('Resolve pending choice first');emit(s,'turnEnd',{pi:s.cur});s.fx.next={k:'end',win:true};break}
+ case'charge':{main();if(p.charged)E('Already charged a card this turn');const f=find(s,a.id);if(f.pi!==s.cur||f.z!=='hand')E('Pick a card in current hand');remove(s,a.id);f.c.rested=false;f.c.dmg=0;p.keep.push(f.c);p.charged=true;L(s,'charged '+f.c.name+' into the Keep (Active)');const d=p.deck.pop();if(d){p.hand.push(d);L(s,'drew 1')}else L(s,'deck empty');break}
+ case'crystal':{const q=s.players[a.pi];if(a.d>0){q.keep.push(mk(s,a.pi,'Crystal',0,0,'crystal'));L(s,'manual: +1 outside Crystal for '+q.name)}else if(q.keep.length){const k=q.keep.pop();if(k.type!=='crystal')q.discard.push(k);L(s,'manual: removed a Crystal for '+q.name)}break}
+
+ case'capAbility':{main();const f=find(s,a.id);if(!f.c.cap||f.pi!==s.cur||!['capz','bg'].includes(f.z))E('Pick your Captain (Captain zone or on the field)');if(f.c.used)E('Captain ability already used this turn');
+  if(f.c.fx==='ward'){const back=!!f.c.flipped&&f.z==='bg';if(!a.rest)E('Choose one of your Active cost-2 Hires to Rest');if(!a.target)E('Choose an opposing Hire to Rest');const r=find(s,a.rest),t=find(s,a.target);
+   if(r.pi!==s.cur||r.z!=='bg'||r.c.type!=='hire'||r.c.cap||r.c.cost!==2)E('Rest one of your cost-2 Hires in your Battleground');if(r.c.rested)E('That cost-2 Hire is already Rested');
+   if(t.pi===s.cur||t.z!=='bg'||t.c.type!=='hire'||t.c.cap)E('Target an opposing Hire in their Battleground (a Captain is not a Hire)');if(t.c.rested)E('That Hire is already Rested');
+   f.c.used=true;restC(s,r.c);restC(s,t.c);if(back)t.c.nd=true;
+   L(s,f.c.cn+' ability (Rested '+r.c.name+'): '+t.c.name+' is Rested'+(back?' and deals no damage this turn':''));break}
+  const t=find(s,a.target);if(t.pi!==s.cur||t.z!=='bg'||t.c.type!=='hire'||t.c.cap)E('Target one of your Hires in your Battleground (a Captain is not a Hire)');const n=f.c.flipped?f.c.b2:f.c.b1;pay(s,p,{cost:1});f.c.used=true;t.c.bonus=(t.c.bonus||0)+n;L(s,f.c.cn+' ability: '+t.c.name+' +'+n+' Strength until end of turn');emit(s,'strength',{src:f.c.id,tgt:t.c.id,pi:s.cur,n});break}
+ case'descend':{main();const f=p.capz[0];if(!f)E('No Captain in the Captain zone');if(p.locked)E('Captain can no longer Descend (it has left the field)');pay(s,p,{cost:f.dc});p.capz.splice(0,1);Object.assign(f,{flipped:true,type:'hire',name:f.cn+' (Descended)',rested:false,dmg:0,dr:0,att:false,rec:f.rush===false?s.turn:-1});p.bg.push(f);L(s,f.cn+' Descends (tapped '+f.dc+' Crystals) into the Battleground'+(f.rush===false?'; summoning sickness applies':'; it can attack this turn'));break}
+ case'lock':s.players[a.pi].locked=!s.players[a.pi].locked;L(s,'manual: Descend lock toggled for '+s.players[a.pi].name);break;
+ case'adj':{const q=s.players[a.pi],[k,k2]=a.key.split('.');if(k2)q[k][k2]=Math.max(0,q[k][k2]+a.d);else q[k]=Math.max(0,q[k]+a.d);L(s,'manual edit '+a.key+' '+(a.d>0?'+':'')+a.d+' for '+q.name);break}
+ case'card':{const f=find(s,a.id);f.c[a.k]=a.v;L(s,'manual edit '+f.c.name+' '+a.k+'='+a.v);if(a.k==='dmg'&&f.z==='bg'&&a.v>=st(f.c))destroy(s,a.id);break}
+ case'move':{const f0=find(s,a.id);if(f0.c.cap&&f0.z==='bg'&&a.zone!=='bg'){destroy(s,a.id);break}const f=remove(s,a.id);s.players[f.c.o][a.zone].push(f.c);L(s,'manual move '+f.c.name+' -> '+a.zone);break}
+ case'cfg':s.cfg[a.k]=a.v;L(s,'config '+a.k+' updated');break;
+ case'phase':s.phase=a.v;break;
+ default:E('Unknown action '+a.t)}
+ settle(s);
+ return s}
+/* ===== 6. AI ===== */
+/* Who must act now: effect choice / window priority holder, else the defender when a block is pending, else the turn player. */
+const actor=s=>s.fx.ask?s.fx.ask.pi:s.fx.win?s.fx.win.pi:s.pending?1-s.cur:s.cur;
+/* AI inside the effects system: orders its own triggers by emission order, picks the strongest enemy / ally target, and passes. (It does not yet ACTIVATE abilities: card AI comes with the cards.) */
+function fxAI(s,seat){const fx=s.fx;
+ if(fx.ask){const k=fx.ask;if(k.pi!==seat)return null;
+  if(k.k==='order')return{t:'fxOrder',ids:k.items.map(i=>i.tid)};
+  if(k.k==='discard'){const h=k.legal.map(id=>s.players[seat].hand.find(c=>c.id===id)).filter(Boolean).sort((a,b)=>(a.type==='hire'?0:1)-(b.type==='hire'?0:1)||(a.str||0)-(b.str||0)||a.cost-b.cost);return{t:'fxTarget',id:h[0].id}}
+  if(k.k==='confirm'){const t=fx.placing&&fx.placing.q.find(q=>q.tid===k.tid),f=t&&tryFind(s,t.src),ab=f&&abilities(f.c).find(x=>x.id===t.ab),me=s.players[seat],op=s.players[1-seat];
+   const sp=ab&&Object.values(ab.targets||{}).find(z=>z.zone==='dest');
+   if(sp&&!(me.dest.cur===0||op.dest.cur>0))return{t:'fxConfirm',yes:false};return{t:'fxConfirm',yes:true}}
+  const ls=k.legal.map(id=>tryFind(s,id)).filter(Boolean).sort((a,b)=>st(b.c)-st(a.c));const mine=ls.filter(f=>f.pi===seat);
+  const t=fx.placing&&fx.placing.q.find(q=>q.tid===k.tid),ab=t&&abilities(tryFind(s,t.src).c).find(x=>x.id===t.ab),sp=ab&&ab.targets[k.slot];
+  if(sp&&sp.zone==='dest'){const me=s.players[seat],op=s.players[1-seat],own=ls.find(f=>f.pi===seat),opp=ls.find(f=>f.pi!==seat);
+   if(own&&me.dest.cur===0)return{t:'fxTarget',id:own.c.id};/* damage heals our own breached Destination */
+   if(opp&&op.dest.cur>0)return{t:'fxTarget',id:opp.c.id}/* chip theirs (never one already breached: that would heal it) */}
+  const neg=ab&&(ab.effect||[]).find(e=>e.op==='strength'&&e.n<0);if(neg&&sp&&sp.owner==='opp'){const en=ls.filter(f=>f.pi!==seat),kill=en.filter(f=>f.c.dmg>0&&f.c.dmg>=st(f.c)+neg.n).sort((a,b)=>st(b.c)-st(a.c))[0];if(kill)return{t:'fxTarget',id:kill.c.id}}
+  const boost=ab&&(ab.effect||[]).some(e=>e.op==='strength'&&e.n>0),act=mine.filter(f=>!f.c.rested),pick=(sp&&sp.owner==='opp'?ls.filter(f=>f.pi!==seat):sp&&sp.owner==='you'?(boost&&act.length?act:mine):ls)[0]||ls[0];return{t:'fxTarget',id:pick.c.id}}
+ if(fx.win&&fx.win.pi===seat)return aiCounter(s,seat)||aiSlash(s,seat)||aiSwift(s,seat)||{t:'fxPass'};return null}
+/* AI use of a [Counter Attack] card, only right after an attack is declared. Hire attack: only when the extra Strength makes the defending Hire destroy an attacker it would not otherwise destroy. Destination attack (when it has no Blocker to use for free): only when the extra Strength stops a breach, or cancels a follow-up hit. */
+function aiCounter(s,seat){const fx=s.fx,w=fx.win,af=w&&w.after;if(!af||fx.stack.length||fx.ask)return null;const D=defCard(s,seat);if(!D)return null;
+ const X=tryFind(s,af.id);if(!X||X.z!=='bg')return null;
+ for(const r of legalResp(s,seat)){const f=tryFind(s,r.id),ab=f&&abilities(f.c).find(x=>x.id===r.ab);if(!ab||ab.timing!=='counter')continue;const e=(ab.effect||[]).find(q=>q.op==='strength'&&q.n>0&&q.to==='defender');if(!e)continue;const go={t:'activate',id:r.id,ab:r.ab,targets:{}};
+  if(af.k==='attackHire'){if(s.cfg.atkSafe)return null;const kills=b=>b-(X.c.armor||0)>=st(X.c)-X.c.dmg;if(kills(D.c.nd?0:st(D.c)))return null;if(kills(st(D.c)+e.n))return go}}
+ return null}
+/* AI use of a Swift -Strength action (Laval Sword Slash) inside the window of a Hire attack, when the shrink flips the combat in its favour (its Hire survives or kills when it would not), and against a Destination attack it cannot Block, when it stops a breach. */
+function aiSlash(s,seat){const fx=s.fx,w=fx.win,af=w&&w.after;if(!af||fx.stack.length||fx.ask)return null;
+ for(const r of legalResp(s,seat)){const f=tryFind(s,r.id),ab=f&&abilities(f.c).find(x=>x.id===r.ab);if(!ab||f.z!=='hand'||ab.timing!=='swift')continue;const e=(ab.effect||[]).find(q=>q.op==='strength'&&q.n<0&&q.to==='t1');if(!e)continue;
+  const go=id=>{const lg=legalIds(s,seat,r.id,ab.targets.t1,{});return lg.includes(id)?{t:'activate',id:r.id,ab:r.ab,targets:{t1:id}}:null};
+  if(af.k==='attackHire'){const fa=tryFind(s,af.id),ft=tryFind(s,af.target);if(!fa||!ft||fa.z!=='bg'||ft.z!=='bg')continue;const mineA=fa.pi===seat,opp=mineA?ft:fa;
+   const val=(da,dt)=>{const a=st(fa.c)+da,t=ft.c.nd?0:st(ft.c)+dt,kT=a-(ft.c.armor||0)>=st(ft.c)+dt-ft.c.dmg,kA=!s.cfg.atkSafe&&t-(fa.c.armor||0)>=st(fa.c)+da-fa.c.dmg,v=(kT?1:0)-(kA?1:0);return mineA?v:-v};
+   if((mineA?val(0,e.n):val(e.n,0))>val(0,0)){const a=go(opp.c.id);if(a)return a}}
+  else if(af.k==='attackDest'&&seat!==s.cur){const me=s.players[seat],X=tryFind(s,af.id);if(!X||blockers(me).length)continue;const A=st(X.c);if(me.dest.cur>0&&A>=me.dest.cur&&Math.max(0,A+e.n)<me.dest.cur){const a=go(X.c.id);if(a)return a}}}
+ return null}
+/* AI use of a Swift +Strength ability (Lava Bat): only in the window after a Hire-vs-Hire attack is declared, and only when the boost flips the combat in the AI's favour (it kills when it would not, or survives when it would not). Resting the source exposes it, so it is never used for nothing. */
+function aiSwift(s,seat){const fx=s.fx,w=fx.win,af=w&&w.after;if(!af||af.k!=='attackHire'||fx.stack.length||fx.ask)return null;
+ const fa=tryFind(s,af.id),ft=tryFind(s,af.target);if(!fa||!ft||fa.z!=='bg'||ft.z!=='bg')return null;
+ const mineA=fa.pi===seat,val=(ba,bt)=>{const a=st(fa.c)+ba,t=ft.c.nd?0:st(ft.c)+bt,kT=a-(ft.c.armor||0)>=st(ft.c)+bt-ft.c.dmg,kA=!s.cfg.atkSafe&&t-(fa.c.armor||0)>=st(fa.c)+ba-fa.c.dmg,v=(kT?1:0)-(kA?1:0);return mineA?v:-v},v0=val(0,0);let best=null,bv=v0;
+ for(const r of legalResp(s,seat)){const f=tryFind(s,r.id),ab=f&&abilities(f.c).find(x=>x.id===r.ab);if(!ab||ab.effect.length!==1||ab.effect[0].op!=='strength'||!(ab.effect[0].n>0)||ab.effect[0].to!=='t1')continue;
+  const lg=legalIds(s,seat,r.id,ab.targets.t1,{});for(const tid of[fa.c.id,ft.c.id]){if(!lg.includes(tid)||tid===r.id)continue;const n=ab.effect[0].n,v=val(tid===fa.c.id?n:0,tid===ft.c.id?n:0);if(v>bv){bv=v;best={t:'activate',id:r.id,ab:r.ab,targets:{t1:tid}}}}}
+ return best}
+/* Simple heuristic AI: next action for `seat`, or null if it is not that seat's move. */
+/* Battleground cap helpers: the Hire to give up (weakest, not the Captain) and whether recruiting a card is worth it */
+function capFull(s,seat){const T=s.cfg,p=s.players[seat];return T.bgCap>0&&p.bg.filter(h=>h.type==='hire').length>=T.bgCap}
+function capDrop(s,seat){return s.players[seat].bg.filter(h=>h.type==='hire'&&!h.cap).sort((a,b)=>st(a)-st(b)||a.cost-b.cost)[0]}
+function recAct(s,seat,id){const a={t:'recruit',id};if(capFull(s,seat)){const d=capDrop(s,seat);if(d)a.drop=d.id}return a}
+function recOK(s,seat,c){if(!capFull(s,seat))return true;const d=capDrop(s,seat);return !!d&&c.str>st(d)}
+/* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone */
+const AIX={legacy:-1,off:new Set()};
+function aiH(s,seat,o){
+ if(s.winner!==null)return null;
+ if(s.fx.ask||s.fx.win)return fxAI(s,seat);
+ const me=s.players[seat],op=s.players[1-seat],T=s.cfg,byStr=(a,b)=>st(b)-st(a);
+ if(s.pending){
+  if(s.cur===seat)return null;
+  const at=find(s,s.pending.att).c,bl=blockers(me).sort((a,b)=>a.str-b.str);
+  if(s.pending.target){/* a Hire is attacked: block when a Blocker survives and the target would die, or the Blocker would kill the attacker */const T0=tryFind(s,s.pending.target),tc=T0&&T0.c,bb1=c=>abilities(c).some(a=>a.kind==='triggered'&&a.on==='block'&&(a.effect||[]).some(e=>e.op==='strength'&&e.n>0))?100:0;
+   const dies=!!tc&&pw(at)-(tc.armor||0)>=st(tc)-tc.dmg,sv1=bl.find(c=>st(c)+bb1(c)-c.dmg>pw(at)),kil=bl.find(c=>c.str>=st(at)-at.dmg&&st(c)+bb1(c)-c.dmg>pw(at));
+   if(kil)return{t:'block',blocker:kil.id};if(dies&&sv1)return{t:'block',blocker:sv1.id};return{t:'decline'}}
+  const bb=c=>abilities(c).some(a=>a.kind==='triggered'&&a.on==='block'&&(a.effect||[]).some(e=>e.op==='strength'&&e.n>0))?100:0;/* an On Block +Strength counts toward surviving the block */
+  const sv=bl.find(c=>st(c)+bb(c)>st(at));if(sv)return{t:'block',blocker:sv.id};
+  return(op.treasure+at.tp>=T.threshold||me.dest.cur===0||st(at)>=me.dest.cur)?{t:'block',blocker:bl[0].id}:{t:'decline'}}
+ if(s.cur!==seat)return null;
+ if(s.phase==='draw')return{t:'beginMain'};
+ const act=()=>availCry(me),nx=f=>AIX.legacy!==seat&&!AIX.off.has(f);
+ const cp=[...me.capz,...me.bg].find(c=>c.cap),cir=!!cp&&cp.fx==='ward',n2=[...me.hand,...me.bg].filter(c=>c.type==='hire'&&c.cost===2).length;
+ if(!me.charged&&me.hand.length){const h=me.hand.filter(c=>c.type==='hire').sort((a,b)=>a.str-b.str);
+  if(h.length>1||me.keep.length<3){
+   return{t:'charge',id:(h[0]||me.hand[0]).id}}}
+ if(cp&&cp.type==='cap'&&!me.locked&&act()>=cp.dc)return{t:'descend'};
+ /* ---- evaluation: score a whole attack plan for this turn (units: 10 = 1 TP) ---- */
+ const hv=c=>4*(c.cost||0),VB=20,VF=5,W=10;
+ const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.filter((_,j)=>j!==i)).map(p=>[x,...p]));
+ const knap=(l,cap)=>{let b={sum:0,pick:[]};for(let m=1;m<(1<<l.length);m++){const p=l.filter((_,i)=>m>>i&1),sm=p.reduce((q,c)=>q+c.cost,0);if(sm<=cap&&(sm>b.sum||(sm===b.sum&&p.length<b.pick.length)))b={sum:sm,pick:p}}return b};
+ const boostOk=!!cp&&cp.fx==='boost'&&!cp.used&&act()>=1;
+ /* Smart AI "hold up the guard": a Hire whose ability answers a breach of our Destination by Resting itself (Laval Captain) stays Active instead of attacking, when the opponent's Hires could take our Destination to 0 next turn. Holding one is enough. */
+ const guardCard=((o?o.guard:nx('guard'))&&me.dest.cur>0&&op.bg.filter(h=>h.type==='hire').reduce((q,h)=>q+st(h),0)>=me.dest.cur)?me.bg.filter(c=>c.type==='hire'&&!c.rested&&abilities(c).some(a=>a.kind==='triggered'&&a.on==='breach'&&a.who==='ally'&&(a.cost||[]).some(k=>k.op==='restSelf')&&!(c.ul&&c.ul[a.id]===s.turn))).sort((a,b)=>st(a)-st(b))[0]:null;
+ function plan(sx,bo){
+  const m=sx.players[seat],o=sx.players[1-seat],M=o.dest.max,Vd=D=>D===0?VF:VB*(1-D/M);
+  const canA=c=>c.type==='hire'&&!c.rested&&!(T.oneAttack&&c.att)&&(!T.summoningSickness||c.rec<sx.turn)&&!(guardCard&&c.id===guardCard.id);
+  const bl=blockers(o),bb0=b=>abilities(b).some(a=>a.kind==='triggered'&&a.on==='block'&&(a.effect||[]).some(e=>e.op==='strength'&&e.n>0))?100:0,okA=c=>bl.every(b=>st(b)+bb0(b)<=st(c));
+  const oc=[...o.capz,...o.bg].find(c=>c.cap),rush=oc&&oc.type==='cap'&&oc.rush!==false&&!o.locked&&o.keep.length>=oc.dc?oc.str:0,bo2=oc&&oc.fx==='boost'?Math.max(oc.b1,oc.b2):0;
+  const thrOf=ex=>{const a=o.bg.filter(c=>c.type==='hire'&&!ex.includes(c.id)).map(st);if(rush)a.push(rush);a.sort((x,y)=>x-y);if(a.length&&bo2)a[a.length-1]+=bo2;return a};
+  const riskOf=(ex,thr)=>{const u=thr.map(()=>false);let r=0;[...ex].sort((x,y)=>hv(y)-hv(x)).forEach(h=>{const i=thr.findIndex((a,k)=>!u[k]&&(T.atkSafe&&!T.aiBlind?a>=st(h):a>st(h)));if(i>=0){u[i]=true;r+=hv(h)}});return r};
+  const R0=m.bg.filter(canA),asc=[...R0].sort((x,y)=>st(x)-st(y)),tg=o.bg.filter(c=>c.type==='hire'&&c.rested).sort((x,y)=>hv(y)-hv(x));
+  /* Hire attacks: damage counts [Permanent] bonuses (pw, Laval Sword); an Active opposing Blocker that would survive the attacker (or kill it) will block and wreck the attack, so that pairing is skipped (removing the Blocker first is planned by the action loop); a losing trade is taken only when the target costs clearly more than the attacker */
+  /* Charhound: a boost aimed at it is also a kill of the best opposing Hire with 700 or less Strength (once per turn) */
+  const smallKill=Math.max(0,...o.bg.filter(t=>t.type==='hire'&&!t.cap&&st(t)<=700).map(t=>8*hv(t))),trigV=id=>{if(!id||!smallKill)return 0;const c=m.bg.find(x=>x.id===id);return c&&abilities(c).some(a=>a.id==='charhound'&&a.kind==='triggered')&&!(c.ul&&c.ul.charhound===s.turn)?smallKill:0};
+  const pairs=[],used=new Set(),NP=nx('pw'),pwr=c=>NP?pw(c):st(c),blkW=nx('blk')?bl.filter(b=>b.type==='hire'):[];
+  const blocked=(c,t)=>blkW.some(b=>b.id!==t.id&&st(b)>pwr(c)),
+   safeOf=(c,t)=>c.dr>=1e6||t.nd||(T.atkSafe&&!T.aiBlind),killOf=(c,t)=>pwr(c)-(t.armor||0)>=st(t);
+  for(const t of tg){const x=asc.find(c=>{if(used.has(c.id)||blocked(c,t))return false;/* Armor: it must still kill after the target's armor, and survive after its own */return killOf(c,t)&&(safeOf(c,t)||(t.nd?0:pwr(t))-(c.armor||0)<st(c))});if(x){used.add(x.id);pairs.push([x,t])}}
+  if(nx('trade'))for(const t of tg){if(pairs.some(q=>q[1].id===t.id))continue;const x=asc.find(c=>!used.has(c.id)&&!blocked(c,t)&&killOf(c,t)&&hv(t)>=hv(c)+8);if(x){used.add(x.id);pairs.push([x,t,true])}}
+  const vars=[[]];for(let k=1;k<=pairs.length;k++)vars.push(pairs.slice(0,k));
+  const bAmt=cp?(cp.flipped?cp.b2:cp.b1):0,baseEx=m.bg.filter(c=>c.type==='hire'&&c.rested);
+  const tops=[];let emptyVal=-1e9;const add=(val,mk)=>{if(tops.length>=8&&val<=tops[tops.length-1].val)return;const acts=mk(),sig=acts.map(x=>x.t+(x.id||'')+(x.target||'')+(x.rest||'')).join('|'),i=tops.findIndex(t=>t.sig===sig);if(i>=0){if(tops[i].val>=val)return;tops.splice(i,1)}tops.push({val,acts,sig});tops.sort((x,y)=>y.val-x.val);if(tops.length>8)tops.pop()};
+  for(const v of vars){
+   const ids=v.map(p=>p[1].id),ua=new Set(v.map(p=>p[0].id)),rem=R0.filter(c=>!ua.has(c.id)&&okA(c)).sort(byStr).slice(0,5),thr=thrOf(ids),kv=8*v.reduce((q,p)=>q+hv(p[1])-(p[2]?hv(p[0]):0),0),ex0=baseEx.concat(v.map(p=>p[0]));
+   for(let mask=0;mask<(1<<rem.length);mask++){
+    const sub=rem.filter((_,i)=>mask>>i&1),subIds=new Set(sub.map(c=>c.id)),risk=riskOf(ex0.concat(sub),thr);
+    const bat=false?m.bg.filter(c=>c.type==='hire'&&c.cost===2&&!c.rested&&!subIds.has(c.id)&&!ua.has(c.id)).sort((x,y)=>st(x)-st(y))[0]:null,riskB=bat?riskOf(ex0.concat(sub,[bat]),thr):0;
+    const seqs=[];for(const p of perms(sub)){seqs.push({p,rep:false});if(bat)sub.forEach(x=>{if(x.cost<=4){const i=p.indexOf(x);for(let j=i+1;j<=p.length;j++)seqs.push({p:[...p.slice(0,j),x,...p.slice(j)],rep:true})}})}
+    for(const q of seqs)for(const bid of(bo&&sub.length?[null,...sub.filter(c=>!c.cap).map(c=>c.id)]:[null])){
+     let D=o.dest.cur,g=0,n=0,win=false;
+     for(const c of q.p){n++;const a=(NP?pw(c):st(c))+(c.id===bid?bAmt:0);if(D>0){D=Math.max(0,D-a);if(D===0){g+=c.tp;if(T.instRecover)D=M}}else{g+=c.tp;D=M}if(m.treasure+g>=T.threshold){win=true;break}}
+     const rk=q.rep?riskB:risk,val=win?1e6-n-(bid?1:0)-(q.rep?0.5:0):W*g/T.tpScale+Vd(D)-rk-(bid?3:0)-(q.rep?0.5:0)+kv+trigV(bid);
+     if(!v.length&&!sub.length&&!bid)emptyVal=val;add(val,()=>{const a=v.map(z=>({t:'attack',id:z[0].id,target:z[1].id}));if(bid)a.push({t:'capAbility',id:cp.id,target:bid});const seen=new Set();q.p.slice(0,n).forEach(c=>{if(seen.has(c.id))a.push({t:'capAbility',id:cp.id,rest:bat.id,target:c.id});seen.add(c.id);a.push({t:'attackDest',id:c.id})});return a});}}}
+  return{val:tops[0].val,acts:tops[0].acts,tops,emptyVal}}
+ if(o&&o.skip){let hs=me.hand.filter(c=>c.type==='hire'&&c.cost<=act()&&recOK(s,seat,c));const kp=knap(hs,act());if(kp.pick.length)return recAct(s,seat,[...kp.pick].sort((a,b)=>b.cost-a.cost)[0].id);return{t:'end'}}
+ const B=plan(s,boostOk);let pick={val:B.val,a:B.acts[0]};const opts=B.tops.map(t=>({v:t.val,acts:t.acts}));
+ /* Ciradyn: tap 2 Crystals and Rest a cost-2 Hire to Rest an Active enemy Hire (it can then be attacked and Severed); Descended: it also deals no damage this turn */
+ if(cir&&!cp.used){const back=cp.flipped&&cp.type==='hire',fuel=me.bg.filter(c=>c.type==='hire'&&c.cost===2&&!c.cap&&!c.rested);
+  for(const r of fuel)for(const t of op.bg.filter(c=>c.type==='hire'&&!c.cap&&!c.rested)){
+   const sx=clone(s);find(sx,r.id).c.rested=true;const tc=find(sx,t.id).c;tc.rested=true;if(back)tc.nd=true;
+   const v=plan(sx,false).val-1,ac1={t:'capAbility',id:cp.id,rest:r.id,target:t.id};opts.push({v,acts:[ac1]});if(v>pick.val+1e-9)pick={val:v,a:ac1}}}
+ /* Equipment (Laval Sword): equipping is judged by re-planning the attack with the bonus on that Hire; playing it to the Camp is an investment made only when no Hire recruit is lost for it */
+ if(nx('equip')){const red=me.bg.filter(c=>c.type==='hire'&&!c.cap&&c.col==='red').sort(byStr),hh=me.hand.filter(c=>c.type==='hire'),eqC=me.camp.find(c=>c.type==='equipment'&&!c.on);
+  const lostFor=k=>4*(knap(hh,act()).sum-knap(hh,act()-k).sum),plus=c=>{const m=(abilities(c).find(a=>a.kind==='passive'&&a.mod)||{}).mod||{};return m.op==='dmgplus'?m.n:0};
+  if(eqC&&red.length&&act()>=(eqC.eq||0)&&lostFor(eqC.eq||0)<=0)for(const h of red.slice(0,3)){const sx=clone(s);const hx=find(sx,h.id).c;hx.dp=(hx.dp||0)+plus(eqC);spendCry(sx,sx.players[seat],eqC.eq||0);
+   const v=plan(sx,boostOk&&act()-(eqC.eq||0)>=1).val+1.5,A0={t:'activate',id:eqC.id,ab:'equip',targets:{t1:h.id}};opts.push({v,acts:[A0]});if(v>pick.val+1e-9)pick={val:v,a:A0}}
+  const hc=me.hand.find(c=>c.type==='equipment'&&c.cost+(c.eq||0)<=act());
+  if(hc&&red.length&&!eqC&&lostFor(hc.cost+(hc.eq||0))<=0){const v=B.val+1,A0={t:'activate',id:hc.id,ab:'play'};opts.push({v,acts:[A0]});if(v>pick.val+1e-9)pick={val:v,a:A0}}}
+ for(const ac of me.hand.filter(c=>c.type==='action'&&c.cost<=act()&&(!c.timing||c.timing==='main'))){const hh=me.hand.filter(c=>c.type==='hire'),lost=4*(knap(hh,act()).sum-knap(hh,act()-ac.cost).sum),rel=!!(ac.tg&&ac.tg.t2&&ac.tg.t2.str&&ac.tg.t2.str.maxOf);
+  for(const t of op.bg.filter(c=>c.type==='hire'&&!c.cap)){
+   if(ac.tg&&ac.tg.t1&&ac.tg.t1.str&&ac.tg.t1.str.max!==undefined&&st(t)>ac.tg.t1.str.max)continue;
+   let t2=null;if(ac.eff&&!rel&&ac.tg&&ac.tg.t2&&ac.tg.t2.owner==='opp'){t2=op.bg.filter(c=>c.type==='hire'&&!c.cap&&c.id!==t.id&&(ac.tg.t2.str&&ac.tg.t2.str.max!==undefined?st(c)<=ac.tg.t2.str.max:true)).sort((x,y)=>hv(y)-hv(x))[0]||null}
+   let mk2=null;if(ac.eff&&!rel){if(ac.tg&&ac.tg.t1&&[].concat(ac.tg.t1.is||[]).includes('rested')&&!t.rested)continue;mk2={t:'activate',id:ac.id,ab:'play',targets:t2?{t1:t.id,t2:t2.id}:{t1:t.id}}}else if(ac.eff){/* effect-card version: pick the weakest of my Hires that still qualifies (a spent attacker is fine to choose) */const q=me.bg.filter(c=>c.type==='hire'&&!c.cap&&(!rel||st(c)>=st(t))).sort((a,b)=>st(a)-st(b))[0];if(!q)continue;mk2={t:'activate',id:ac.id,ab:'play',targets:{t1:q.id,t2:t.id}}}
+   const sx=clone(s);const o2=sx.players[1-seat];o2.bg=o2.bg.filter(c=>c.id!==t.id&&!(t2&&c.id===t2.id));spendCry(sx,sx.players[seat],ac.cost);
+   const v=plan(sx,boostOk&&act()-ac.cost>=1).val+hv(t)+(t2?hv(t2):0)-lost-6+(ac.eff?(T.aiKillBonus||0):0);const A0=mk2||{t:'action',id:ac.id,target:t.id};opts.push({v,acts:[A0]});if(v>pick.val+1e-9)pick={val:v,a:A0}}}
+ /* Dynamite Goblin (200 damage to a Destination): recruit it BEFORE attacking only when that clearly pays: it restores our breached Destination, or chips theirs enough to change this turn's attack plan (e.g. makes a breach reachable). Otherwise it is recruited normally at the end (the effect still chips/heals then). Forcing it more often measured worse: its 500 Str body is weaker than other cost-2 Hires. */
+ const isDyn=c=>c.type==='hire'&&abilities(c).some(x=>x.id==='dynamite'),dyn=(op.dest.cur>0||me.dest.cur===0)?me.hand.find(c=>isDyn(c)&&c.cost<=act()&&recOK(s,seat,c)):null;
+ if(dyn){const sx=clone(s);spendCry(sx,sx.players[seat],dyn.cost);let bonus=0;
+  if(me.dest.cur===0){sx.players[seat].dest.cur=me.dest.max;bonus=12}else sx.players[1-seat].dest.cur=Math.max(0,op.dest.cur-200);
+  const v=plan(sx,boostOk&&act()-dyn.cost>=1).val+bonus-0.5,A0=recAct(s,seat,dyn.id);opts.push({v,acts:[A0]});if(v>pick.val+(me.dest.cur===0?1e-9:15))pick={val:v,a:A0}}
+ if(o&&o.cands){const L=opts.filter(x=>x.acts.length).sort((x,y)=>y.v-x.v).slice(0,o.N||5);L.push({v:B.emptyVal,acts:[]});return{cands:L}}
+ if(pick.a)return pick.a;
+ /* recruit: spend Crystals on the best affordable set (Ciradyn keeps a cost-2 Hire on the field as ability fuel) */
+ let hs=me.hand.filter(c=>c.type==='hire'&&c.cost<=act()&&recOK(s,seat,c));
+ const kp=knap(hs,act());if(kp.pick.length)return recAct(s,seat,[...kp.pick].sort((a,b)=>b.cost-a.cost)[0].id);
+ return{t:'end'}}
+/* ===== 7. SAVE-STATE MIGRATION ===== */
+function migrate(s){s=clone(s);const c=s.cfg;if(c.summoningSickness===undefined){c.summoningSickness=!c.newCanAttack;delete c.newCanAttack}if(c.deck&&!c.decks){c.decks={mordanis:c.deck};delete c.deck}for(const k of Object.keys(DEF))if(c[k]===undefined)c[k]=k==='p1Rested'?0:clone(DEF[k]);if(!c.decks.ciradyn)c.decks.ciradyn=clone(DEF.decks.ciradyn);c.decks.ciradyn.forEach(e=>{if(e.name==='Initiate'&&e.n===1)e.n=4});Object.values(c.decks).forEach(d=>d.forEach(e=>{if(e.cap){if(e.name==='Captain')e.name='Mordanis';e.fx=e.fx||'boost'}}));(s.players||[]).forEach(p=>ZONES.forEach(z=>(p[z]||[]).forEach(x=>{if(x.cap&&!x.fx){x.fx='boost';x.cn='Mordanis';x.bd=100;if(x.name==='Captain')x.name='Mordanis';if(x.name==='Captain (Descended)')x.name='Mordanis (Descended)'}})));Object.values(c.decks).forEach(d=>d.forEach(e=>{if(e.cap&&e.fx==='ready'){e.fx='ward';e.front=0;e.back=200;delete e.backDr}}));(s.players||[]).forEach(p=>ZONES.forEach(z=>(p[z]||[]).forEach(x=>{if(x.cap&&x.fx==='ready'){x.fx='ward';x.b1=0;x.b2=200}})));if(s.ai&&s.ai.seat!==undefined)s.ai={seats:[s.ai.seat===0,s.ai.seat===1],show:!!s.ai.show};if(!s.fx)s.fx=newFx();(s.players||[]).forEach((p,i)=>{p.exile=p.exile||[];if(p.dest&&!p.dest.id)Object.assign(p.dest,{id:'dest'+i,o:i,type:'dest',name:'Destination'})});return s}
+
+/* ---- Lookahead AI: tries each candidate plan for the turn against sampled guesses of the opponent's hidden cards ---- */
+let memo=null;
+function runTurn(st,who,cap,o){let n=0;while(st.winner===null&&st.cur===who&&n<cap){const sd=actor(st),a=aiH(st,sd,(o&&!st.pending)?o:undefined);if(!a)break;try{st=act(st,a)}catch(e){break}n++}return st}
+function evalS(st,seat){if(st.winner!==null)return st.winner===seat?1e4-st.turn:-1e4+st.turn;const me=st.players[seat],o=st.players[1-seat],Vd=p=>{const D=p.dest.cur,M=p.dest.max;return D===0?5:20*(1-D/M)},bd=q=>q.bg.filter(c=>c.type==='hire').reduce((a,c)=>a+4*(c.cost||0)*(c.rested?.6:1),0);
+ return 10*(me.treasure-o.treasure)+Vd(o)-Vd(me)+.4*(bd(me)-bd(o))+.3*(me.hand.length-o.hand.length)}
+function determ(st,seat){const s2=clone(st);[0,1].forEach(i=>{const p=s2.players[i];if(i===seat)shuffle(p.deck);else{const pool=shuffle(p.hand.concat(p.deck)),k=p.hand.length;p.hand=pool.slice(0,k);p.deck=pool.slice(k)}});return s2}
+/* ---- Lethal check (Smart AI): when the turn can reach the Treasure goal and the opponent has no way to interfere, play exactly that line.
+   "No counterplay" = the opponent has no Blocker, no ready Swift effect on the field or in hand, and could not win first. The line is found by really playing
+   candidate sequences on cloned states (Destination attacks, a Dynamite recruit first, Captain boost, a Swift +Strength of our own), so effects, Armor, boosts and
+   Destination recovery are all counted exactly as the engine plays them. */
+function settleFx(x){let n=0;while(x.winner===null&&(x.fx.ask||x.fx.win||x.pending)&&n++<40){const sd=actor(x),a=aiH(x,sd);if(!a)break;x=act(x,a)}return x}
+function lethal(s,seat){const T0=Date.now();const T=s.cfg,me=s.players[seat],op=s.players[1-seat];
+ if(s.winner!==null||s.cur!==seat||s.phase!=='main'||s.pending||s.fx.ask||s.fx.win||me.treasure>=T.threshold||op.treasure>=T.threshold)return null;
+ /* a Swift effect that only gives +Strength cannot change a Destination attack (no combat damage to a Hire is involved), so it is not counterplay for a Destination-only line */
+ const sw=c=>(abilities(c)||[]).some(a=>a.timing==='swift'&&!((a.effect||[]).length&&a.effect.every(e=>e.op==='strength')));
+ if(blockers(op).length||op.bg.some(c=>!c.rested&&sw(c))||op.hand.some(sw))return null;
+ const canA=(x,c)=>c.type==='hire'&&!c.rested&&!(T.oneAttack&&c.att)&&(!T.summoningSickness||c.rec<x.turn);
+ const pot=x=>x.players[seat].bg.filter(c=>canA(x,c)).reduce((a,c)=>a+(c.tp||0),0);
+ if(me.treasure+pot(s)<T.threshold)return null;
+ let nodes=0;const LIM=1200,over=()=>nodes>LIM||Date.now()-T0>350,key=c=>[c.name,st(c),c.armor||0,c.tp,c.dmg||0].join('/');
+ const prep=x=>{const m=x.players[seat],o=x.players[1-seat],out=[],cp=[...m.capz,...m.bg].find(c=>c.cap),cr=availCry(m);
+  m.hand.filter(c=>c.type==='hire'&&c.cost<=cr&&(abilities(c)||[]).some(a=>a.id==='dynamite')).slice(0,1).forEach(c=>out.push(recAct(x,seat,c.id)));
+  m.bg.filter(c=>canA(x,c)&&!c.cap).forEach(c=>(abilities(c)||[]).forEach(a=>{if(a.kind==='activated'&&a.timing==='main'&&(a.cost||[]).length&&a.cost.every(k=>k.op==='crystals'&&cr>=(k.n||1))&&(a.effect||[]).length&&a.effect.every(e=>e.op==='strength'&&e.to==='self'))out.push({t:'activate',id:c.id,ab:a.id})}));
+  const seen=new Set();m.bg.filter(c=>canA(x,c)&&!c.cap).forEach(c=>{if(seen.has(key(c)))return;seen.add(key(c));
+   if(cp&&cp.fx==='boost'&&!cp.used&&cr>=1)out.push({t:'capAbility',id:cp.id,target:c.id});
+   m.bg.filter(b=>b.type==='hire'&&!b.rested&&b.id!==c.id).forEach(b=>(abilities(b)||[]).forEach(a=>{if(a.timing==='swift'&&a.kind==='activated'&&(a.cost||[]).length===1&&a.cost[0].op==='restSelf'&&a.targets&&a.targets.t1)out.push({t:'activate',id:b.id,ab:a.id,targets:{t1:c.id}})}))});
+  return out};
+ const dfs=(x,acts)=>{if(x.players[seat].treasure>=T.threshold)return acts;if(over()||x.winner!==null)return null;
+  if(x.players[seat].treasure+pot(x)<T.threshold)return null;
+  const m=x.players[seat],seen=new Set(),A=m.bg.filter(c=>canA(x,c)).sort((a,b)=>st(b)-st(a));
+  for(const c of A){const k=key(c);if(seen.has(k))continue;seen.add(k);nodes++;const a={t:'attackDest',id:c.id};let y;try{y=settleFx(act(x,a))}catch(e){continue}
+   if(y.winner!==null&&y.winner!==seat)continue;const R=dfs(y,acts.concat([a]));if(R)return R}
+  return null};
+ const tryPrep=(x,acts,left)=>{const R=dfs(x,acts);if(R)return R;if(!left||over())return null;
+  for(const a of prep(x)){nodes++;let y;try{y=settleFx(act(x,a))}catch(e){continue}const R2=tryPrep(y,acts.concat([a]),left-1);if(R2)return R2}return null};
+ let res=null;try{res=tryPrep(s,[],3)}catch(e){res=null}
+ return res}
+/* Aggressive AI: plays like the Standard AI (recruiting, effects, blocking, responses) but every Hire that can attack does attack, every turn, with no regard for the trade. A Hire with an effect that Rests itself (Lava Bat, Laval Captain...) is left Active so the effect stays usable. Each attacker goes for a Rested Hire it can kill and survive, otherwise the Destination. */
+function aiAggro(s,seat){const a=aiH(s,seat);if(!a||s.winner!==null||s.fx.ask||s.fx.win||s.pending||s.cur!==seat||s.phase!=='main')return a;
+ if(a.t!=='attack'&&a.t!=='attackDest'&&a.t!=='end')return a;
+ const me=s.players[seat],op=s.players[1-seat],T=s.cfg,pwr=c=>st(c)+(c.dp||0);
+ const swing=me.bg.filter(c=>c.type==='hire'&&!c.rested&&!(T.oneAttack&&c.att)&&(!T.summoningSickness||c.rec<s.turn)&&!abilities(c).some(x=>(x.cost||[]).some(k=>k.op==='restSelf'))).sort((x,y)=>st(y)-st(x));
+ if(!swing.length)return{t:'end'};/* the Standard AI's own attack choice is dropped: nothing left that is allowed to swing */const c=swing[0];
+ const kill=op.bg.filter(t=>t.type==='hire'&&t.rested&&pwr(c)>=st(t)-(t.dmg||0)&&(t.nd||pwr(t)<st(c)-(c.dmg||0))).sort((x,y)=>x.cost-y.cost).pop();
+ return kill?{t:'attack',id:c.id,target:kill.id}:{t:'attackDest',id:c.id}}
+function aiSearch(s,seat,o){o=o||{};const K=o.K||4,depth=o.depth||2;
+ if(s.winner!==null||s.pending||s.cur!==seat||s.phase!=='main')return aiH(s,seat);
+ if(memo&&memo.gid===s.gid&&memo.turn===s.turn&&memo.seat===seat&&memo.ll<=s.log.length){
+  if(memo.ll===s.log.length&&memo.la)return memo.la;
+  if(!memo.skip){const a=memo.acts[memo.i];if(a){try{act(s,a);memo.i++;memo.ll=s.log.length;memo.la=a;return a}catch(e){memo=null}}else memo.skip=true}
+  if(memo&&memo.skip)return aiH(s,seat,{skip:true})}
+ const r=aiH(s,seat,{cands:true,N:o.N||5,guard:!o.noguard});if(!r||!r.cands)return r;
+ {const L=o.nolethal?null:lethal(s,seat);if(L&&L.length){memo={gid:s.gid,turn:s.turn,seat,acts:L,i:1,skip:false,ll:s.log.length,la:L[0],lethal:true};return L[0]}}
+ const C=r.cands;let pick=0;
+ if(C.length>1){const sc=C.map(()=>0);
+  for(let k=0;k<K;k++){const base=determ(s,seat);
+   C.forEach((c,ci)=>{let st=clone(base),ok=true;try{for(const a of c.acts)st=act(st,a)}catch(e){ok=false}
+    if(!ok){sc[ci]-=1e5;return}
+    st=runTurn(st,seat,60,{skip:true});for(let d=1;d<=depth&&st.winner===null;d++)st=runTurn(st,d%2?1-seat:seat,90);
+    sc[ci]+=evalS(st,seat)})}
+  sc[0]+=K*(o.bias===undefined?1:o.bias);let b=0;sc.forEach((v,i)=>{if(v>sc[b])b=i});pick=b}
+ const ch=C[pick];memo={gid:s.gid,turn:s.turn,seat,acts:ch.acts,i:0,skip:false,ll:s.log.length,la:null};
+ if(!ch.acts.length){memo.skip=true;memo.la=aiH(s,seat,{skip:true});return memo.la}
+ memo.i=1;memo.la=ch.acts[0];return memo.la}
+
+return{AIX,CARDS:{CRUSH,BPARRY,SLASH,SLIDE,SWORD},DEF,CFGNOTE,ZONES,KEYWORDS,EVENTS,COSTS,OPS,hasKw,abilities,legalResp,legalIds,fxAttach,newFx,actor,tryFind,migrate,clone,mk,mkCap,st,blank,newGame,act,startTurn,find,ai:(s,seat,o)=>(s.fx.ask||s.fx.win)?fxAI(s,seat):o&&o.search?aiSearch(s,seat,o):o&&o.aggro?aiAggro(s,seat):aiH(s,seat),aiSearch,aiAggro}})();
+

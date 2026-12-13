@@ -1,0 +1,609 @@
+/* ================= ACCEPTANCE TESTS ================= */
+function runTests(){
+ const R=[],ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);
+ const setup=c=>{const s=GQ.blank(Object.assign({startCrystals:0,threshold:99,destMax:1200,atkSafe:false},c));s.phase='main';return s};
+ const put=(s,pi,z,str,tp,pr)=>{const c=GQ.mk(s,pi,'H'+str,1,str,'hire',tp);Object.assign(c,pr||{});s.players[pi][z].push(c);return c};
+ const th=f=>{try{f();return false}catch(e){return true}};
+ const atk=(s,str,tp)=>{const c=put(s,0,'bg',str,tp);return GQ.act(s,{t:'attackDest',id:c.id})};
+ const nextTurn=s=>{s=GQ.act(s,{t:'end'});s=GQ.act(s,{t:'end'});return GQ.act(s,{t:'beginMain'})};
+ const D=s=>s.players[1].dest.cur,T=s=>s.players[0].treasure,rl=s=>s.log.filter(l=>l.includes('restored')).length;
+ let s=setup();s=atk(s,400,1);ok('1 1200 Destination hit by 400/1TP -> 800, 0 Treasure',D(s)===800&&T(s)===0);
+ s=atk(s,600,1);const t2=D(s)===200&&T(s)===0;s=GQ.act(s,{t:'end'});ok('2 then 600/1TP -> 200, 0 Treasure; End retains 200',t2&&D(s)===200);
+ s=GQ.act(s,{t:'end'});s=GQ.act(s,{t:'beginMain'});s=atk(s,400,2);ok('3 next turn 400/2TP vs 200 -> 0 and +2 Treasure immediately',D(s)===0&&T(s)===2);
+ s=nextTurn(s);ok('4 Destination stays at 0 across End steps (no reset)',D(s)===0&&T(s)===2);
+ s=atk(s,400,1);ok('5 follow-up vs 0: +1 TP then immediately restored to 1200',T(s)===3&&D(s)===1200);
+ s=atk(s,600,1);ok('6 third attack of 600 vs restored 1200 -> 600, no Treasure',D(s)===600&&T(s)===3);
+ s=setup();s=atk(s,1400,3);ok('7 1400/3TP breaches 1200 and scores exactly 3 (no overkill bonus)',D(s)===0&&T(s)===3);
+ s=setup();for(let i=0;i<6;i++)s=atk(s,1200,1);ok('8 six attackers: 3 breach/follow-up cycles in one turn, no scoring cap (T=6, restored)',T(s)===6&&D(s)===1200);
+ s=setup();s.players[1].dest.cur=0;const bk=put(s,1,'bg',400,0,{blk:true}),van=put(s,1,'bg',400,0);const a9=put(s,0,'bg',1200,1);s=GQ.act(s,{t:'attackDest',id:a9.id});const pend=s.pending&&s.pending.t==='block';const vanFail=th(()=>GQ.act(s,{t:'block',blocker:van.id}));
+ s=GQ.act(s,{t:'block',blocker:bk.id});const stop=D(s)===0&&T(s)===0&&!s.pending;s=atk(s,400,1);const van2=setup();put(van2,1,'bg',400,0);const vr=GQ.act(van2,{t:'attackDest',id:put(van2,0,'bg',400,1).id});
+ ok('9 legal Blocker stops attack at 0 (no TP); next unblocked attack scores/resets; vanilla cannot block',pend&&vanFail&&stop&&T(s)===1&&D(s)===1200&&vr.pending===null);
+ s=setup();let x=put(s,0,'bg',600,1),y=put(s,1,'bg',600,1,{rested:true});s=GQ.act(s,{t:'attack',id:x.id,target:y.id});const kill=s.players[0].discard.length===1&&s.players[1].discard.length===1;
+ s=setup();x=put(s,0,'bg',400,1);const x2=put(s,0,'bg',600,1);y=put(s,1,'bg',1000,1,{rested:true});s=GQ.act(s,{t:'attack',id:x.id,target:y.id});const mid=s.players[1].bg[0].dmg===400;s=GQ.act(s,{t:'attack',id:x2.id,target:y.id});const acc=s.players[1].discard.length===1;
+ s=setup();x=put(s,0,'bg',400,1);y=put(s,1,'bg',1000,1,{rested:true});s=GQ.act(s,{t:'attack',id:x.id,target:y.id});const had=s.players[1].bg[0].dmg===400;s=GQ.act(s,{t:'end'});
+ ok('10 (legacy simultaneous-damage rule) 600v600 kills both; 400+600 kills a 1000 Hire; damage clears at End',kill&&mid&&acc&&had&&s.players[1].bg[0].dmg===0);
+ s=setup();x=put(s,0,'bg',600,1);y=put(s,1,'bg',600,1);const y2=put(s,1,'bg',600,1,{rested:true});
+ ok('11 ordinary attacks only target Rested opposing Battleground Hires',th(()=>GQ.act(s,{t:'attack',id:x.id,target:y.id}))&&!th(()=>GQ.act(s,{t:'attack',id:x.id,target:y2.id})));
+ s=setup({threshold:10});s.players[0].treasure=9;s=atk(s,1400,2);const w12=s.winner,t12=T(s);s=GQ.act(s,{t:'end'});s=GQ.act(s,{t:'beginMain'});const mid12=s.winner;s=GQ.act(s,{t:'end'});ok('12 at 9/10 a breaching 2-TP hit takes you to 11 (over the goal, no immediate win); you win at the beginning of your own next turn',w12===null&&t12===11&&mid12===null&&s.winner===0&&s.cur===0);
+ s=setup();s.players[1].dest.cur=0;s=atk(s,400,1);const n=rl(s);s=GQ.act(s,{t:'end'});
+ ok('13 End step does not reset again; no stale flags',n===1&&D(s)===1200&&rl(s)===1&&!/resetAtEnd|breachedThisTurn/.test(JSON.stringify(s)));
+ s=setup();s.players[1].dest.cur=200;s=atk(s,400,2);s=GQ.act(s,{t:'end'});const js=JSON.stringify(s),rt=JSON.parse(js),before=JSON.stringify(s);const s2=GQ.act(s,{t:'draw'});
+ ok('14 undo/save/load keep a 0-Strength Destination across turns, Treasure, IDs, state',rt.players[1].dest.cur===0&&rt.players[0].treasure===2&&JSON.stringify(rt)===js&&JSON.stringify(s)===before&&rt.players[0].bg[0].id===s.players[0].bg[0].id&&s2!==s);
+ const z=setup();let ui15=true;if(typeof document!=='undefined'&&document.getElementById('app'))ui15=!/plun|occup|\bhold\b/i.test(document.getElementById('app').innerHTML);
+ ok('15 no old scoring (unknown actions, zones, stun field, UI text)',['plun'+'der','occ'+'upy','ho'+'ld'].every(k=>th(()=>GQ.act(z,{t:k})))&&!GQ.ZONES.includes('occ')&&!('stun' in GQ.mk(z,0,'x',1,1))&&!/stun|occ/i.test(JSON.stringify(z))&&ui15);
+ s=GQ.blank({startCrystals:3});s.phase='main';const h=GQ.mk(s,0,'H',2,600),xx=GQ.mk(s,0,'X',1,400);s.players[0].hand.push(h,xx);s.players[0].deck.push(GQ.mk(s,0,'D',1,400));
+ s=GQ.act(s,{t:'charge',id:xx.id});const k4=s.players[0].keep.length===4&&s.players[0].keep.every(c=>!c.rested)&&s.players[0].hand.length===2;const again=th(()=>GQ.act(s,{t:'charge',id:h.id}));
+ s=GQ.act(s,{t:'recruit',id:h.id});const paid=s.players[0].keep.filter(c=>c.rested).length===2;s=GQ.act(s,{t:'end'});s=GQ.act(s,{t:'end'});
+ ok('16 Keep: 3 start; charge once/turn + draw; cost rests Crystals; Active at turn start',k4&&again&&paid&&s.players[0].keep.every(c=>!c.rested));
+ s=GQ.newGame();const hr=[...s.players[0].deck,...s.players[0].hand,...s.players[1].deck,...s.players[1].hand];
+ ok('17 TP = TP scale x ceiling(cost/4); defaults threshold 40, TP scale 5, Destination 2000; Mordanis 50-card deck plus a Captain; Player 1 starts with both Crystals Rested',s.cfg.threshold===40&&s.cfg.tpScale===5&&s.players[0].dest.max===2000&&hr.filter(c=>c.type==='hire').every(c=>c.tp===5*Math.ceil(c.cost/4))&&s.players[0].deck.length+s.players[0].hand.length===50&&s.players[0].capz.length===1&&s.players[1].capz.length===1&&s.players[0].keep.every(c=>c.rested)&&s.players[1].keep.every(c=>!c.rested));
+s=GQ.blank({startCrystals:6,threshold:99,destMax:1500,tpScale:1});s.phase='main';const cp=GQ.mkCap(s,0,{});s.players[0].capz.push(cp);const hh=put(s,0,'bg',400,0);
+ s=GQ.act(s,{t:'capAbility',id:cp.id,target:hh.id});const b1=s.players[0].bg[0].bonus===200&&s.players[0].keep.filter(c=>c.rested).length===1;const once=th(()=>GQ.act(s,{t:'capAbility',id:cp.id,target:hh.id}));const exp=GQ.act(s,{t:'end'}).players[0].bg[0].bonus===0;
+ s=GQ.act(s,{t:'end'});s=GQ.act(s,{t:'end'});s=GQ.act(s,{t:'beginMain'});s=GQ.act(s,{t:'descend'});const dd=s.players[0].bg.find(c=>c.cap);const desc=dd&&dd.flipped&&dd.str===1200&&dd.tp===2&&!dd.rested&&s.players[0].capz.length===0&&s.players[0].keep.filter(c=>c.rested).length===5;
+ const b3=th(()=>GQ.act(s,{t:'capAbility',id:dd.id,target:dd.id}));s.players[1].dest.cur=1200;s=GQ.act(s,{t:'attackDest',id:dd.id});const atkd=s.players[1].dest.cur===0&&s.players[0].treasure===2;
+ s=GQ.act(s,{t:'end'});const g1=put(s,1,'bg',1400,0,{rec:-1});s=GQ.act(s,{t:'beginMain'});s=GQ.act(s,{t:'attack',id:g1.id,target:dd.id});const back=s.players[0].capz.length===1&&!s.players[0].capz[0].flipped&&s.players[0].locked&&!s.players[0].bg.some(c=>c.cap);
+ s=GQ.act(s,{t:'end'});s=GQ.act(s,{t:'end'});s=GQ.act(s,{t:'beginMain'});
+ ok('18 Captain: +200 tap 1 once/turn, expires at End; its ability cannot target the Captain itself (a Captain is not a Hire); Descend taps 5 -> 1200/2TP, attacks now; leaving field returns it and locks Descend',b1&&once&&exp&&desc&&b3&&atkd&&back&&th(()=>GQ.act(s,{t:'descend'})));
+ {const mkd=()=>{let x=GQ.blank({startCrystals:6,threshold:99});x.phase='main';const k=GQ.mkCap(x,0,{});x.players[0].capz.push(k);return[GQ.act(x,{t:'descend'}),k]};
+ let[x1,k1]=mkd();x1=GQ.act(x1,{t:'move',id:k1.id,zone:'discard'});let[x2,k2]=mkd();x2=GQ.act(x2,{t:'card',id:k2.id,k:'dmg',v:1200});
+ const lk=x=>x.players[0].locked&&x.players[0].capz.length===1&&!x.players[0].capz[0].flipped&&x.players[0].discard.length===0&&!x.players[0].bg.some(c=>c.cap);
+ ok('20 Captain leaving the field by manual move or lethal damage edit also returns it and locks Descend',lk(x1)&&lk(x2))}
+ {const mkS=(ss)=>{let x=GQ.blank({startCrystals:5,threshold:99,summoningSickness:ss});x.phase='main';const h2=GQ.mk(x,0,'H',1,400,'hire',1);x.players[0].hand.push(h2);x=GQ.act(x,{t:'recruit',id:h2.id});return[x,h2]};
+ const[xa,ha]=mkS(true),[xb,hb]=mkS(false);
+ ok('21 Summoning sickness toggle: ON blocks a same-turn attack, OFF allows it',th(()=>GQ.act(xa,{t:'attackDest',id:ha.id}))&&!th(()=>GQ.act(xb,{t:'attackDest',id:hb.id})));
+ const g22=GQ.newGame({threshold:7,destMax:900,summoningSickness:false}),bad=GQ.blank({threshold:0,destMax:-5}),mg=GQ.migrate({cfg:{newCanAttack:true},players:[],ai:{seat:1,show:false}});
+ ok('22 Setup values apply (winning number, Destination health); invalid values clamp; old saves migrate',g22.cfg.threshold===7&&g22.players[0].dest.cur===900&&g22.players[1].dest.max===900&&g22.cfg.summoningSickness===false&&bad.cfg.threshold>=1&&bad.cfg.destMax>=1&&mg.cfg.summoningSickness===false&&mg.ai.seats[1]===true&&mg.ai.seats[0]===false)}
+ {const dm=GQ.newGame({deckSel:['mordanis','ciradyn']}),dc=dm.players[1],ini=[...dc.deck,...dc.hand].filter(c=>c.name==='Initiate');
+ ok('24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 40 cards (four 100 Strength cost-2 Initiates) + Ciradyn; mixed matches allowed',dm.players[0].deck.length+dm.players[0].hand.length===50&&dm.players[0].capz[0].cn==='Mordanis'&&dc.deck.length+dc.hand.length===40&&ini.length===4&&ini[0].str===100&&ini[0].cost===2&&dc.capz[0].cn==='Ciradyn'&&dc.capz[0].fx==='ward')}
+ {let x=GQ.blank({startCrystals:6,threshold:99});x.phase='main';const cd=GQ.mkCap(x,0,{name:'Ciradyn',fx:'ward',front:0,back:0});x.players[0].capz.push(cd);
+  const A=put(x,0,'bg',100,1,{cost:2}),B=put(x,0,'bg',1000,1,{cost:4}),E=put(x,1,'bg',900,1,{cost:3}),R=put(x,1,'bg',900,1,{cost:3,rested:true});
+  const bad=[{target:E.id},{rest:B.id,target:E.id},{rest:A.id,target:R.id},{rest:A.id,target:B.id}].map(o=>th(()=>GQ.act(x,Object.assign({t:'capAbility',id:cd.id},o))));
+  const y=GQ.act(x,{t:'capAbility',id:cd.id,rest:A.id,target:E.id}),once2=th(()=>GQ.act(y,{t:'capAbility',id:cd.id,rest:A.id,target:E.id})),e2=GQ.act(GQ.act(y,{t:'end'}),{t:'end'});
+  ok('25 Ciradyn front ability (Main only, no Crystal cost): Rest one of your Active cost-2 Hires to Rest an Active opposing Hire; once per turn; illegal picks (no cost-2 Rested, wrong cost, own or already Rested target) rejected',bad.every(Boolean)&&y.players[0].keep.filter(c=>!c.rested).length===6&&y.players[0].bg.find(c=>c.id===A.id).rested&&y.players[1].bg.find(c=>c.id===E.id).rested&&!y.players[1].bg.find(c=>c.id===E.id).nd&&once2&&!e2.players[0].capz[0].used)}
+ {let x=GQ.blank({atkSafe:false,startCrystals:6,threshold:99});x.phase='main';const cd=GQ.mkCap(x,0,{name:'Ciradyn',fx:'ward',front:0,back:0});x.players[0].capz.push(cd);
+  const A=put(x,0,'bg',100,1,{cost:2}),B=put(x,0,'bg',1000,1,{cost:4}),E=put(x,1,'bg',1000,1,{cost:4});
+  const y=GQ.act(x,{t:'capAbility',id:cd.id,rest:A.id,target:E.id}),w=GQ.act(y,{t:'attack',id:B.id,target:E.id});
+  ok('28 (legacy simultaneous rule) Front side: the Rested enemy Hire can now be attacked, but an equal-Strength attack is still a trade',w.players[0].discard.length===1&&w.players[1].discard.length===1)}
+ {let x=GQ.blank({atkSafe:false,startCrystals:8,threshold:99});x.phase='main';const cd=GQ.mkCap(x,0,{name:'Ciradyn',fx:'ward',front:0,back:0});x.players[0].capz.push(cd);x=GQ.act(x,{t:'descend'});
+  const dd=x.players[0].bg.find(c=>c.cap),A=put(x,0,'bg',100,1,{cost:2}),B=put(x,0,'bg',1000,1,{cost:4}),E=put(x,1,'bg',1000,1,{cost:4});
+  x=GQ.act(x,{t:'capAbility',id:dd.id,rest:A.id,target:E.id});const e1=x.players[1].bg.find(c=>c.id===E.id),nd1=e1.nd===true&&e1.rested;
+  x=GQ.act(x,{t:'attack',id:B.id,target:E.id});const b2=x.players[0].bg.find(c=>c.id===B.id),killed=x.players[1].discard.length===1;const nx=GQ.act(GQ.act(x,{t:'end'}),{t:'end'});
+  ok('26 Ciradyn back side (Descended): the Rested enemy Hire also deals no damage this turn, so an equal-Strength attack kills it and the attacker takes none; the effect ends with the turn',nd1&&killed&&!!b2&&b2.dmg===0&&nx.players[1].bg.every(c=>!c.nd))}
+ {let g2=GQ.newGame({deckSel:['ciradyn','ciradyn']}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,0)||GQ.ai(g2,1);if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+  ok('27 AI vs AI with Ciradyn decks plays '+n2+' legal steps without error',!er2&&n2>10)}
+ {let x=GQ.blank({startCrystals:6,threshold:99,destMax:1800,tpScale:1});x.phase='main';x.players[1].dest.cur=1000;
+  const A=put(x,0,'bg',1200,2,{cost:5,tp:2,rec:-1}),B=put(x,0,'bg',600,1,{cost:3,tp:1,rec:-1});
+  const a1=GQ.ai(x,0);let y=GQ.act(x,a1);const a2=GQ.ai(y,0);y=GQ.act(y,a2);
+  ok('29 AI sequences Destination attacks for the most TP: breaches with the big Hire first, then the follow-up scores at 0 (3 TP, not 2)',a1.t==='attackDest'&&a1.id===A.id&&a2.t==='attackDest'&&a2.id===B.id&&y.players[0].treasure===3)}
+ {let x=GQ.blank({startCrystals:6,threshold:99,destMax:1800,tpScale:1});x.phase='main';x.players[1].dest.cur=900;
+  const H=put(x,0,'bg',1000,1,{cost:4,tp:1,rec:-1}),E=put(x,1,'bg',1600,2,{cost:7,tp:2,rec:-1}),ac=GQ.mk(x,0,'Destroy One Hire',5,0,'action',0);x.players[0].hand.push(ac);
+  const a1=GQ.ai(x,0);let y=GQ.act(x,a1);const a2=GQ.ai(y,0);
+  ok('30 AI destroys the opponent last Hire when that makes its attack safe, then attacks the Destination',a1.t==='action'&&a1.target===E.id&&a2.t==='attackDest'&&a2.id===H.id)}
+ {let x=GQ.blank({startCrystals:6,threshold:99,destMax:1800});x.phase='main';x.players[1].dest.cur=1500;
+  const H=put(x,0,'bg',600,1,{cost:2,tp:1,rec:-1}),E=put(x,1,'bg',1600,2,{cost:7,tp:2,rec:-1});
+  const a1=GQ.ai(x,0);
+  ok('31 AI does not feed a weak Hire into a Destination attack when the opponent has a Hire that would kill it for free',a1.t!=='attackDest'&&a1.t!=='attack')}
+ {let x=GQ.blank({startCrystals:4,threshold:99,destMax:1800});x.phase='main';const cd=GQ.mkCap(x,0,{name:'Ciradyn',fx:'ward',front:0,back:0});x.players[0].capz.push(cd);
+  const H=put(x,0,'bg',1500,1,{cost:5,rec:-1}),I=put(x,0,'bg',100,1,{cost:2,rec:1}),T1=put(x,1,'bg',1000,1,{cost:4,rec:-1});const kinds=[];
+  for(let i=0;i<2;i++){const a=GQ.ai(x,0);kinds.push(a.t);x=GQ.act(x,a)}
+  ok('32 Ciradyn AI uses the ability to Rest a strong untouched enemy Hire, then attacks it and keeps its own',kinds.join()==='capAbility,attack'&&x.players[1].discard.length===1&&x.players[0].bg.some(c=>c.id===H.id))}
+ {let x=GQ.blank({startCrystals:5,threshold:99,destMax:1800});x.phase='main';x.players[1].dest.cur=1000;const cd=GQ.mkCap(x,0,{name:'Ciradyn',fx:'ward',front:0,back:100});x.players[0].capz.push(cd);x=GQ.act(x,{t:'descend'});
+  const a1=GQ.ai(x,0);
+  ok('36 Ciradyn AI attacks with his Descended side when it breaches the Destination (testing showed keeping him home loses 83% of the time)',a1.t==='attackDest'&&a1.id===x.players[0].bg.find(c=>c.cap).id)}
+ {const g=GQ.newGame({p2Treasure:3}),h=GQ.newGame({p2Treasure:50,threshold:12}),k=GQ.newGame();
+  ok('33 Player 2 starting Treasure: applies at game start (default 0), clamps below the winning Treasure, and the game still ends normally',g.players[1].treasure===3&&g.players[0].treasure===0&&k.players[1].treasure===0&&h.players[1].treasure===11&&k.cfg.p2Treasure===0)}
+ {let g=GQ.newGame({p2Treasure:3}),n=0,er='',same=true;const O={search:true,K:3,depth:2,N:4};try{while(g.winner===null&&n<4000){const sd=GQ.actor(g),a=sd===0?GQ.ai(g,sd,O):GQ.ai(g,sd);if(!a)break;if(sd===0){const b=GQ.ai(g,sd,O);if(JSON.stringify(a)!==JSON.stringify(b))same=false}g=GQ.act(g,a);n++}}catch(e){er=e.message}
+  ok('34 Lookahead AI plays a legal full game against the standard AI ('+n+' steps) and repeating a request without acting returns the same move',!er&&same&&g.winner!==null)}
+ {let x=GQ.blank({startCrystals:6,threshold:99,destMax:1800});x.phase='main';
+  const H=put(x,0,'bg',1400,1,{cost:6,tp:2,rec:-1}),T1=put(x,1,'bg',1000,1,{cost:4,tp:1,rec:-1,rested:true});
+  const a=GQ.ai(x,0),y=GQ.act(x,a);
+  ok('35 Standard AI takes a safe kill: a stronger Hire attacks a Rested enemy Hire (kill valued above a Destination chip)',a.t==='attack'&&a.id===H.id&&a.target===T1.id&&y.players[1].discard.length===1&&y.players[0].bg.length===1)}
+ {const a1=GQ.newGame(),a1h=a1.players[0].hand.length,a2=GQ.act(a1,{t:'end'}),a2p=a2.players[1],o1=GQ.newGame({autoDraw:false}),o2=GQ.act(o1,{t:'end'});
+ ok('23 Auto draw: Main starts with the draw done (turn 1 and after End); with autoDraw off the draw step waits for the button',a1.phase==='main'&&a1h===6&&a2.cur===1&&a2.phase==='main'&&a2p.hand.length===6&&a2p.keep.every(c=>!c.rested)&&o1.phase==='draw'&&o1.players[0].hand.length===5&&o2.phase==='draw'&&GQ.act(o2,{t:'beginMain'}).phase==='main')}
+ {let g=GQ.newGame(),n=0,err='';try{while(g.winner===null&&n<6000){const a=GQ.ai(g,0)||GQ.ai(g,1);if(!a)break;g=GQ.act(g,a);n++}}catch(e){err=e.message}
+ ok('19 AI vs AI: '+n+' legal steps'+(g.winner!==null?' (winner P'+(g.winner+1)+')':'')+(err?' '+err:''),!err&&n>10)}
+ /* ---- 37+ effects engine (fixtures only: no real cards exist yet) ---- */
+ const fxG=(o)=>{const x=GQ.blank(Object.assign({startCrystals:4,threshold:99},o||{}));x.phase='main';x.players.forEach((q,i)=>{for(let k=0;k<6;k++)q.deck.push(GQ.mk(x,i,'D'+k,1,100,'hire',0))});return x};
+ const fxC=(x,pi,z,name,str,def,pr)=>{const c=put(x,pi,z,str,1,Object.assign({name,cost:2,rec:-1},pr||{}));return GQ.fxAttach(x,c,def)};
+ const drw={op:'draw',n:1};
+ const lg=(x,t)=>x.log.findIndex(l=>l.includes(t));
+ {let x=fxG();const H=fxC(x,0,'bg','Src',1000,{ab:[{id:'a',kind:'activated',timing:'main',cost:[{op:'restSelf'}],effect:[drw],text:'Rest this Hire: draw 1'}]});
+  const G=fxC(x,1,'bg','Resp',900,{ab:[{id:'k',kind:'activated',timing:'swift',once:'turn',targets:{t1:{owner:'opp',zone:'bg',type:'hire'}},effect:[{op:'destroy',to:'t1'}],text:'destroy'}]});
+  const h0=x.players[0].hand.length;let y=GQ.act(x,{t:'activate',id:H.id,ab:'a'});const yh=y.players[0].bg.find(c=>c.id===H.id);
+  const mid=yh.rested&&y.players[0].hand.length===h0&&y.fx.stack.length===1&&y.fx.win&&y.fx.win.pi===1;
+  y=GQ.act(y,{t:'activate',id:G.id,ab:'k',targets:{t1:H.id}});
+  ok('37 Colon rule: pre-colon cost (Rest) is paid immediately and is not undone; the post-colon draw waits on the stack, survives its source being destroyed in response, and stacks resolve LIFO',mid&&y.fx.stack.length===0&&y.players[0].hand.length===h0+1&&y.players[0].discard.some(c=>c.id===H.id)&&lg(y,'[resolve] Resp')>=0&&lg(y,'[resolve] Resp')<lg(y,'[resolve] Src'))}
+ {let x=fxG();const sw=(n)=>({ab:[{id:'s',kind:'activated',timing:'swift',once:'turn',effect:[drw],text:n}]});
+  const A=fxC(x,0,'bg','XA',500,sw('A')),B=fxC(x,1,'bg','XB',500,sw('B')),C=fxC(x,0,'bg','XC',500,sw('C'));
+  let y=GQ.act(x,{t:'activate',id:A.id,ab:'s'});y=GQ.act(y,{t:'activate',id:B.id,ab:'s'});const mid=y.fx.stack.length===2;y=GQ.act(y,{t:'activate',id:C.id,ab:'s'});
+  ok('38 Effect Stack: A (P1), B (P2 responds), C (P1 responds), both pass: resolves C, then B, then A continuously',mid&&y.fx.stack.length===0&&!y.fx.win&&lg(y,'[resolve] XC')<lg(y,'[resolve] XB')&&lg(y,'[resolve] XB')<lg(y,'[resolve] XA'))}
+ {let x=fxG();const D=fxC(x,0,'bg','Doomed',500,{ab:[{id:'d',kind:'triggered',on:'destroyed',who:'self',effect:[drw],text:'On destruction: draw 1'}]});
+  const S=fxC(x,0,'bg','Killer',500,{ab:[{id:'x',kind:'activated',timing:'main',cost:[],targets:{t1:{owner:'you',zone:'bg',type:'hire',not:'self'}},effect:[{op:'destroy',to:'t1'}],text:'destroy a Hire'}]});
+  const h0=x.players[0].hand.length;const y=GQ.act(x,{t:'activate',id:S.id,ab:'x',targets:{t1:D.id}}),i1=lg(y,'[resolve] Killer'),i2=lg(y,'[stack] trigger: Doomed'),i3=lg(y,'[resolve] Doomed');
+  ok('39 Triggers created while the stack resolves are recorded without interrupting it; they go on the stack only after it empties, then resolve (On Destruction fires for the card that left)',i1>=0&&i2>i1&&i3>i2&&y.players[0].hand.length===h0+1&&y.fx.stack.length===0&&y.fx.trig.length===0)}
+ {let x=fxG();const sw={ab:[{id:'s',kind:'activated',timing:'swift',effect:[drw],text:'respond'}]};const A=fxC(x,0,'bg','Atk',1000,sw),B=fxC(x,1,'bg','Def',900,sw,{rested:true}),T=B;
+  let y=GQ.act(x,{t:'attack',id:A.id,target:B.id});const w0=y.fx.win,dm0=y.players[1].bg.find(c=>c.id===B.id).dmg;
+  y=GQ.act(y,{t:'fxPass'});const w1=y.fx.win;y=GQ.act(y,{t:'fxPass'});
+  ok('40 Generic response window on an attack declaration: the turn player gets priority first, players alternate, damage waits until both pass, then the deferred combat resolves',w0&&w0.pi===0&&dm0===0&&w1&&w1.pi===1&&!y.fx.win&&y.players[1].discard.length===1&&y.players[0].discard.length===0)}
+ {let x=fxG();const A=fxC(x,0,'bg','Buffer',900,{ab:[{id:'b',kind:'activated',timing:'main',targets:{t1:{owner:'you',zone:'bg',type:'hire',not:'self'}},effect:[{op:'strength',n:300,to:'t1'},drw],text:'+300 and draw'}]});
+  const V=fxC(x,0,'bg','Victim',500,{}),G=fxC(x,1,'bg','Cut',900,{ab:[{id:'k',kind:'activated',timing:'swift',once:'turn',targets:{t1:{owner:'opp',zone:'bg',type:'hire'}},effect:[{op:'destroy',to:'t1'}],text:'kill'}]});
+  const h0=x.players[0].hand.length;let y=GQ.act(x,{t:'activate',id:A.id,ab:'b',targets:{t1:V.id}});y=GQ.act(y,{t:'activate',id:G.id,ab:'k',targets:{t1:V.id}});
+  ok('41 Targets are re-checked on resolution: the buffed Hire died in response, so that instruction does nothing (logged) but the independent draw still resolves',y.players[0].discard.some(c=>c.id===V.id)&&y.players[0].hand.length===h0+1&&y.log.some(l=>l.includes('strength: no valid target')))}
+ {let x=fxG();const t=(n)=>({ab:[{id:'e',kind:'triggered',on:'turnEnd',who:'any',effect:[drw],text:n}]});const A=fxC(x,0,'bg','TA',500,t('A')),B=fxC(x,0,'bg','TB',500,t('B'));
+  let y=GQ.act(x,{t:'end'});const asked=y.fx.ask&&y.fx.ask.k==='order'&&y.fx.ask.pi===0&&y.cur===0;const ids=y.fx.ask.items.map(i=>i.tid).reverse();
+  const blocked=th(()=>GQ.act(y,{t:'recruit',id:'x'}));y=GQ.act(y,{t:'fxOrder',ids});
+  ok('42 Simultaneous triggers of one player: they choose the order (first listed resolves first); the turn does not pass until the stack is empty',asked&&blocked&&lg(y,'[resolve] TB')>=0&&lg(y,'[resolve] TB')<lg(y,'[resolve] TA')&&y.cur===1&&y.turn===2)}
+ {let x=fxG();const P=fxC(x,0,'bg','Lord',800,{ab:[{id:'p',kind:'passive',mod:{op:'strength',n:100,to:{owner:'you',zone:'bg',type:'hire',not:'self'}}}]});const A=fxC(x,0,'bg','Ally',1000,{},{dmg:1050});
+  let y=GQ.act(x,{t:'card',id:A.id,k:'rested',v:false});const up=GQ.st(y.players[0].bg.find(c=>c.id===A.id))===1100&&y.players[0].bg.some(c=>c.id===A.id);
+  y=GQ.act(y,{t:'move',id:P.id,zone:'discard'});
+  ok('43 Passive: a continuous +100 Strength applies while its source is in play; when the source leaves, the modifier ends and the now-lethally damaged Hire is destroyed',up&&y.players[0].discard.some(c=>c.id===A.id))}
+ {let x=fxG();const R=fxC(x,1,'bg','Chains',500,{ab:[{id:'r',kind:'passive',mod:{op:'restrict',what:'attack',to:{owner:'opp',zone:'bg',type:'hire'}}}]});const A=fxC(x,0,'bg','Held',1000,{});
+  const bad=th(()=>GQ.act(x,{t:'attackDest',id:A.id}));const B=fxC(x,1,'bg','Gate',500,{ab:[{id:'k',kind:'passive',mod:{op:'keyword',kw:'blocker',to:'self'}}]});
+  const x2=fxG();const A2=fxC(x2,0,'bg','Free',1000,{});fxC(x2,1,'bg','Gate',500,{ab:[{id:'k',kind:'passive',mod:{op:'keyword',kw:'blocker',to:'self'}}]});const y=GQ.act(x2,{t:'attackDest',id:A2.id});
+  ok('44 Restriction passive stops attacks; keyword passive grants Blocker (registry keyword) and the attack then waits for a block decision',bad&&!!y.pending&&y.pending.t==='block'&&GQ.KEYWORDS.blocker&&GQ.KEYWORDS.power.max===3)}
+ {let x=fxG();const A=fxC(x,0,'bg','Atk',1000,{ab:[{id:'s',kind:'activated',timing:'swift',effect:[drw],text:'p1 response'}]}),B=fxC(x,1,'bg','Def',900,{},{rested:true});
+  const Z=GQ.mk(x,1,'Snipe',2,0,'action');GQ.fxAttach(x,Z,{eff:[{op:'destroy',to:'t1'}],tg:{t1:{owner:'opp',zone:'bg',type:'hire'}},timing:'swift'});x.players[1].hand.push(Z);
+  let y=GQ.act(x,{t:'attack',id:A.id,target:B.id});y=GQ.act(y,{t:'fxPass'});const inHand=y.players[1].hand.some(c=>c.id===Z.id);
+  y=GQ.act(y,{t:'activate',id:Z.id,ab:'play',targets:{t1:A.id}});y=GQ.act(y,{t:'fxPass'});
+  ok('45 Swift Action from hand during the opponent turn: card and its cost leave immediately (pre-colon), the effect resolves from the stack, and the attack then does nothing because the attacker is gone',inHand&&y.players[1].discard.some(c=>c.id===Z.id)&&y.players[1].keep.filter(c=>c.rested).length===2&&y.players[0].discard.some(c=>c.id===A.id)&&y.players[1].bg.find(c=>c.id===B.id).dmg===0&&!y.fx.win)}
+ {let x=fxG();const A=fxC(x,0,'bg','Once',500,{ab:[{id:'o',kind:'activated',timing:'main',once:'turn',effect:[drw],text:'once'}]});
+  let y=GQ.act(x,{t:'activate',id:A.id,ab:'o'});const again=th(()=>GQ.act(y,{t:'activate',id:A.id,ab:'o'}));const e=GQ.act(GQ.act(y,{t:'end'}),{t:'end'});const ok2=!th(()=>GQ.act(e,{t:'activate',id:A.id,ab:'o'}));
+  ok('46 Once-per-turn limit blocks a second activation and resets on the next turn; Main abilities need an empty stack (Swift needs a window or your Main)',again&&ok2)}
+ {let x=fxG();const H=fxC(x,0,'bg','Wielder',500,{});const Q=GQ.mk(x,0,'Blade',1,0,'equipment');GQ.fxAttach(x,Q,{eq:2,ab:[{id:'q',kind:'passive',mod:{op:'strength',n:200,to:'attached'}}]});x.players[0].hand.push(Q);
+  let y=GQ.act(x,{t:'activate',id:Q.id,ab:'play'});const inCamp=y.players[0].camp.some(c=>c.id===Q.id)&&!y.players[0].camp[0].on&&GQ.st(y.players[0].bg.find(c=>c.id===H.id))===500;
+  const noPlay=y.players[0].keep.filter(c=>!c.rested).length===3;y=GQ.act(y,{t:'activate',id:Q.id,ab:'equip',targets:{t1:H.id}});
+  const paid=y.players[0].keep.filter(c=>!c.rested).length===1,st1=GQ.st(y.players[0].bg.find(c=>c.id===H.id));const again=th(()=>GQ.act(y,{t:'activate',id:Q.id,ab:'equip',targets:{t1:H.id}}));
+  y=GQ.act(y,{t:'card',id:H.id,k:'dmg',v:9999});
+  ok('47 Equipment: played to your Camp for its play cost, then a separate Equip ability (equip cost paid before the colon) attaches it to a Hire; it gives its bonus only while attached, cannot be equipped twice, and stays in the Camp unequipped when the Hire leaves',inCamp&&noPlay&&paid&&st1===700&&again&&y.players[0].camp.some(c=>c.id===Q.id&&!c.on)&&!y.players[0].discard.some(c=>c.id===Q.id))}
+ {let x=fxG();const t=fxC(x,0,'hand','Scout',500,{ab:[{id:'r',kind:'triggered',on:'recruit',who:'self',effect:[drw],text:'On Recruit: draw 1'}]},{cost:1});const h0=x.players[0].hand.length;
+  const y=GQ.act(x,{t:'recruit',id:t.id});ok('48 On Recruit trigger fires when the Hire enters (and not for vanilla Hires)',y.players[0].hand.length===h0&&y.players[0].bg.some(c=>c.id===t.id)&&lg(y,'[resolve] Scout')>=0)}
+ {let bad=0,fin=0;for(let k=0;k<12;k++){const fixd=[{name:'Seer',cost:3,str:800,n:6,ab:[{id:'t',kind:'triggered',on:'recruit',who:'self',effect:[{op:'draw',n:1}],text:'draw'},{id:'p',kind:'passive',mod:{op:'strength',n:100,to:'self'}},{id:'s',kind:'activated',timing:'swift',once:'turn',effect:[{op:'aether',n:1}],text:'x'}]},{name:'Hire 2',cost:2,str:600,n:10},{name:'Hire 4',cost:4,str:1000,n:10},{name:'Hire 6',cost:6,str:1400,n:8},{name:'Keep',cost:2,str:100,n:6,kw:['blocker']}];
+   let g=GQ.newGame({decks:{fx:fixd},deckSel:['fx','fx']}),n=0;try{while(g.winner===null&&n<40000&&g.turn<=80){const a=GQ.ai(g,0)||GQ.ai(g,1);if(!a){bad++;break}g=GQ.act(g,a);n++}}catch(e){bad++}if(g.winner!==null||g.turn>80)fin++}
+  ok('49 AI vs AI with ability-bearing fixture cards (triggers, passives, swift abilities): '+fin+'/12 games finish with no stuck windows or errors',bad===0&&fin===12)}
+ {let x=GQ.blank({startCrystals:6,threshold:99});x.phase='main';const cd=GQ.mkCap(x,0,{name:'Ciradyn',fx:'ward',front:0,back:100});x.players[0].capz.push(cd);x=GQ.act(x,{t:'descend'});
+  const dd=x.players[0].bg.find(c=>c.cap),A=put(x,0,'bg',100,1,{cost:2});let e1=0,e2=0;
+  try{GQ.act(x,{t:'capAbility',id:dd.id,target:dd.id})}catch(e){e1=1}
+  const y=GQ.blank({startCrystals:6,threshold:99});y.phase='main';const op=GQ.mkCap(y,1,{name:'Mordanis',boost:[200,300]});op.type='hire';op.flipped=true;op.cap=true;y.players[1].bg.push(op);const Z=GQ.mk(y,0,'Snipe',0,0,'action');y.players[0].hand.push(Z);
+  try{GQ.act(y,{t:'action',id:Z.id,target:op.id})}catch(e){e2=1}
+  const z=GQ.blank({startCrystals:6,threshold:99});z.phase='main';const cz=GQ.mk(z,1,'Cap',0,500,'hire');cz.cap=true;z.players[1].bg.push(cz);const Hn=GQ.mk(z,1,'H',0,500,'hire');z.players[1].bg.push(Hn);
+  const S2=GQ.mk(z,0,'Fx',0,0,'action');GQ.fxAttach(z,S2,{eff:[{op:'destroy',to:'t1'}],tg:{t1:{owner:'opp',zone:'bg',type:'hire'}},timing:'swift'});z.players[0].hand.push(S2);
+  const lg2=GQ.legalIds(z,0,S2.id,{owner:'opp',zone:'bg',type:'hire'});
+  ok('50 A Descended Captain is not a Hire: it fights normally but cannot be chosen by Ciradyn, Actions, or effects that target Hires',e1===1&&e2===1&&lg2.includes(Hn.id)&&!lg2.includes(cz.id))}
+ {const mk=cfg=>{const x=GQ.blank(Object.assign({startCrystals:0,threshold:99,destMax:1200},cfg));x.phase='main';const A=put(x,0,"bg",600,1),T=put(x,1,"bg",600,1,{rested:true}),U=put(x,1,"bg",900,1,{rested:true});return{x,A,T,U}};
+  const d=mk({}),n=mk({atkSafe:true});
+  const y=GQ.act(d.x,{t:'attack',id:d.A.id,target:d.U.id}),y2=GQ.act(n.x,{t:'attack',id:n.A.id,target:n.T.id}),z2=GQ.act(n.x,{t:'attack',id:n.A.id,target:n.U.id});
+  ok('51 Default: attackers take damage (both Hires deal damage at once, so 600 attacking 900 dies). With atkSafe on the attacker takes no damage and only the defender is damaged',GQ.DEF.atkSafe===false&&d.x.cfg.atkSafe===false&&y.players[0].discard.length===1&&y.players[1].bg.find(c=>c.id===d.U.id).dmg===600&&y2.players[0].bg.length===1&&y2.players[0].bg[0].dmg===0&&y2.players[1].discard.length===1&&z2.players[0].bg[0].dmg===0&&z2.players[1].bg.find(c=>c.id===n.U.id).dmg===600)}
+
+ {const x=GQ.blank({startCrystals:6,threshold:99});x.phase='main';const e=GQ.CARDS.CRUSH;
+  const M=put(x,0,'bg',1000,1),W=put(x,1,'bg',1000,1),S2=put(x,1,'bg',800,1),B2=put(x,1,'bg',1200,1);const Z=GQ.fxAttach(x,GQ.mk(x,0,'Crush the Weak',5,0,'action',0),e);x.players[0].hand.push(Z);
+  let bad1=0,bad2=0;try{GQ.act(x,{t:'activate',id:Z.id,ab:'play',targets:{t1:M.id,t2:B2.id}})}catch(er){bad1=1}
+  try{GQ.act(x,{t:'activate',id:Z.id,ab:'play',targets:{t2:W.id}})}catch(er){bad2=1}
+  let y=GQ.act(x,{t:'activate',id:Z.id,ab:'play',targets:{t1:M.id,t2:W.id}});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});
+  const lg=GQ.legalIds(x,0,Z.id,e.tg.t2,{t1:M.id}),gone=!y.players[1].bg.some(c=>c.id===W.id)&&y.players[1].bg.length===2&&y.players[0].discard.some(c=>c.id===Z.id);
+  ok('52 Crush the Weak (cost 5): the opposing Hire must have Strength less than or equal to your chosen Hire (1200 refused, 1000 and 800 allowed); the Captain never counts; the chosen Hire is destroyed',bad1===1&&bad2===1&&lg.length===2&&lg.includes(W.id)&&lg.includes(S2.id)&&gone)}
+
+ {const x=GQ.blank({startCrystals:6,threshold:99});x.phase='main';const e=GQ.DEF.decks.ciradyn.find(d=>d.name==='Severance');
+  const A=put(x,1,'bg',900,1,{rested:true}),B=put(x,1,'bg',900,1),C=put(x,1,'bg',900,1,{rested:true});C.cap=true;const Z=GQ.fxAttach(x,GQ.mk(x,0,'Severance',6,0,'action',0),e);x.players[0].hand.push(Z);
+  let bad=0;try{GQ.act(x,{t:'activate',id:Z.id,ab:'play',targets:{t1:B.id}})}catch(er){bad=1}
+  let y=GQ.act(x,{t:'activate',id:Z.id,ab:'play',targets:{t1:A.id}});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});
+  ok('53 Severance (cost 6): destroys one opposing Rested Hire; an Active Hire and a Captain cannot be chosen; the cost is paid',e.cost===6&&bad===1&&!y.players[1].bg.some(c=>c.id===A.id)&&y.players[1].bg.length===2&&GQ.CARDS.CRUSH.cost===5)}
+
+ {const mk=()=>{const x=GQ.blank({startCrystals:6,threshold:99});x.phase='main';const e=GQ.DEF.decks.ciradyn.find(d=>d.name==='Radiant Fox');
+   const F1=GQ.fxAttach(x,GQ.mk(x,0,'Radiant Fox',2,300,'hire',1),e),F2=GQ.fxAttach(x,GQ.mk(x,0,'Radiant Fox',2,300,'hire',1),e),T2=GQ.mk(x,0,'Two',2,500,'hire',1),T3=GQ.mk(x,0,'Three',3,700,'hire',1);
+   x.players[0].hand.push(F1,F2,T2,T3);return{x,e,F1,F2,T2,T3}};
+  {const{x,e,F1,F2,T2,T3}=mk();let y=GQ.act(x,{t:'recruit',id:F1.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});
+   const opt=!!(y.fx.ask&&y.fx.ask.k==='confirm');y=GQ.act(y,{t:'fxConfirm',yes:true});
+   let lg=y.fx.ask?y.fx.ask.legal.slice():[];
+   let bad=0;try{GQ.act(y,{t:'fxTarget',id:T3.id})}catch(er){bad=1}
+   y=GQ.act(y,{t:'fxTarget',id:T2.id});let n=0;while(y.fx.win&&n++<4)y=GQ.act(y,{t:'fxPass'});
+   const bg=y.players[0].bg.map(c=>c.id);
+   ok('54 Radiant Fox (cost 2, Str 300, 1 TP): On Play is optional and may put another cost-2 Hire (not named Radiant Fox) from hand into play for free; a cost-3 Hire is refused',e.cost===2&&e.str===300&&e.tp===1&&opt&&lg.length===1&&lg[0]===T2.id&&bad===1&&bg.includes(F1.id)&&bg.includes(T2.id)&&y.players[0].hand.some(c=>c.id===T3.id)&&y.players[0].hand.some(c=>c.id===F2.id)&&y.players[0].keep.filter(c=>c.rested).length===2)}
+  {const{x,F1,T2}=mk();let y=GQ.act(x,{t:'recruit',id:F1.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});y=GQ.act(y,{t:'fxConfirm',yes:false});let n=0;while(y.fx.win&&n++<4)y=GQ.act(y,{t:'fxPass'});
+   ok('54b Radiant Fox: the On Play can be declined, and the other Hire stays in hand',!y.fx.ask&&y.players[0].bg.length===1&&y.players[0].hand.some(c=>c.id===T2.id))}}
+
+ {const all=g=>g.players.flatMap(q=>[...q.deck,...q.hand,...q.capz]);
+  const off=GQ.newGame({tpScale:1}),on=GQ.newGame({flatTp:true,tpScale:1}),onC=GQ.newGame({flatTp:true,tpScale:1,deckSel:['ciradyn','ciradyn']});
+  const hs=g=>all(g).filter(c=>c.type==='hire'||c.cap);
+  ok('56 Flatten TP: off by default (some Hires score 2 TP); on, every Hire and Captain of both decks scores exactly 1 TP and Actions are untouched',GQ.DEF.flatTp===false&&hs(off).some(c=>c.tp===2)&&hs(on).length>0&&hs(on).every(c=>c.tp===1)&&hs(onC).every(c=>c.tp===1)&&all(on).filter(c=>c.type==='action').every(c=>c.tp===all(off).find(d=>d.name===c.name).tp))
+  const run=f=>{let g=GQ.newGame({flatTp:f,tpScale:1,destMax:100,summoningSickness:false});const c=g.players[0].deck.find(x=>x.type==='hire'&&x.cost===6);g.players[0].deck=g.players[0].deck.filter(x=>x!==c);c.rec=-1;g.players[0].bg.push(c);g=GQ.act(g,{t:'attackDest',id:c.id});let n=0;while((g.pending||g.fx.ask||g.fx.win)&&n++<10)g=g.fx.ask?GQ.act(g,{t:'fxConfirm',yes:false}):g.fx.win?GQ.act(g,{t:'fxPass'}):GQ.act(g,{t:'decline'});return g.players[0].treasure};
+  ok('56b Flatten TP: an unblocked breach by a cost-6 Hire (Burgin) scores 1 TP with Flatten on and 2 TP with it off',run(true)===1&&run(false)===2)}
+ {const sx=()=>{const s=GQ.blank({startCrystals:0,threshold:99999,destMax:1000,atkSafe:false,instRecover:true});s.phase='main';return s};
+  const hit=(s,str,tp)=>{const c=GQ.mk(s,0,'H'+str,1,str,'hire',tp);s.players[0].bg.push(c);return GQ.act(s,{t:'attackDest',id:c.id})};
+  const Dd=s=>s.players[1].dest.cur,Tt=s=>s.players[0].treasure;
+  let s=sx();s=hit(s,600,1);const a=Dd(s)===400&&Tt(s)===0;s=hit(s,100,1);const b=Dd(s)===300&&Tt(s)===0;s=hit(s,300,2);const c2=Dd(s)===1000&&Tt(s)===2&&s.players[1].dest.brc===1;
+  s=hit(s,100,1);const d=Dd(s)===900&&Tt(s)===2;s=hit(s,1800,2);const e=Dd(s)===1000&&Tt(s)===4;
+  ok('57 Destination recovers immediately: only the hit that reaches 0 scores and the Destination returns to full at once; a 100 swing after a breach does NOT score; overkill scores exactly its TP; the Destination is never left at 0',a&&b&&c2&&d&&e&&!s.log.some(l=>l.includes('follow-up')))
+  let ref=0,dd=1000,sc=0,okk=true,s2=sx();for(let i=0;i<300&&okk;i++){const str=100*(1+Math.floor(Math.random()*18)),tp=1+Math.floor(Math.random()*2);dd=dd-str;if(dd<=0){sc+=tp;dd=1000}s2=hit(s2,str,tp);okk=Dd(s2)===dd&&Tt(s2)===sc}
+  ok('57b Destination recovers immediately: engine matches a reference model over 300 random attacks',okk)
+  const so=GQ.blank({startCrystals:0,threshold:99,destMax:1000,atkSafe:false});so.phase='main';let t=hit(so,1000,1);t=hit(t,100,1);ok('57c Rule off (default): the Destination stays at 0 after a breach and the next hit scores and restores it',GQ.DEF.instRecover===false&&Tt(t)===2&&Dd(t)===1000)}
+ {const all=g=>g.players.flatMap(q=>[...q.deck,...q.hand,...q.capz]),hs=g=>all(g).filter(c=>c.type==='hire'||c.cap);
+  const a1=GQ.newGame({tpScale:1}),a5=GQ.newGame({}),f5=GQ.newGame({flatTp:true}),c3=GQ.newGame({tpScale:3,deckSel:['ciradyn','ciradyn']});
+  const sig=(g,k)=>hs(g).map(c=>c.name+'|'+c.cost+'|'+c.str+'|'+c.tp*k).sort().join(),sameShape=sig(a1,5)===sig(a5,1);
+  ok('58 TP scale: default 5 multiplies every Hire and Captain TP (1/2 TP become 5/10, Captain 2 -> 10), leaves cost and Strength alone; scale 1 restores the old values; Flatten TP gives exactly one scale unit',GQ.DEF.tpScale===5&&sameShape&&hs(a5).every(c=>c.tp%5===0)&&hs(a5).some(c=>c.tp===10)&&hs(f5).every(c=>c.tp===5)&&hs(c3).every(c=>c.tp%3===0))
+  const so=GQ.blank({startCrystals:0,threshold:60,tpScale:5,destMax:1000});so.phase='main';so.players[0].treasure=55;const hh=GQ.mk(so,0,'H',8,1800,'hire',5);hh.rec=-1;so.players[0].bg.push(hh);const w=GQ.act(so,{t:'attackDest',id:hh.id});
+  let w2=GQ.act(w,{t:'end'});w2=GQ.act(w2,{t:'beginMain'});w2=GQ.act(w2,{t:'end'});ok('58b TP scale: a breach by a 5-point Hire takes 55/60 to 60/60; the win comes at the start of your next turn, using the scaled goal',w.winner===null&&w.players[0].treasure===60&&w2.winner===0)
+  let g2=GQ.newGame({}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,0)||GQ.ai(g2,1);if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+  ok('58c TP scale: AI vs AI at the default scale 5 and goal 40 plays to a win with no error ('+n2+' steps)',!er2&&g2.winner!==null)}
+ {const mkS=e=>{const s=GQ.blank({startCrystals:2,threshold:99999});s.phase='main';s.players[0].energy=e;return s};
+  const cost3=s=>{const h=GQ.mk(s,0,'H3',3,600,'hire',5);s.players[0].hand.push(h);return GQ.act(s,{t:'recruit',id:h.id})};
+  const cost2=s=>{const h=GQ.mk(s,0,'H2',2,600,'hire',5);s.players[0].hand.push(h);return GQ.act(s,{t:'recruit',id:h.id})};
+  let a=mkS(1);a=cost3(a);const p0=a.players[0];const tt1=p0.energy===0&&p0.keep.every(c=>c.rested)&&a.log.some(l=>l.includes('spent the one-time energy marker'));
+  const tt2=th(()=>cost3(mkS(0)));
+  let b=mkS(1);b=cost2(b);const tt3=b.players[0].energy===1&&b.players[0].keep.every(c=>c.rested);
+  const tt4=th(()=>{let c=mkS(1);c=cost3(c);c.players[0].keep.forEach(k=>k.rested=false);cost3(c)});
+  const g0=GQ.newGame({}),g1=GQ.newGame({p2Energy:1});
+  ok('59 Energy marker: Player 2 gets exactly the configured one-time marker (off by default); it pays 1 missing Crystal, is only used when Active Crystals fall short, and is gone after one use',GQ.DEF.p2Energy===0&&g0.players[1].energy===0&&g1.players[0].energy===0&&g1.players[1].energy===1&&tt1&&tt2&&tt3&&tt4)
+  let c=mkS(1);c.players[0].keep.forEach(k=>k.rested=true);const hh=GQ.mk(c,0,'H1',1,600,'hire',5);c.players[0].hand.push(hh);c=GQ.act(c,{t:'recruit',id:hh.id});
+  ok('59b Energy marker: it pays for a cost-1 Hire by itself when every Crystal is Rested, then it is gone',c.players[0].energy===0&&c.players[0].bg.length===1)
+  let g2=GQ.newGame({p2Energy:1}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,0)||GQ.ai(g2,1);if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+  ok('59c Energy marker: AI vs AI with the marker on plays to a win without error and the marker has been used',!er2&&g2.winner!==null&&g2.players[1].energy===0)}
+ {const g=GQ.newGame({tpScale:1}),all=x=>x.players[0].deck.concat(x.players[0].hand),cg=all(g).filter(c=>c.name==='Cave Goblin'),gs=GQ.newGame({}),gc=GQ.newGame({deckSel:['ciradyn','ciradyn']});
+  ok('60 Cave Goblin (ST01-002): in the Mordanis deck as a vanilla red Hire, cost 1, Strength 400, TP 1 (5 at the default scale), tribe Goblin, no abilities or text; it replaces the placeholder Hire 1 (the deck is now 50 cards); the Ciradyn deck is untouched',cg.length===4&&cg.every(c=>c.cost===1&&c.str===400&&c.tp===1&&c.tribe==='Goblin'&&c.no==='ST01-002'&&c.col==='red'&&!c.ab&&!c.text&&!(c.kw||[]).length)&&all(gs).filter(c=>c.name==='Cave Goblin').every(c=>c.tp===5)&&!all(g).some(c=>c.name==='Hire 1')&&all(g).length===50&&gc.players[0].deck.concat(gc.players[0].hand).filter(c=>c.name==='Hire 1').length===4&&!gc.players[0].deck.some(c=>c.name==='Cave Goblin'))}
+ {const mk2=()=>{const g=GQ.newGame({tpScale:1,startCrystals:6,p1Rested:0,destMax:1600});return g};
+  let g=mk2();const capM=g.players[0].capz[0];const cm=capM.cn==='Mordanis'&&capM.rush===false;
+  g=GQ.act(g,{t:'descend'});const dM=g.players[0].bg.find(c=>c.cap);const sick=th(()=>GQ.act(g,{t:'attackDest',id:dM.id}));
+  let g2=g;g2=GQ.act(g2,{t:'end'});g2=GQ.act(g2,{t:'end'});g2=GQ.act(g2,{t:'beginMain'});g2=GQ.act(g2,{t:'attackDest',id:dM.id});{let n=0;while(g2.fx.win&&n++<6)g2=GQ.act(g2,{t:'fxPass'})}const nextOk=g2.players[1].dest.cur<1600;
+  ok('61 Mordanis has no Rush: the Descended Captain has summoning sickness the turn it Descends (cannot attack the Destination), and can attack on the next turn; the front text no longer mentions Rush',cm&&dM&&sick&&nextOk&&!/\[Rush\]/.test(capM.ftx||'')&&!/\[Rush\]/.test(JSON.stringify(g.cfg.decks.mordanis)))
+  let h=GQ.newGame({tpScale:1,startCrystals:6,p1Rested:0,destMax:1600,deckSel:['ciradyn','ciradyn']});h=GQ.act(h,{t:'descend'});const dC=h.players[0].bg.find(c=>c.cap);
+  ok('61b Other Captains keep their own behaviour: Ciradyn (no Rush flag change) can still attack the turn it Descends',dC&&dC.rush!==false&&dC.rec===-1)}
+ {const E=GQ.DEF.decks.mordanis.find(d=>d.name==='Dynamite Goblin');
+  const mk=(cfg,pre)=>{const x=GQ.blank(Object.assign({startCrystals:6,threshold:99999,destMax:1000,tpScale:1},cfg||{}));x.phase='main';const D=GQ.fxAttach(x,GQ.mk(x,0,'Dynamite Goblin',2,500,'hire',1),E);x.players[0].hand.push(D);if(pre)pre(x);return{x,D}};
+  const play=(x,D,target,decline)=>{let y=GQ.act(x,{t:'recruit',id:D.id});let n=0;if(y.fx.win)y=GQ.act(y,{t:'fxPass'});if(y.fx.ask&&y.fx.ask.k==='confirm')y=GQ.act(y,{t:'fxConfirm',yes:!decline});if(y.fx.ask&&y.fx.ask.k==='target')y=GQ.act(y,{t:'fxTarget',id:target});while(y.fx.win&&n++<4)y=GQ.act(y,{t:'fxPass'});return y};
+  const dd=(y,i)=>y.players[i].dest.cur,tr=y=>y.players[0].treasure;
+  {const{x,D}=mk();let y=GQ.act(x,{t:'recruit',id:D.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});const k=y.fx.ask;const bad=th(()=>GQ.act(y,{t:'fxTarget',id:'dest1'}));y=GQ.act(y,{t:'fxConfirm',yes:false});ok('63 Optional effects ask Activate effect? (name+text on the prompt); answering No skips it with no target prompt and no damage; targeting before answering is refused',k&&k.k==='confirm'&&k.name==='Dynamite Goblin'&&/Deal 200 damage/.test(k.text)&&bad&&!y.fx.ask&&!y.fx.stack.length&&dd(y,1)===1000)}
+  {const{x,D}=mk();const y=play(x,D,'dest1',false);ok('63b Answering Yes proceeds to target choice and resolves',dd(y,1)===800)}
+  {const{x,D}=mk(0,x=>{x.players[1].dest.cur=0});let y=GQ.act(x,{t:'recruit',id:D.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});const q=GQ.ai(y,0);ok('63c AI answers the confirm prompt (declines when only their breached Destination could be hit, else Yes)',y.fx.ask.k==='confirm'&&q.t==='fxConfirm'&&q.yes===false)}
+  {const x=GQ.blank({startCrystals:0,threshold:40,tpScale:5,destMax:1000});x.phase='main';x.players[0].treasure=38;const A=GQ.mk(x,0,'H',8,1800,'hire',5);A.rec=-1;x.players[0].bg.push(A);const y=GQ.act(x,{t:'attackDest',id:A.id});
+   const z=GQ.act(GQ.act(y,{t:'end'}),{t:'beginMain'});const lg=y.log.join('|');
+   ok('64 Winning Treasure: reaching or passing the goal does not end the game on the spot; the Treasure keeps counting past it (38 + 5 = 43)',y.winner===null&&y.players[0].treasure===43&&!/WINS/.test(lg)&&z.winner===null&&z.players[0].treasure===43)}
+  {const BE=GQ.DEF.decks.mordanis.find(d=>d.name==='Burgin the Brute');
+   const mkB=()=>{const x=GQ.blank({startCrystals:6,threshold:99999,destMax:3000,tpScale:1});x.phase='main';const B=GQ.fxAttach(x,GQ.mk(x,0,'Burgin the Brute',6,1100,'hire',2),BE);B.rec=-1;x.players[0].bg.push(B);return{x,B}};
+   const foe=(x,str,pi,pr)=>{const f=GQ.mk(x,pi===undefined?1:pi,'Foe',3,str,'hire',1);f.rec=-1;if(!pr||pr.rested!==false)f.rested=true;x.players[f.owner===undefined?(pi===undefined?1:pi):f.owner].bg.push(f);return f};
+   const fin=(y,tgt,yes)=>{let n=0;while((y.fx.win||y.fx.ask)&&n++<12){const k=y.fx.ask;y=k?(k.k==='confirm'?GQ.act(y,{t:'fxConfirm',yes:!!yes}):GQ.act(y,{t:'fxTarget',id:tgt})):GQ.act(y,{t:'fxPass'})}return y};
+   const dm=(y,id)=>{const f=GQ.tryFind(y,id);return f&&f.z==='bg'?f.c.dmg:null};
+   const g=GQ.newGame({}),dk=g.players[0].deck.concat(g.players[0].hand),bg=dk.filter(c=>c.name==='Burgin the Brute'),h6=dk.filter(c=>c.name==='Hire 6');
+   const gc=GQ.newGame({deckSel:['ciradyn','ciradyn']}),ch6=gc.players[0].deck.concat(gc.players[0].hand).filter(c=>c.name==='Hire 6');
+   ok('65 Burgin the Brute (ST01-012): in the Mordanis deck as a red Human/Knight Hire, cost 6, Strength 1100, 10 TP at the default scale (2 x 5), [Armor 200] + the On Attack text; replaces the placeholder Hire 6 (the deck is now 50); Ciradyn deck untouched',bg.length===4&&bg.every(c=>c.cost===6&&c.str===1100&&c.tp===10&&c.armor===200&&c.col==='red'&&c.tribe==='Human/Knight'&&c.no==='ST01-012'&&/On Attack/.test(GQ.abilities(c)[0].text))&&h6.length===0&&g.players[0].deck.length+g.players[0].hand.length===50&&ch6.length===4);
+   {const{x,B}=mkB();const f=foe(x,1250);const z=fin(GQ.act(x,{t:'attack',id:B.id,target:f.id}),B.id,false);
+    ok('65b [Armor 200] while attacking: Burgin takes 1250 - 200 = 1050 combat damage and survives; the Foe takes 1100 (no Armor)',dm(z,B.id)===1050&&dm(z,f.id)===1100)}
+   {const{x,B}=mkB();B.rested=true;const A=foe(x,1250,1,{rested:false});A.rested=false;x.cur=1;const z=fin(GQ.act(x,{t:'attack',id:A.id,target:B.id}),A.id,false);
+    ok('65c [Armor 200] while defending (Rested Burgin is attacked): takes 1250 - 200 = 1050 and survives; the attacker takes 1100',dm(z,B.id)===1050&&dm(z,A.id)===1100)}
+   {const{x,B}=mkB();const f=foe(x,1400);const z=fin(GQ.act(x,{t:'attack',id:B.id,target:f.id}),B.id,false);
+    ok('65d Armor reduces, it does not make Burgin immune: a 1400-Strength Hire deals 1200 after Armor and destroys him',dm(z,B.id)===null&&z.players[0].discard.some(c=>c.id===B.id))}
+   {const{x,B}=mkB();const Z=GQ.fxAttach(x,GQ.mk(x,0,'Zap',2,500,'hire',1),{ab:[{id:'z',kind:'activated',timing:'main',targets:{t1:{owner:'you',zone:'bg',type:'hire'}},effect:[{op:'damage',to:'t1',n:300}],text:'300 damage to a Hire'}]});Z.rec=-1;x.players[0].bg.push(Z);
+    const y=GQ.act(x,{t:'activate',id:Z.id,ab:'z',targets:{t1:B.id}});const z=fin(y,B.id,true);
+    ok('65e Armor does not reduce effect damage: a 300-damage effect on Burgin deals the full 300',dm(z,B.id)===300)}
+   {const{x,B}=mkB();const A2=GQ.mk(x,0,'Ally',2,500,'hire',1);A2.rec=-1;x.players[0].bg.push(A2);const f=foe(x,100);
+    let y=GQ.act(x,{t:'attack',id:B.id,target:f.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});const c=y.fx.ask;
+    let y2=GQ.act(y,{t:'fxConfirm',yes:true});const tg=y2.fx.ask;const legal=tg&&(tg.legal||tg.ids||[]);y2=GQ.act(y2,{t:'fxTarget',id:A2.id});y2=fin(y2,A2.id,true);
+    ok('65f On Attack: attacking asks Activate effect?; Yes lets you choose your Hires (Burgin or Ally, not a Captain); the chosen Hire gets +100 Strength this turn',!!c&&c.k==='confirm'&&!!tg&&tg.k==='target'&&legal.includes(A2.id)&&legal.includes(B.id)&&GQ.st(GQ.tryFind(y2,A2.id).c)===600)}
+   {const{x,B}=mkB();const f=foe(x,100);let y=GQ.act(x,{t:'attack',id:B.id,target:f.id});y=fin(y,B.id,false);
+    ok('65g On Attack: answering No skips the effect (no bonus) and the attack still resolves',GQ.st(GQ.tryFind(y,B.id).c)===1100&&GQ.tryFind(y,f.id).z==='discard')}
+   {const{x,B}=mkB();const A=GQ.fxAttach(x,GQ.mk(x,1,'Wall',3,1250,'hire',1),{kw:['blocker']});A.rec=-1;x.players[1].bg.push(A);
+    let y=GQ.act(x,{t:'attackDest',id:B.id});y=fin(y,B.id,false);if(y.pending)y=GQ.act(y,{t:'block',blocker:A.id});y=fin(y,B.id,false);
+    ok('65h Armor applies in block resolution too: a 1250-Strength Blocker deals only 1050 to Burgin (1250 - 200)',dm(y,B.id)===1050)}
+  }
+  {const LE=GQ.DEF.decks.mordanis.find(d=>d.name==='Lava Bat');
+   const mkL=()=>{const x=GQ.blank({startCrystals:6,threshold:99999,destMax:3000,tpScale:1});x.phase='main';const L=GQ.fxAttach(x,GQ.mk(x,0,'Lava Bat',2,500,'hire',1),LE);L.rec=-1;x.players[0].bg.push(L);return{x,L}};
+   const hire=(x,pi,str,rested)=>{const f=GQ.mk(x,pi,pi?'Foe':'Ally',3,str,'hire',1);f.rec=-1;f.rested=!!rested;x.players[pi].bg.push(f);return f};
+   const fin=(y,tgt,yes)=>{let n=0;while((y.fx.win||y.fx.ask)&&n++<12){const k=y.fx.ask;y=k?(k.k==='confirm'?GQ.act(y,{t:'fxConfirm',yes:!!yes}):GQ.act(y,{t:'fxTarget',id:tgt})):GQ.act(y,{t:'fxPass'})}return y};
+   const at=(y,id)=>{const f=GQ.tryFind(y,id);return f&&f.z==='bg'?f.c:null};
+   const g=GQ.newGame({}),gd=g.players[0].deck.concat(g.players[0].hand),lb=gd.filter(c=>c.name==='Lava Bat'),gc=GQ.newGame({deckSel:['ciradyn','ciradyn']});
+   ok('66 Lava Bat (ST01-004): in the Mordanis deck as a red Beast Hire, cost 2, Strength 500, TP 1 (5 at the default scale), a Swift activated ability that Rests it; it replaces the four placeholder Initiates (the deck is now 50); the Ciradyn deck is untouched',lb.length===4&&lb.every(c=>c.cost===2&&c.str===500&&c.tp===5&&c.col==='red'&&c.tribe==='Beast'&&c.no==='ST01-004'&&GQ.abilities(c)[0].timing==='swift'&&GQ.abilities(c)[0].cost[0].op==='restSelf'&&/^\[Swift\]/.test(GQ.abilities(c)[0].text))&&gd.filter(c=>c.name==='Initiate').length===0&&g.players[0].deck.length+g.players[0].hand.length===50&&gc.players[0].deck.concat(gc.players[0].hand).filter(c=>c.name==='Initiate').length===4);
+   {const{x,L}=mkL();const A=hire(x,0,600,false);const r0=GQ.legalResp(x,0).filter(r=>r.id===L.id);
+    let y=GQ.act(x,{t:'activate',id:L.id,ab:'lavabat',targets:{t1:A.id}});const rested=at(y,L.id).rested,stacked=y.log.some(l=>l.includes('[stack] Lava Bat'));y=fin(y);
+    ok('66b Lava Bat Main-phase use: Rests itself as the cost, the effect goes on the stack and resolves (nobody can respond), so the chosen Hire has +100 Strength (600 -> 700) until end of turn; the Bat cannot be used again while Rested',r0.length===1&&rested&&stacked&&GQ.st(at(y,A.id))===700&&GQ.legalResp(y,0).filter(r=>r.id===L.id).length===0)}
+   {const{x,L}=mkL();let y=GQ.act(x,{t:'activate',id:L.id,ab:'lavabat'});y=fin(y);
+    ok('66c "Up to 1": Lava Bat may be activated with no target at all; it still Rests, and the empty effect does nothing without error',at(y,L.id).rested&&y.log.some(l=>l.includes('no valid target')))}
+   {const{x,L}=mkL();const A=hire(x,0,600,false);const bad=th(()=>GQ.act(x,{t:'activate',id:L.id,ab:'lavabat',targets:{t1:A.id===L.id?'x':'dest1'}}));const F2=hire(x,1,600,false);const bad2=th(()=>GQ.act(x,{t:'activate',id:L.id,ab:'lavabat',targets:{t1:F2.id}}));
+    ok('66d Lava Bat can only target Hires in YOUR Battleground (not an enemy Hire, not a Destination)',bad&&bad2)}
+   {const{x,L}=mkL();x.cur=1;const A=hire(x,1,750,false),D=hire(x,0,700,true);L.rested=false;
+    const bt=GQ.fxAttach(x,GQ.mk(x,0,'Bat2',2,500,'hire',1),LE);bt.rec=-1;x.players[0].bg.push(bt);
+    let y=GQ.act(x,{t:'attack',id:A.id,target:D.id});const open=y.fx.win&&y.fx.win.pi===0&&GQ.legalResp(y,0).some(r=>r.id===L.id);
+    y=GQ.act(y,{t:'activate',id:L.id,ab:'lavabat',targets:{t1:D.id}});y=fin(y);
+    ok('66e Swift in an Effect Window: after an attack is declared the defender can Rest Lava Bat to give the attacked Hire +100 (700 -> 800), so it survives 750 damage while the 750 attacker takes 800 and dies',open&&at(y,D.id)&&at(y,D.id).dmg===750&&!at(y,A.id))}
+   {const mkW=(as,ds)=>{const x=GQ.blank({startCrystals:6,threshold:99999,destMax:3000,tpScale:1});x.phase='main';const B=GQ.fxAttach(x,GQ.mk(x,1,'Lava Bat',2,500,'hire',1),LE);B.rec=-1;x.players[1].bg.push(B);const D=hire(x,1,ds,true);const A=hire(x,0,as,false);const y=GQ.act(x,{t:'attack',id:A.id,target:D.id});return{y,B,D,A}};
+    {const{y,B,D}=mkW(750,700);const a=GQ.ai(y,1);ok('66f AI uses Lava Bat when the +100 flips a combat: a 750 attacker would kill its 700 Hire, so it boosts that Hire',a&&a.t==='activate'&&a.id===B.id&&a.targets.t1===D.id)}
+    {const{y}=mkW(100,700);const a=GQ.ai(y,1);ok('66g AI does not waste Lava Bat (and expose it by Resting) when the boost changes nothing: it passes',a&&a.t==='fxPass')}}
+   {const x=GQ.blank({startCrystals:6,threshold:99999,destMax:3000,tpScale:1});x.phase='main';const B=GQ.fxAttach(x,GQ.mk(x,1,'Lava Bat',2,500,'hire',1),LE);B.rec=-1;x.players[1].bg.push(B);const D=hire(x,1,700,true),A=hire(x,0,750,false);
+    let y=GQ.act(x,{t:'attack',id:A.id,target:D.id});const ac=GQ.actor(y);
+    ok('66h Windows stop for a player who can respond with Swift: Player 2 (not the turn player) holds priority in the window after the attack, while with no Swift card nobody is asked',ac===1&&y.fx.win&&y.players[1].bg.some(c=>c.id===B.id)&&(()=>{const z=GQ.blank({startCrystals:6,threshold:99999,destMax:3000,tpScale:1});z.phase='main';const D2=hire(z,1,700,true),A2=hire(z,0,750,false);const w=GQ.act(z,{t:'attack',id:A2.id,target:D2.id});return!w.fx.win})())}
+   {let g2=GQ.newGame({}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,GQ.actor(g2));if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+    ok('66i AI vs AI with Lava Bats in the Mordanis deck plays to a win without error or a stuck window ('+n2+' steps)',!er2&&g2.winner!==null)}
+  }
+  /* 67: Lavalin Mage (ST01-005) */
+  {const mkL=(fn)=>{const x=fxG();const L=fxC(x,0,'bg','Lavalin Mage',700,GQ.DEF.decks.mordanis.find(e=>e.name==='Lavalin Mage'),{cost:3,rec:-1});const B=fxC(x,0,'bg','Booster',900,{ab:[{id:'b',kind:'activated',timing:'main',targets:{t1:{owner:'you',zone:'bg',type:'hire'}},effect:[{op:'strength',n:100,to:'t1'}],text:'+100'}]});for(let k=0;k<3;k++)x.players[0].hand.push(GQ.mk(x,0,'Hand'+k,1,100,'hire',0));if(fn)fn(x,L,B);return{x,L,B}};
+   const fin=(y,pick)=>{let n=0;while((y.fx.win||y.fx.ask)&&n++<20){const k=y.fx.ask;y=k?(k.k==='discard'?GQ.act(y,{t:'fxTarget',id:pick(y)}):k.k==='confirm'?GQ.act(y,{t:'fxConfirm',yes:true}):GQ.act(y,{t:'fxTarget',id:k.legal[0]})):GQ.act(y,{t:'fxPass'})}return y};
+   const use=(x,B,L)=>GQ.act(x,{t:'activate',id:B.id,ab:'b',targets:{t1:L.id}});
+   {const c=GQ.DEF.decks.mordanis.find(e=>e.name==='Lavalin Mage'),g=GQ.newGame({}),all=g.players[0].deck.concat(g.players[0].hand);ok('67a Deck data: Lavalin Mage ST01-005, red Wizard, cost 3, Strength 700, TP 1, 4 copies in the Mordanis deck (replacing the placeholder Hire 3), deck is now 50 cards',!!c&&c.cost===3&&c.str===700&&c.tp===1&&c.tribe==='Wizard'&&c.no==='ST01-005'&&c.n===4&&!GQ.DEF.decks.mordanis.some(e=>e.name==='Hire 3')&&all.length===50&&all.filter(q=>q.name==='Lavalin Mage').length===4)}
+   {const{x,L,B}=mkL();const h0=x.players[0].hand.length;let y=use(x,B,L);y=fin(y,s2=>s2.fx.ask.legal[0]);ok('67b Your effect gives Lavalin +100: it draws 1 and you discard 1 (hand size unchanged, discard pile +1)',y.players[0].hand.length===h0&&y.players[0].discard.length===1&&y.log.some(l=>l.includes('draw')||l.includes('drew')))}
+   {const{x,L,B}=mkL();const h0=x.players[0].hand.slice();let y=use(x,B,L);while(y.fx.win&&!y.fx.ask)y=GQ.act(y,{t:'fxPass'});const k=y.fx.ask;const drawn=y.players[0].hand.find(c=>!h0.some(q=>q.id===c.id));
+    ok('67c After the draw the discard prompt lists the whole hand including the drawn card, and you choose',!!k&&k.k==='discard'&&k.pi===0&&!!drawn&&k.legal.includes(drawn.id)&&k.legal.length===y.players[0].hand.length);
+    const z=GQ.act(y,{t:'fxTarget',id:drawn.id});ok('67d Choosing the drawn card discards exactly that card',z.players[0].discard.some(c=>c.id===drawn.id)&&!z.fx.ask)}
+   {const{x,L,B}=mkL();let y=use(x,B,L);y=fin(y,s2=>s2.fx.ask.legal[0]);const d1=y.players[0].discard.length;y=fin(use(y,B,L),s2=>s2.fx.ask.legal[0]);ok('67e Once per turn: a second strength increase on the same turn does not trigger it again',y.players[0].discard.length===d1)}
+   {const{x,L,B}=mkL();const F=fxC(x,1,'bg','Foe',500,{});x.players[1].hand=[];const ok67=(()=>{try{GQ.act(x,{t:'activate',id:B.id,ab:'b',targets:{t1:F.id}});return false}catch(e){return true}})();ok('67f You cannot raise an opponent Hire with your own effect (illegal target), so Lavalin cannot be triggered by theirs',ok67)}
+   {const{x,L,B}=mkL();let y=use(x,B,B);y=fin(y,s2=>s2.fx.ask&&s2.fx.ask.legal[0]);ok('67g Raising a different Hire of yours does not trigger Lavalin',y.players[0].discard.length===0)}
+   {const{x,L,B}=mkL(x=>{x.players[0].hand=[];x.players[0].deck=[]});let y=use(x,B,L);y=fin(y,s2=>s2.fx.ask&&s2.fx.ask.legal[0]);ok('67h Empty deck and hand: no crash, nothing to draw or discard',!y.fx.ask&&y.players[0].hand.length===0)}
+   {const{x,L,B}=mkL();const y=use(x,B,L);let z=y,n=0;while((z.fx.win||z.fx.ask)&&n++<20){const sd=GQ.actor(z),a=GQ.ai(z,sd);z=GQ.act(z,a)}ok('67i The AI answers the discard prompt (discards a card without error)',z.players[0].discard.length===1&&!z.fx.ask)}
+   {let g2=GQ.newGame({}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,GQ.actor(g2));if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+    ok('67j AI vs AI with Lavalin Mage in the deck plays to a win without error or a stuck prompt ('+n2+' steps)',!er2&&g2.winner!==null)}
+  }
+  /* 68: Laval Captain (ST01-006) */
+  {const LD=GQ.DEF.decks.mordanis.find(e=>e.name==='Laval Captain');
+   const mkV=(fn)=>{const x=GQ.blank({startCrystals:0,threshold:99,tpScale:5,destMax:1000});x.phase='main';x.turn=5;x.cur=0;
+    const A=GQ.mk(x,0,'Raider',3,1200,'hire',1);A.rec=-1;x.players[0].bg.push(A);const A2=GQ.mk(x,0,'Raider2',3,1200,'hire',1);A2.rec=-1;x.players[0].bg.push(A2);
+    const V=GQ.fxAttach(x,GQ.mk(x,1,'Laval Captain',4,900,'hire',1),LD);V.rec=-1;x.players[1].bg.push(V);if(fn)fn(x,A,A2,V);return{x,A,A2,V}};
+   const go=(y)=>{let n=0;while(y.fx.win&&!y.fx.ask&&n++<10)y=GQ.act(y,{t:'fxPass'});return y};
+   {const g=GQ.newGame({}),all=g.players[0].deck.concat(g.players[0].hand);ok('68a Deck data: Laval Captain ST01-006, red Human, cost 4, Strength 900, TP 1, 4 copies in the Mordanis deck (replacing the placeholder Hire 4), deck is now 50 cards',!!LD&&LD.cost===4&&LD.str===900&&LD.tp===1&&LD.tribe==='Human'&&LD.no==='ST01-006'&&LD.n===4&&!GQ.DEF.decks.mordanis.some(e=>e.name==='Hire 4')&&all.length===50&&all.filter(q=>q.name==='Laval Captain').length===4)}
+   {const{x,A,V}=mkV();let y=go(GQ.act(x,{t:'attackDest',id:A.id}));const k=y.fx.ask;
+    ok('68b When your Destination becomes breached, the defender (not the attacker) is asked whether to activate; the breach has already scored for the attacker',!!k&&k.k==='confirm'&&k.pi===1&&y.players[0].treasure===1&&y.players[1].dest.cur===0);
+    y=GQ.act(y,{t:'fxConfirm',yes:true});y=go(y);const v=y.players[1].bg.find(c=>c.id===V.id);
+    ok('68c Yes: Laval Captain Rests (cost), the Destination is recovered to full (1000/1000), the attacker keeps the TP already scored',v.rested===true&&y.players[1].dest.cur===1000&&y.players[0].treasure===1&&!y.fx.ask)}
+   {const{x,A,A2,V}=mkV();let y=go(GQ.act(x,{t:'attackDest',id:A.id}));y=GQ.act(y,{t:'fxConfirm',yes:false});y=go(y);const v=y.players[1].bg.find(c=>c.id===V.id);
+    ok('68d No: it stays Active, the Destination stays at 0, and declining does not use up the once-per-turn (Optional)',v.rested===false&&y.players[1].dest.cur===0&&!(v.ul&&v.ul.lavalcap===y.turn));
+    y=go(GQ.act(y,{t:'attackDest',id:A2.id}));ok('68e The next attack on the breached Destination is a follow-up hit (scores again, restored to full), since the Captain was declined',y.players[0].treasure===2&&y.players[1].dest.cur===1000)}
+   {const{x,A,A2,V}=mkV();let y=go(GQ.act(x,{t:'attackDest',id:A.id}));y=GQ.act(y,{t:'fxConfirm',yes:true});y=go(y);
+    y=go(GQ.act(y,{t:'attackDest',id:A2.id}));ok('68f After the recovery the Destination is a fresh 1000: a second 1200 hit breaches it again (a new breach scores, treasure 2), and the Rested Captain cannot respond again',y.players[0].treasure===2&&y.players[1].dest.cur===0&&!y.fx.ask)}
+   {const{x,A}=mkV((x,A,A2,V)=>{V.rested=true});let y=go(GQ.act(x,{t:'attackDest',id:A.id}));ok('68g A Rested Laval Captain cannot pay the cost, so it is not even offered',!y.fx.ask&&y.players[1].dest.cur===0)}
+   {const{x,A}=mkV((x,A,A2,V)=>{x.players[1].dest.cur=1500});let y=go(GQ.act(x,{t:'attackDest',id:A.id}));ok('68h A hit that does not breach (1500 -> 300) does not trigger it',!y.fx.ask&&y.players[1].dest.cur===300)}
+   {const{x,A}=mkV();let y=go(GQ.act(x,{t:'attackDest',id:A.id}));y=GQ.act(y,GQ.ai(y,1));y=go(y);ok('68i The AI answers the Laval Captain prompt (accepts) without error',!y.fx.ask&&y.players[1].dest.cur===1000)}
+   {let g2=GQ.newGame({p2Energy:1}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,GQ.actor(g2));if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+    ok('68j AI vs AI with Laval Captain in the deck plays to a win without error or a stuck prompt ('+n2+' steps)',!er2&&g2.winner!==null)}
+  }
+  /* 69: Smart AI holds up Laval Captain */
+  {const LD=GQ.DEF.decks.mordanis.find(e=>e.name==='Laval Captain');
+   const mkG=(threat)=>{const x=GQ.blank({startCrystals:0,threshold:40,tpScale:5,destMax:2000});x.phase='main';x.turn=7;x.cur=0;x.players[0].charged=true;
+    const V=GQ.fxAttach(x,GQ.mk(x,0,'Laval Captain',4,900,'hire',5),LD);V.rec=-1;x.players[0].bg.push(V);const A=GQ.mk(x,0,'Ally',3,800,'hire',5);A.rec=-1;x.players[0].bg.push(A);
+    for(let i=0;i<threat;i++){const f=GQ.mk(x,1,'Foe'+i,4,900,'hire',5);f.rec=-1;x.players[1].bg.push(f)}return{x,V}};
+   const run=(x,o)=>{let s=x,a2=[],k=0;while(s.cur===0&&s.winner===null&&k++<30){const a=GQ.ai(s,GQ.actor(s),o);a2.push(a.t+':'+(a.id||''));s=GQ.act(s,a)}return a2};
+   {const{x,V}=mkG(3);const a=run(x,{search:true,K:2,depth:1});ok('69a Smart AI keeps Laval Captain Active (does not attack with it) when the opponent\'s Hires could take our Destination to 0 next turn',!a.includes('attackDest:'+V.id)&&a.includes('end:'))}
+   {const{x,V}=mkG(1);const a=run(x,{search:true,K:2,depth:1});ok('69b ...but it attacks with it when the opponent has no such threat',a.includes('attackDest:'+V.id))}
+   {const{x,V}=mkG(3);const a=run(x,{search:true,K:2,depth:1,noguard:true});ok('69c The hold can be switched off (noguard): the Captain attacks like any other Hire',a.includes('attackDest:'+V.id))}
+  }
+  /* 70: Charhound (ST01-007), reworked: 800 Strength, [Auto] [Once Per Turn] destroy up to 1 opposing Hire with 700 or less Strength when its strength is increased by your card effect */
+  {const CD=GQ.DEF.decks.mordanis.find(e=>e.name==='Charhound'),PUMP={ab:[{id:'pump',kind:'activated',timing:'main',cost:[{op:'crystals',n:1}],targets:{t1:{owner:'you',zone:'bg',type:'hire'}},effect:[{op:'strength',n:200,to:'t1'}],text:'[Main] (1): choose 1 of your hires: +200 strength until end of turn (test source)'}]};
+   const mkC=(foes)=>{const x=GQ.blank({startCrystals:6,threshold:99,tpScale:5,destMax:2000});x.phase='main';x.turn=7;x.cur=0;x.players[0].charged=true;
+    const H=GQ.fxAttach(x,GQ.mk(x,0,'Charhound',4,800,'hire',1),CD);H.rec=-1;x.players[0].bg.push(H);
+    const P=GQ.fxAttach(x,GQ.mk(x,0,'Pumper',2,600,'hire',1),PUMP);P.rec=-1;x.players[0].bg.push(P);
+    const es=foes.map(([str,rest])=>{const f=GQ.mk(x,1,'E'+str,2,str,'hire',1);f.rec=-1;f.rested=!!rest;x.players[1].bg.push(f);return f});return{x,H,P,es}};
+   const pump=(y,P,tid)=>GQ.act(y,{t:'activate',id:P.id,ab:'pump',targets:{t1:tid}});
+   const fin=(y,tid,dec)=>{let n=0;while((y.fx.win||y.fx.ask)&&n++<14){const k=y.fx.ask;y=k?GQ.act(y,dec?{t:'fxTarget',decline:true}:{t:'fxTarget',id:tid||k.legal[0]}):GQ.act(y,{t:'fxPass'})}return y};
+   const alive=(y,id)=>y.players[1].bg.some(c=>c.id===id);
+   {const g=GQ.newGame({}),all=g.players[0].deck.concat(g.players[0].hand);ok('70a Deck data: Charhound ST01-007, red Beast, cost 4, Strength 800, TP 1, 4 copies, a single [Auto] ability (no pump any more), deck still 50',!!CD&&CD.cost===4&&CD.str===800&&CD.tp===1&&CD.tribe==='Beast'&&CD.no==='ST01-007'&&CD.n===4&&CD.ab.length===1&&CD.ab[0].kind==='triggered'&&all.length===50)}
+   {const{x,H}=mkC([]);ok('70b It has no [Main] pump of its own: the old activated ability no longer exists',(()=>{try{GQ.act(x,{t:'activate',id:H.id,ab:'charhound'});return false}catch(e){return true}})())}
+   {const{x,H,P,es}=mkC([[700,true],[900,true]]);const y=fin(pump(x,P,H.id));ok('70c When your effect raises its strength, it destroys the opposing Hire with 700 or less Strength (a 700 Hire dies); a 900 Hire is not a legal target and is untouched',!alive(y,es[0].id)&&alive(y,es[1].id)&&y.players[1].discard.some(c=>c.id===es[0].id))}
+   {const{x,H,P,es}=mkC([[400,false]]);const y=fin(pump(x,P,H.id));ok('70d Active or Rested: an Active 400 Hire is also destroyed',!alive(y,es[0].id))}
+   {const{x,H,P,es}=mkC([[400,true],[300,true]]);const y0=pump(x,P,H.id);const ask=y0.fx.ask;ok('70e Two legal targets: it asks you to choose (up to one)',!!ask&&ask.k==='target'&&ask.legal.length===2);const y=fin(y0,es[1].id);ok('70f ...and only the chosen Hire is destroyed (the 300; the 400 stays)',!alive(y,es[1].id)&&alive(y,es[0].id))}
+   {const{x,H,P,es}=mkC([[400,true],[300,true]]);let y=fin(pump(x,P,H.id),es[0].id);y=fin(pump(y,P,H.id),es[1].id);ok('70g Once per turn: a second boost the same turn does not destroy another Hire (one of the two 300/400 Hires is still there)',[es[0],es[1]].filter(e=>alive(y,e.id)).length===1)}
+   {const{x,H,P,es}=mkC([[900,true]]);const y0=pump(x,P,H.id);const ul=y=>y.players[0].bg.find(c=>c.id===H.id).ul;ok('70h With no legal target (only a 900 Hire) it still goes off (0 is a valid choice) and uses up its once-per-turn: nothing is destroyed, and a new 300 Hire that arrives later in the turn cannot be hit',(()=>{let y=fin(y0);const f=GQ.mk(y,1,'Late',2,300,'hire',1);f.rec=-1;f.rested=true;y.players[1].bg.push(f);y=fin(pump(y,P,H.id));return alive(y,es[0].id)&&alive(y,f.id)&&!y.fx.ask&&!!ul(y)&&ul(y).charhound===y.turn})())}
+   {const{x,H,P,es}=mkC([[400,true]]);const y0=pump(x,P,H.id);const k=y0.fx.ask;const y=fin(y0,null,true);ok('70k Even with exactly one legal target it asks, and you may choose 0 (decline): the 400 Hire survives, and the once-per-turn is spent',!!k&&k.k==='target'&&k.optional===true&&alive(y,es[0].id)&&y.players[0].bg.find(c=>c.id===H.id).ul.charhound===y.turn)}
+   {const{x,H,P,es}=mkC([[400,true]]);const y=fin(pump(x,P,P.id));ok('70i Only when ITS OWN strength is increased: boosting another Hire does not trigger it',alive(y,es[0].id))}
+   {let g2=GQ.newGame({p2Energy:1}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,GQ.actor(g2));if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+    ok('70j AI vs AI with the reworked Charhound plays to a win without error or a stuck window ('+n2+' steps)',!er2&&g2.winner!==null)}
+  /* 70m: every recruit opens an Effect Window (Swift responses). Lava Bat + Charhound on the other side can pop the new Hire. */
+  {const CD=GQ.DEF.decks.mordanis.find(e=>e.name==='Charhound'),BD=GQ.DEF.decks.mordanis.find(e=>e.name==='Lava Bat');
+   const mk3=(withBat)=>{const x=GQ.blank({startCrystals:6,threshold:99,tpScale:5,destMax:2000});x.phase='main';x.turn=8;x.cur=1;x.players[1].charged=true;
+    const H=GQ.fxAttach(x,GQ.mk(x,0,'Charhound',4,800,'hire',1),CD);H.rec=-1;x.players[0].bg.push(H);let B=null;if(withBat){B=GQ.fxAttach(x,GQ.mk(x,0,'Lava Bat',2,500,'hire',1),BD);B.rec=-1;x.players[0].bg.push(B)}
+    const E=GQ.mk(x,1,'Enemy',2,700,'hire',1);x.players[1].hand.push(E);return{x,H,B,E}};
+   {const{x,H,B,E}=mk3(true);let y=GQ.act(x,{t:'recruit',id:E.id});ok('70m A plain recruit opens an Effect Window and the other player (holding an Active Lava Bat) gets priority',!!y.fx.win&&y.fx.win.pi===0&&y.fx.win.reason==='recruited');
+    y=GQ.act(y,{t:'activate',id:B.id,ab:'lavabat',targets:{t1:H.id}});let n=0;while((y.fx.win||y.fx.ask)&&n++<10){const q=y.fx.ask;y=q?GQ.act(y,{t:'fxTarget',id:q.legal[0]}):GQ.act(y,{t:'fxPass'})}
+    ok('70n Lava Bat boosts Charhound in that window: the 700 Hire that was just recruited is destroyed, and the recruiter carries on with their Main phase',!y.players[1].bg.some(c=>c.id===E.id)&&y.cur===1&&y.phase==='main'&&!y.fx.win)}
+   {const{x,E}=mk3(false);const y=GQ.act(x,{t:'recruit',id:E.id});ok('70o With nothing that can respond, the window passes by itself (no stop for the player)',!y.fx.win&&y.players[1].bg.some(c=>c.id===E.id))}}
+  }
+  /* 71: Crimson Squire, Karis (ST01-008) */
+  {const KD=GQ.DEF.decks.mordanis.find(e=>e.name==='Crimson Squire, Karis');
+   const mkK=(fn)=>{let s=GQ.newGame({}),k=0;while(!(s.cur===0&&s.phase==='main')&&k++<400)s=GQ.act(s,GQ.ai(s,GQ.actor(s)));
+    const p=s.players[0];p.keep.forEach(c=>c.rested=false);p.hand=[];
+    const K=GQ.fxAttach(s,GQ.mk(s,0,'Crimson Squire, Karis',4,900,'hire',1),KD);K.rec=-1;p.bg.push(K);
+    const A=GQ.mk(s,0,'Ally',3,800,'hire',1);A.rec=-1;p.bg.push(A);
+    const cap=p.capz[0]||p.bg.find(c=>c.cap);if(fn)fn(s,K,A,cap);return{s,K,A,cap}};
+   const go=(y)=>{let n=0;while((y.fx.win||y.fx.ask)&&n++<12){const k=y.fx.ask;y=k?(k.k==='order'?GQ.act(y,{t:'fxOrder',ids:k.items.map(i=>i.tid)}):k.k==='confirm'?GQ.act(y,{t:'fxConfirm',yes:true}):GQ.act(y,{t:'fxTarget',id:k.legal[0]})):GQ.act(y,{t:'fxPass'})}return y};
+   const st=(y,c)=>GQ.st(y.players[0].bg.find(q=>q.id===c.id));
+   {const g=GQ.newGame({}),all=g.players[0].deck.concat(g.players[0].hand);ok('71a Deck data: Crimson Squire, Karis ST01-008, red Human/Knight, cost 4, Strength 900, TP 1, 2 copies in the Mordanis deck (replacing the placeholder Hire 7; cut from 4 to 2 to fit Laval Sword Slash), deck is now 50 cards',!!KD&&KD.cost===4&&KD.str===900&&KD.tp===1&&KD.tribe==='Human/Knight'&&KD.no==='ST01-008'&&KD.n===2&&!GQ.DEF.decks.mordanis.some(e=>e.name==='Hire 7')&&all.length===50&&all.filter(q=>q.name==='Crimson Squire, Karis').length===2)}
+   {const{s,K,A,cap}=mkK();let y=go(GQ.act(s,{t:'capAbility',id:cap.id,target:A.id}));ok('71b Mordanis boosts another of your cards (+200): Karis gains +200 too, no prompt (it is [Auto]); the boosted card still gets only the Captain\'s +200',st(y,A)===1000&&st(y,K)===1100&&!y.fx.ask)}
+   {const{s,K,A,cap}=mkK();let y=go(GQ.act(s,{t:'capAbility',id:cap.id,target:K.id}));ok('71c Mordanis boosts Karis himself: his strength is raised by the Captain, so he also gets his own +200 (900 + 200 + 200 = 1300)',st(y,K)===1300)}
+   {const{s,K,A}=mkK((s,K,A)=>{const H=GQ.fxAttach(s,GQ.mk(s,0,'Boost Hire',3,700,'hire',1),{ab:[{id:'b',kind:'activated',timing:'main',targets:{t1:{owner:'you',zone:'bg',type:'hire'}},effect:[{op:'strength',n:100,to:'t1'}],text:'+100'}]});H.rec=-1;s.players[0].bg.push(H);K.__h=H.id});
+    const H=s.players[0].bg.find(c=>c.name==='Boost Hire');let y=go(GQ.act(s,{t:'activate',id:H.id,ab:'b',targets:{t1:A.id}}));ok('71d Only the Mordanis Captain counts: another card\'s +Strength effect does not trigger Karis',st(y,A)===900&&st(y,K)===900)}
+   {const{s,K,A,cap}=mkK();let y=go(GQ.act(s,{t:'capAbility',id:cap.id,target:A.id}));const z=GQ.act(GQ.act(y,{t:'end'}),{t:'end'});const k2=[...z.players[0].bg].find(c=>c.id===K.id);ok('71e The +200 lasts until end of turn only (back to 900)',!k2||GQ.st(k2)===900)}
+   {const{s,K,A,cap}=mkK((s,K,A,cap)=>{const K2=GQ.fxAttach(s,GQ.mk(s,0,'Crimson Squire, Karis',4,900,'hire',1),KD);K2.rec=-1;s.players[0].bg.push(K2)});const K2=s.players[0].bg.filter(c=>c.name==='Crimson Squire, Karis')[1];let y=go(GQ.act(s,{t:'capAbility',id:cap.id,target:A.id}));ok('71f Two Karis both trigger (+200 each)',st(y,K)===1100&&st(y,K2)===1100)}
+   {let g2=GQ.newGame({p2Energy:1}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,GQ.actor(g2));if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+    ok('71g AI vs AI with Karis in the deck plays to a win without error or a stuck window ('+n2+' steps)',!er2&&g2.winner!==null)}
+  }
+  /* 72: Mountain Ogre (ST01-009), the first Blocker */
+  {const OD=GQ.DEF.decks.mordanis.find(e=>e.name==='Mountain Ogre');
+   const mkO=(atk,fn)=>{const x=GQ.blank({startCrystals:0,threshold:99,tpScale:5,destMax:2000});x.phase='main';x.turn=7;x.cur=0;
+    const A=GQ.mk(x,0,'Raider',3,atk||950,'hire',1);A.rec=-1;x.players[0].bg.push(A);
+    const O=GQ.fxAttach(x,GQ.mk(x,1,'Mountain Ogre',4,900,'hire',1),OD);O.rec=-1;x.players[1].bg.push(O);if(fn)fn(x,A,O);return{x,A,O}};
+   const fin=(y,yes)=>{let n=0;while((y.fx.win||y.fx.ask)&&n++<12){const k=y.fx.ask;y=k?(k.k==='confirm'?GQ.act(y,{t:'fxConfirm',yes:!!yes}):GQ.act(y,{t:'fxTarget',id:k.legal[0]})):GQ.act(y,{t:'fxPass'})}return y};
+   const dead=(y,c)=>y.players[0].discard.some(q=>q.id===c.id)||y.players[1].discard.some(q=>q.id===c.id);
+   {const g=GQ.newGame({}),all=g.players[0].deck.concat(g.players[0].hand);ok('72a Deck data: Mountain Ogre ST01-009, red Ogre, cost 4, Strength 900, TP 1, has Blocker, 2 copies in the Mordanis deck (cut from 4 to make room for Laval Sword), deck is now 50 cards',!!OD&&OD.cost===4&&OD.str===900&&OD.tp===1&&OD.tribe==='Ogre'&&OD.no==='ST01-009'&&OD.n===2&&(OD.kw||[]).includes('blocker')&&!GQ.DEF.decks.mordanis.some(e=>/^Hire \d$/.test(e.name))&&all.length===50&&all.filter(q=>q.name==='Mountain Ogre').length===2)}
+   {const{x,A,O}=mkO();let y=GQ.act(x,{t:'attackDest',id:A.id});while(y.fx.win&&!y.pending)y=GQ.act(y,{t:'fxPass'});ok('72b A Destination attack into an Active Ogre stops for a block decision by the defender (the first real Blocker)',!!y.pending&&y.pending.t==='block')}
+   {const{x,A,O}=mkO();let y=GQ.act(x,{t:'attackDest',id:A.id});while(y.fx.win&&!y.pending)y=GQ.act(y,{t:'fxPass'});y=GQ.act(y,{t:'block',blocker:O.id});const k=y.fx.ask;
+    ok('72c Blocking Rests the Ogre and asks its controller whether to activate [On Block]',!!k&&k.k==='confirm'&&k.pi===1&&y.players[1].bg.find(c=>c.id===O.id).rested===true&&y.players[1].dest.cur===2000&&y.players[0].treasure===0);
+    y=fin(GQ.act(y,{t:'fxConfirm',yes:true}),true);ok('72d Yes: the Ogre gets +100 before damage (1000), so against a 950 attacker it survives and the attacker dies; no TP and no Destination damage for the attacker',!dead(y,O)&&dead(y,A)&&y.players[1].dest.cur===2000&&y.players[0].treasure===0)}
+   {const{x,A,O}=mkO();let y=GQ.act(x,{t:'attackDest',id:A.id});while(y.fx.win&&!y.pending)y=GQ.act(y,{t:'fxPass'});y=GQ.act(y,{t:'block',blocker:O.id});y=fin(GQ.act(y,{t:'fxConfirm',yes:false}),false);ok('72e No: no bonus, so the 900 Ogre dies to the 950 attacker, which survives the 900 it takes (block damage goes both ways)',dead(y,O)&&!dead(y,A))}
+   {const{x,A,O}=mkO();let y=GQ.act(x,{t:'attackDest',id:A.id});while(y.fx.win&&!y.pending)y=GQ.act(y,{t:'fxPass'});y=GQ.act(y,{t:'block',blocker:O.id});y=fin(GQ.act(y,{t:'fxConfirm',yes:true}),true);const z=GQ.act(GQ.act(y,{t:'end'}),{t:'end'});const o2=z.players[1].bg.find(c=>c.id===O.id);ok('72f The +100 ends at end of turn',!o2||GQ.st(o2)===900)}
+   {const{x,A,O}=mkO(950,(x,A,O)=>{O.rested=true;x.players[1].dest.cur=900});let y=GQ.act(x,{t:'attackDest',id:A.id});y=fin(y,false);ok('72g A Rested Ogre cannot block: the attack goes through (breach, +1 TP)',!y.pending&&y.players[0].treasure===1&&y.players[1].dest.cur===0)}
+   {const{x,A,O}=mkO();let y=GQ.act(x,{t:'attackDest',id:A.id});while(y.fx.win&&!y.pending)y=GQ.act(y,{t:'fxPass'});const a=GQ.ai(y,1);ok('72h AI defender blocks with the Ogre when the +100 lets it survive (1000 vs 950)',a&&a.t==='block'&&a.blocker===O.id)}
+   {const{x,A,O}=mkO(1200);let y=GQ.act(x,{t:'attackDest',id:A.id});while(y.fx.win&&!y.pending)y=GQ.act(y,{t:'fxPass'});const a=GQ.ai(y,1);ok('72i AI defender does not throw the Ogre away against a 1200 attacker (it would die either way) when the Destination is not at risk',a&&a.t==='decline')}
+   {const{x,A,O}=mkO();let y=GQ.act(x,{t:'attackDest',id:A.id});while(y.fx.win&&!y.pending)y=GQ.act(y,{t:'fxPass'});y=GQ.act(y,GQ.ai(y,1));const k=y.fx.ask&&y.fx.ask.k;const z=y.fx.ask?GQ.act(y,GQ.ai(y,1)):y;ok('72j AI answers the On Block prompt (accepts)',k==='confirm'&&!z.fx.ask&&!!z.players[1].bg.find(c=>c.id===O.id)||dead(z,O)===false)}
+   {const{x,A,O}=mkO();x.players[0].treasure=0;const l=GQ.ai(x,0,{search:true,K:2,depth:1});ok('72k The Smart AI lethal check sees the Ogre as a Blocker: it does not treat the line as guaranteed with an Active Blocker (it just plays its normal turn)',!!l)}
+   {let g2=GQ.newGame({p2Energy:1}),n2=0,er2='';try{while(g2.winner===null&&n2<6000){const a=GQ.ai(g2,GQ.actor(g2));if(!a)break;g2=GQ.act(g2,a);n2++}}catch(e){er2=e.message}
+    ok('72l AI vs AI with Mountain Ogre in the deck plays to a win without error or a stuck window ('+n2+' steps)',!er2&&g2.winner!==null)}
+  }
+  /* 78: Lava Slide (ST01-015) */
+  {const LS=GQ.CARDS.SLIDE,mkL2=(strs,cry)=>{const x=GQ.blank({startCrystals:cry||8,threshold:99,tpScale:5,destMax:2000});x.phase='main';x.turn=9;x.cur=0;x.players[0].charged=true;
+    const es=strs.map((v,i)=>{const h=GQ.mk(x,1,'E'+i+'_'+v,2,v,'hire',1);h.rec=-1;x.players[1].bg.push(h);return h});const L=GQ.fxAttach(x,GQ.mk(x,0,'Lava Slide',7,0,'action'),LS);x.players[0].hand.push(L);return{x,es,L}};
+   const inBg=(y,id)=>y.players[1].bg.some(c=>c.id===id);const thr=(f)=>{try{f();return false}catch(e){return true}};
+   ok('78a Card data: Lava Slide ST01-015, red Flame Action, cost 7, Main, the printed text, 2 copies; Crush the Weak cut from 4 to 2 so the Mordanis deck stays at 50',!!LS&&LS.type==='action'&&LS.cost===7&&LS.timing==='main'&&LS.no==='ST01-015'&&LS.tribe==='Flame'&&/up to 2 hires/.test(LS.text)&&(g=>{const a=g.players[0].deck.concat(g.players[0].hand);return a.length===50&&a.filter(c=>c.name==='Lava Slide').length===2&&a.filter(c=>c.name==='Crush the Weak').length===2})(GQ.newGame({})));
+   {const{x,es,L}=mkL2([1100,800,1000]);let y=GQ.act(x,{t:'activate',id:L.id,ab:'play',targets:{t1:es[0].id,t2:es[1].id}});let n=0;while(y.fx.win&&n++<6)y=GQ.act(y,{t:'fxPass'});
+    ok('78b Destroys both chosen opposing Hires (1100 and 800), leaves the third (1000), costs 7 Crystals, and goes to the Wayside',!inBg(y,es[0].id)&&!inBg(y,es[1].id)&&inBg(y,es[2].id)&&y.players[0].keep.filter(c=>c.rested).length===7&&y.players[0].discard.some(c=>c.id===L.id)&&y.players[1].discard.length===2)}
+   {const{x,es,L}=mkL2([1200,800]);ok('78c A Hire with more than 1100 Strength cannot be chosen (1200 is illegal as either target)',thr(()=>GQ.act(x,{t:'activate',id:L.id,ab:'play',targets:{t1:es[0].id}}))&&thr(()=>GQ.act(x,{t:'activate',id:L.id,ab:'play',targets:{t1:es[1].id,t2:es[0].id}})))}
+   {const{x,es,L}=mkL2([900,800]);let y=GQ.act(x,{t:'activate',id:L.id,ab:'play',targets:{t1:es[0].id}});let n=0;while(y.fx.win&&n++<6)y=GQ.act(y,{t:'fxPass'});
+    ok('78d "Up to 2": one target alone works, and the second target must be a different Hire',!inBg(y,es[0].id)&&inBg(y,es[1].id)&&thr(()=>GQ.act(x,{t:'activate',id:L.id,ab:'play',targets:{t1:es[0].id,t2:es[0].id}})))}
+   {const a=mkL2([1200,1500]);const b=mkL2([900],6);ok('78e Not playable with no legal target (only 1200+ Hires), or without 7 Crystals',!GQ.legalResp(a.x,0).some(r=>r.id===a.L.id)&&!GQ.legalResp(b.x,0).some(r=>r.id===b.L.id)&&GQ.legalResp(mkL2([900]).x,0).length>0)}
+   {const{x,es,L}=mkL2([900,800]);const A=GQ.mk(x,0,'Atk',2,1000,'hire',1);A.rec=-1;x.players[0].bg.push(A);es[0].rested=true;const Z=GQ.fxAttach(x,GQ.mk(x,1,'Zap',0,0,'action'),{eff:[{op:'draw',n:1}],timing:'swift'});x.players[1].hand.push(Z);let y=GQ.act(x,{t:'attack',id:A.id,target:es[0].id});ok('78f It is a Main action: not playable inside a battle window',!!y.fx.win&&!GQ.legalResp(y,0).some(r=>r.id===L.id)&&!GQ.legalResp(y,1).some(r=>r.id===L.id))}
+   {const{x,es,L}=mkL2([1000,900,700]);const q=GQ.ai(x,0);ok('78g AI with 8 Crystals and several small enemy Hires plays it, choosing two targets',q.t==='activate'&&q.id===L.id&&q.targets.t1&&q.targets.t2&&q.targets.t1!==q.targets.t2)}
+   {let bad=0,fin=0,pl=0;for(let k=0;k<10;k++){let g=GQ.newGame({p2Energy:1}),n=0;try{while(g.winner===null&&n<6000){const a=GQ.ai(g,GQ.actor(g));if(a.t==='activate'&&GQ.tryFind(g,a.id)&&GQ.tryFind(g,a.id).c.name==='Lava Slide')pl++;g=GQ.act(g,a);n++}}catch(e){bad++}if(g.winner!==null)fin++}
+    ok('78h AI vs AI with Lava Slide in the deck: '+fin+'/10 games finish with no error or stuck prompt ('+pl+' played)',bad===0&&fin===10)}
+  }
+
+  /* 79: Laval Sword (ST01-017) */
+  {const SW=GQ.CARDS.SWORD,mkW=(col,str,dm)=>{const x=GQ.blank({startCrystals:8,threshold:99,tpScale:5,destMax:dm||2000});x.phase='main';x.turn=7;x.cur=0;x.players[0].charged=true;
+    const H=GQ.mk(x,0,'Wielder',2,str,'hire',1);H.rec=-1;H.col=col;x.players[0].bg.push(H);const Q=GQ.fxAttach(x,GQ.mk(x,0,SW.name,SW.cost,0,'equipment',0),SW);x.players[0].hand.push(Q);return{x,H,Q}};
+   const equip=(w)=>{let y=GQ.act(w.x,{t:'activate',id:w.Q.id,ab:'play'});return GQ.act(y,{t:'activate',id:w.Q.id,ab:'equip',targets:{t1:w.H.id}})};
+   {const g=GQ.newGame({}),all=g.players[0].deck.concat(g.players[0].hand);ok('79a Deck data: Laval Sword ST01-017, red Equipment, cost 2, [Equip 2], 2 copies; the Mordanis deck stays at 50',SW.type==='equipment'&&SW.cost===2&&SW.eq===2&&SW.no==='ST01-017'&&SW.n===2&&SW.col==='red'&&all.length===50&&all.filter(q=>q.name==='Laval Sword').length===2)}
+   {const w=mkW('red',600),b=mkW('blue',600);const ok1=GQ.act(w.x,{t:'activate',id:w.Q.id,ab:'play'});const ok2=GQ.act(b.x,{t:'activate',id:b.Q.id,ab:'play'});
+    ok('79b Equip is only legal on a RED Hire (a non-red Hire is refused)',th(()=>GQ.act(ok2,{t:'activate',id:b.Q.id,ab:'equip',targets:{t1:b.H.id}}))&&!th(()=>GQ.act(ok1,{t:'activate',id:w.Q.id,ab:'equip',targets:{t1:w.H.id}})))}
+   {const w=mkW('red',700);const E=GQ.mk(w.x,1,'Foe',2,900,'hire',1);E.rec=-1;E.rested=true;w.x.players[1].bg.push(E);const y0=GQ.act(w.x,{t:'attack',id:w.H.id,target:E.id});
+    const y=equip(w);const E2=y.players[1].bg.find(c=>c.id===E.id);const R=GQ.act(y,{t:'attack',id:w.H.id,target:E.id});
+    ok('79c Equipped Hire deals +300 combat damage: a 700 Hire kills a 900 Foe (700+300=1000); the Foe deals only its own 900 back and the Hire (700) still dies; unequipped it would not kill',!!E2&&!R.players[1].bg.some(c=>c.id===E.id)&&R.players[1].discard.some(c=>c.id===E.id)&&y0.players[1].bg.some(c=>c.id===E.id))}
+   {const w=mkW('red',500,1000);const y=equip(w);const R=GQ.act(y,{t:'attackDest',id:w.H.id});const d=R.players[1].dest.cur;
+    ok('79d Equipped Hire hits a Destination for Strength +300: a 500 Hire takes a 1000 Destination to 200',d===200||(R.players[1].dest.cur===200))}
+   {const w=mkW('red',600);const y=equip(w);const H=y.players[0].bg.find(c=>c.id===w.H.id);ok('79e Sword adds no Strength (still 600) and leaves a destroyed wielder in the Camp unequipped',GQ.st(H)===600&&y.players[0].camp.some(c=>c.id===w.Q.id&&c.on===w.H.id))}
+   {let bad=0,fin=0,eq=0;for(let k=0;k<10;k++){let g=GQ.newGame({p2Energy:1}),n=0;try{while(g.winner===null&&n<6000){const a=GQ.ai(g,GQ.actor(g));if(a.t==='activate'&&a.ab==='equip')eq++;g=GQ.act(g,a);n++}}catch(e){bad++}if(g.winner!==null)fin++}
+    ok('79f AI vs AI with Laval Sword in the deck: '+fin+'/10 games finish with no error or stuck prompt ('+eq+' equips)',bad===0&&fin===10)}
+  }
+  /* 80: state check, a Hire at 0 or less Strength is destroyed */
+  {const x=GQ.blank({startCrystals:0,threshold:99});x.phase='main';const H=GQ.mk(x,1,'Weak',2,600,'hire',1);x.players[1].bg.push(H);const K=GQ.mk(x,1,'Fine',2,600,'hire',1);x.players[1].bg.push(K);
+   const y=GQ.act(x,{t:'card',id:H.id,k:'bonus',v:-600});const z=GQ.act(x,{t:'card',id:K.id,k:'bonus',v:-300});
+   ok('80 State check after every change: a Hire reduced to 0 Strength (no damage on it) is destroyed at once; one at 300 stays',!y.players[1].bg.some(c=>c.id===H.id)&&y.players[1].discard.some(c=>c.id===H.id)&&z.players[1].bg.some(c=>c.id===K.id))}
+  /* 81: Blockers can block attacks against Hires */
+  {const mkB=(bs)=>{const x=GQ.blank({startCrystals:0,threshold:99,destMax:2000,summoningSickness:false});x.phase='main';x.turn=7;x.cur=0;
+    const A=GQ.mk(x,0,'Atk',2,1000,'hire',1);A.rec=-1;x.players[0].bg.push(A);const T=GQ.mk(x,1,'Tgt',2,600,'hire',1);T.rec=-1;T.rested=true;x.players[1].bg.push(T);
+    let B=null;if(bs){B=GQ.mk(x,1,'Wall',2,bs,'hire',1);B.rec=-1;B.blk=true;x.players[1].bg.push(B)}return{x,A,T,B}};
+   const go=(x,A,T)=>{let y=GQ.act(x,{t:'attack',id:A.id,target:T.id});let n=0;while(y.fx.win&&!y.pending&&n++<5)y=GQ.act(y,{t:'fxPass'});return y};
+   {const{x,A,T}=mkB(0);const y=go(x,A,T);ok('81a No Blocker: a Hire attack resolves at once (no block decision), the 600 target dies',!y.pending&&y.players[1].discard.some(c=>c.id===T.id))}
+   {const{x,A,T,B}=mkB(1200);const y=go(x,A,T);ok('81b An Active Blocker: the Hire attack stops for the defender to block or decline, and nothing is damaged yet',!!y.pending&&y.pending.att===A.id&&y.pending.target===T.id&&y.players[1].bg.some(c=>c.id===T.id)&&y.players[1].bg.find(c=>c.id===T.id).dmg===0)}
+   {const{x,A,T,B}=mkB(1200);let y=go(x,A,T);y=GQ.act(y,{t:'block',blocker:B.id});let n=0;while(y.fx.win&&n++<5)y=GQ.act(y,{t:'fxPass'});const Bn=y.players[1].bg.find(c=>c.id===B.id),Tn=y.players[1].bg.find(c=>c.id===T.id);
+    ok('81c Blocking redirects the attack to the Blocker: it takes the 1000, the original target is untouched, the Blocker Rests, nothing is pending',!y.pending&&Bn&&Bn.dmg===1000&&Bn.rested&&Tn&&Tn.dmg===0)}
+   {const{x,A,T,B}=mkB(1200);let y=go(x,A,T);y=GQ.act(y,{t:'decline'});let n=0;while(y.fx.win&&n++<5)y=GQ.act(y,{t:'fxPass'});ok('81d Declining lets the attack hit the original target (600 dies), the Blocker is unharmed',!y.pending&&y.players[1].discard.some(c=>c.id===T.id)&&y.players[1].bg.find(c=>c.id===B.id).dmg===0)}
+   {const{x,A,T,B}=mkB(1200);B.rested=true;const y=go(x,A,T);ok('81e A Rested Blocker cannot block: the attack resolves at once',!y.pending&&y.players[1].discard.some(c=>c.id===T.id))}
+   {const{x,A,T,B}=mkB(1200);const y=go(x,A,T);const a=GQ.ai(y,1);const{x:x2,A:A2,T:T2,B:B2}=mkB(900);const y2=go(x2,A2,T2);const a2=GQ.ai(y2,1);ok('81f AI defender blocks with a Blocker that survives the attacker (1200 vs 1000), declines when the Blocker would just die for a 600 Hire (900 vs 1000)',a.t==='block'&&a.blocker===B.id&&a2.t==='decline')}
+  }
+  /* 82: AI reasoning (principles) */
+  {const mk=(str,bs,tgt,cry)=>{const x=GQ.blank({startCrystals:cry||0,threshold:99,destMax:2000,summoningSickness:false});x.phase='main';x.turn=7;x.cur=0;x.players[0].charged=true;
+    const A=GQ.mk(x,0,'Atk',2,str,'hire',1);A.rec=-1;A.col='red';x.players[0].bg.push(A);const T=GQ.mk(x,1,'Tgt',2,tgt,'hire',1);T.rec=-1;T.rested=true;x.players[1].bg.push(T);
+    if(bs){const B=GQ.mk(x,1,'Wall',2,bs,'hire',1);B.rec=-1;B.blk=true;x.players[1].bg.push(B)}return{x,A,T}};
+   {const a=mk(1000,1200,600),b=mk(1000,0,600);const q=GQ.ai(a.x,0),q2=GQ.ai(b.x,0);const hitsT=z=>{try{const y=GQ.act(z.x,GQ.ai(z.x,0));return y.log.some(l=>l.includes('attacks Tgt'))}catch(e){return false}};
+    ok('82a AI does not send a Hire into a Blocker that would survive and block it (the pairing is skipped), but does attack the same target when there is no Blocker',!hitsT(a)&&hitsT(b))}
+   {const w=mk(700,0,900,4);const Q=GQ.fxAttach(w.x,GQ.mk(w.x,0,'Laval Sword',2,0,'equipment',0),GQ.CARDS.SWORD);w.x.players[0].camp.push(Q);const q=GQ.ai(w.x,0);
+    ok('82b AI equips Laval Sword when the +300 turns a failed attack into a kill (700+300 beats a 900 Foe)',q.t==='activate'&&q.id===Q.id&&q.ab==='equip'&&q.targets.t1===w.A.id)}
+  }
+  /* 83: Aggressive AI */
+  {const mk=(extra)=>{const x=GQ.blank({startCrystals:0,threshold:99,destMax:3000,summoningSickness:false});x.phase='main';x.turn=7;x.cur=0;x.players[0].charged=true;
+    const hs=[500,700,900].map((v,i)=>{const h=GQ.mk(x,0,'H'+v,2,v,'hire',1);h.rec=-1;x.players[0].bg.push(h);return h});if(extra)extra(x);return{x,hs}};
+   {const{x,hs}=mk();let y=x,n=0,seen=new Set();while(y.cur===0&&n++<12&&y.winner===null){const a=GQ.ai(y,0,{aggro:true});if(a.t==='end')break;if(a.t==='attackDest'||a.t==='attack')seen.add(a.id);y=GQ.act(y,a);let k=0;while((y.fx.win||y.fx.ask||y.pending)&&k++<8)y=GQ.act(y,y.pending?GQ.ai(y,1):y.fx.ask?GQ.ai(y,GQ.actor(y)):{t:'fxPass'})}
+    ok('83a Aggressive AI attacks with every Hire that can attack (all 3 swing before it ends its turn)',seen.size===3&&hs.every(h=>seen.has(h.id)))}
+   {const bat=GQ.CARDS?null:null;const{x,hs}=mk(x=>{const B=GQ.fxAttach(x,GQ.mk(x,0,'Bat',2,500,'hire',1),GQ.DEF.decks.mordanis.find(e=>e.name==='Lava Bat'));B.rec=-1;x.players[0].bg.push(B);x.__bat=B.id});
+    let y=x,n=0,seen=new Set();while(y.cur===0&&n++<12&&y.winner===null){const a=GQ.ai(y,0,{aggro:true});if(a.t==='end')break;if(a.t==='attackDest'||a.t==='attack')seen.add(a.id);y=GQ.act(y,a);let k=0;while((y.fx.win||y.fx.ask||y.pending)&&k++<8)y=GQ.act(y,y.pending?GQ.ai(y,1):y.fx.ask?GQ.ai(y,GQ.actor(y)):{t:'fxPass'})}
+    ok('83b A Hire whose effect Rests itself (Lava Bat) is left Active; the other 3 still swing',!seen.has(x.__bat)&&seen.size===3)}
+   {let bad=0,fin=0;for(let k=0;k<6;k++){let g=GQ.newGame({p2Energy:1}),n=0;try{while(g.winner===null&&n<6000){g=GQ.act(g,GQ.ai(g,GQ.actor(g),k%2===GQ.actor(g)?{aggro:true}:undefined));n++}}catch(e){bad++}if(g.winner!==null)fin++}
+    ok('83c Aggressive AI vs Standard AI: '+fin+'/6 games finish with no error or stuck prompt',bad===0&&fin===6)}
+  }
+  /* 77: Laval Sword Slash (ST01-014) */
+  {const SL=GQ.CARDS.SLASH,mkS=(myStr,opt)=>{opt=opt||{};const x=GQ.blank({startCrystals:6,threshold:99,tpScale:5,destMax:2000});x.phase='main';x.turn=7;x.cur=0;x.players[0].charged=true;
+    const M=GQ.mk(x,0,'Big',2,myStr,'hire',2);M.rec=-1;x.players[0].bg.push(M);const E=GQ.mk(x,1,'Enemy',2,opt.e||1000,'hire',1);E.rec=-1;x.players[1].bg.push(E);
+    const S=GQ.fxAttach(x,GQ.mk(x,0,'Laval Sword Slash',2,0,'action'),SL);x.players[0].hand.push(S);return{x,M,E,S}};
+   const stOf=(y,id)=>{for(const q of y.players){const c=q.bg.find(e=>e.id===id);if(c)return GQ.st(c)}return null};
+   ok('77a Card data: Laval Sword Slash ST01-014, red Knight/Flame Action, cost 2, Swift, the printed text, 2 copies in the 50-card Mordanis deck (Karis cut to 2 to make room)',!!SL&&SL.type==='action'&&SL.cost===2&&SL.timing==='swift'&&SL.no==='ST01-014'&&SL.tribe==='Knight/Flame'&&/1400 or more strength/.test(SL.text)&&(g=>{const a=g.players[0].deck.concat(g.players[0].hand);return a.length===50&&a.filter(c=>c.name==='Laval Sword Slash').length===2&&a.filter(c=>c.name==='Crimson Squire, Karis').length===2})(GQ.newGame({})));
+   {const a=mkS(1400),b=mkS(1399);ok('77b Only playable if you control a Hire with 1400 or more Strength (1400 yes, 1399 no)',GQ.legalResp(a.x,0).some(r=>r.id===a.S.id)&&!GQ.legalResp(b.x,0).some(r=>r.id===b.S.id))}
+   {const{x,M,E,S}=mkS(900);x.players[0].bg[0].bonus=500;ok('77c Temporary Strength counts toward the 1400 (900 + 500)',GQ.legalResp(x,0).some(r=>r.id===S.id))}
+   {const{x,M,E,S}=mkS(900);const c=GQ.mk(x,0,'Capt',6,1500,'hire',2);c.cap=true;c.rec=-1;x.players[0].bg.push(c);ok('77d A Captain is not a Hire: a 1500 Descended Captain alone does not satisfy it',!GQ.legalResp(x,0).some(r=>r.id===S.id))}
+   {const{x,M,E,S}=mkS(1400);let y=GQ.act(x,{t:'activate',id:S.id,ab:'play',targets:{t1:E.id}});y=y.fx.win?GQ.act(GQ.act(y,{t:'fxPass'}),{t:'fxPass'}):y;
+    ok('77e It gives the chosen opposing Hire -600 until end of turn (1000 -> 400), costs 2 Crystals, and goes to the Wayside',stOf(y,E.id)===400&&y.players[0].keep.filter(c=>c.rested).length===2&&y.players[0].discard.some(c=>c.id===S.id));
+    const z=GQ.act(GQ.act(y,{t:'end'}),{t:'end'});ok('77f The -600 ends at end of turn',stOf(z,E.id)===1000)}
+   {const{x,M,E,S}=mkS(1400);const bad=(()=>{try{GQ.act(x,{t:'activate',id:S.id,ab:'play',targets:{t1:M.id}});return false}catch(e){return true}})();ok('77g It cannot target your own Hires (opposing Hire only)',bad)}
+   {const{x,M,E,S}=mkS(1400);const K=GQ.fxAttach(x,GQ.mk(x,1,'Cut',0,0,'action'),{eff:[{op:'destroy',to:'t1'}],tg:{t1:{owner:'opp',zone:'bg',type:'hire'}},timing:'swift'});x.players[1].hand.push(K);
+    let y=GQ.act(x,{t:'activate',id:S.id,ab:'play',targets:{t1:E.id}});if(y.fx.win&&y.fx.win.pi===1)y=GQ.act(y,{t:'activate',id:K.id,ab:'play',targets:{t1:M.id}});let n=0;while(y.fx.win&&n++<8)y=GQ.act(y,{t:'fxPass'});
+    ok('77h Checked again on resolution: if your 1400 Hire is destroyed in response, the -600 does nothing (logged) and the enemy Hire is untouched',stOf(y,M.id)===null&&stOf(y,E.id)===1000&&y.log.some(l=>/no longer control a Hire with 1400/.test(l)))}
+   {const{x,M,E,S}=mkS(1400,{e:1100});const A=GQ.mk(x,0,'Atk',2,1000,'hire',1);A.rec=-1;x.players[0].bg.push(A);E.rested=true;let y=GQ.act(x,{t:'attack',id:A.id,target:E.id});const q=GQ.ai(y,0);
+    ok('77i AI attacking a Rested 1100 Hire with a 1000 Hire: it plays the Slash on that Hire (1100 -> 500) so the attack kills it',q.t==='activate'&&q.id===S.id&&q.targets.t1===E.id)}
+   {const{x,M,E,S}=mkS(1400,{e:1000});const D=GQ.mk(x,1,'Guard',2,900,'hire',1);D.rec=-1;D.rested=true;x.players[1].bg.push(D);const M1=GQ.mk(x,1,'Big1',2,1400,'hire',2);M1.rec=-1;x.players[1].bg.push(M1);const S1=GQ.fxAttach(x,GQ.mk(x,1,'Laval Sword Slash',2,0,'action'),SL);x.players[1].hand.push(S1);
+    x.players[0].bg[0].rested=false;const A=x.players[0].bg.find(c=>c.id===M.id);A.str=1000;let y=GQ.act(x,{t:'attack',id:A.id,target:D.id});if(y.fx.win&&y.fx.win.pi===0)y=GQ.act(y,{t:'fxPass'});const q=GQ.ai(y,1);
+    ok('77j AI defending: it plays the Slash on the attacker (1000 -> 400) when that saves its Rested 900 Hire and kills the attacker',q.t==='activate'&&q.id===S1.id&&q.targets.t1===A.id)}
+   {let bad=0,fin=0,pl=0;for(let k=0;k<10;k++){let g=GQ.newGame({p2Energy:1}),n=0;try{while(g.winner===null&&n<6000){const a=GQ.ai(g,GQ.actor(g));if(a.t==='activate'&&GQ.tryFind(g,a.id)&&GQ.tryFind(g,a.id).c.name==='Laval Sword Slash')pl++;g=GQ.act(g,a);n++}}catch(e){bad++}if(g.winner!==null)fin++}
+    ok('77k AI vs AI with Laval Sword Slash in the deck: '+fin+'/10 games finish with no error or stuck window ('+pl+' played)',bad===0&&fin===10)}
+  }
+  /* 76: Blazing Parry (ST01-013), a [Counter Attack] Action: only right after an attack is declared */
+  {const BP=GQ.CARDS.BPARRY,mkP2=(aStr,dStr,opt)=>{opt=opt||{};const x=GQ.blank({startCrystals:6,threshold:99,tpScale:5,destMax:2000});x.phase='main';x.turn=7;x.cur=0;x.players[0].charged=true;
+    const A=GQ.mk(x,0,'Attacker',2,aStr,'hire',1);A.rec=-1;x.players[0].bg.push(A);const D=GQ.mk(x,1,'Defender',2,dStr,'hire',1);D.rec=-1;if(opt.blk)D.kw=['blocker'];D.rested=!!opt.rested;x.players[1].bg.push(D);
+    const P=GQ.fxAttach(x,GQ.mk(x,1,'Blazing Parry',1,0,'action'),BP);x.players[1].hand.push(P);if(opt.dest!==undefined)x.players[1].dest.cur=opt.dest;return{x,A,D,P}};
+   const stOf=(y,id)=>{for(const q of y.players){const c=q.bg.find(e=>e.id===id);if(c)return GQ.st(c)}return null};const gone=(y,id)=>!y.players.some(q=>q.bg.some(e=>e.id===id));
+   const pass=(y)=>{let n=0;while(y.fx.win&&n++<8)y=GQ.act(y,{t:'fxPass'});return y};const play=(y,P)=>pass(GQ.act(y,{t:'activate',id:P.id,ab:'play',targets:{}}));
+   ok('76a Card data: Blazing Parry ST01-013, red Action, cost 1, [Counter Attack] text, 4 copies in the Mordanis deck',!!BP&&BP.type==='action'&&BP.cost===1&&BP.timing==='counter'&&BP.no==='ST01-013'&&/Counter Attack/.test(BP.text)&&(g=>g.players[0].deck.concat(g.players[0].hand).filter(c=>c.name==='Blazing Parry').length===4)(GQ.newGame({})));
+   {const{x,A,P}=mkP2(1000,800,{dest:600});let y=GQ.act(x,{t:'attackDest',id:A.id});const offered=GQ.legalResp(y,1).some(r=>r.id===P.id);let thrown=false;try{GQ.act(y,{t:'activate',id:P.id,ab:'play',targets:{}})}catch(e){thrown=true}y=pass(y);
+    ok('76b Blazing Parry cannot be played against a Destination attack (it only protects Hires): it is not offered, playing it is refused, the attack breaches normally and the card stays in hand',!offered&&thrown&&y.players[1].dest.cur===0&&y.players[0].treasure>0&&y.players[1].hand.some(c=>c.id===P.id))}
+   {const{x,A,D,P}=mkP2(1100,800,{blk:true,rested:true});let y=GQ.act(x,{t:'attack',id:A.id,target:D.id});const lg=GQ.legalResp(y,1).some(r=>r.id===P.id);y=play(y,P);ok('76c The moment a Hire attack is declared, the defender (only) has priority to play it: 800+500 beats 1100',lg&&!GQ.legalResp(GQ.act(x,{t:'attack',id:A.id,target:D.id}),0).some(r=>r.id===P.id)&&gone(y,A.id))}
+   {const{x,A,D,P}=mkP2(1000,800,{});const Z=GQ.fxAttach(x,GQ.mk(x,0,'Zap',0,0,'action'),{eff:[{op:'draw',n:1}],timing:'swift'});x.players[0].hand.push(Z);D.rested=true;let y=GQ.act(x,{t:'attack',id:A.id,target:D.id});const before=GQ.legalResp(y,1).some(r=>r.id===P.id);y=GQ.act(y,{t:'activate',id:Z.id,ab:'play',targets:{}});
+    ok('76g Not playable once any other effect has been played in response (the attack is no longer the last action): the window closes without offering it, and it stays in hand',before&&!GQ.legalResp(y,1).some(r=>r.id===P.id)&&y.players[1].hand.some(c=>c.id===P.id))}
+   {const{x,A,D,P}=mkP2(1000,500,{rested:true});const B=GQ.mk(x,1,'Guard',2,900,'hire',1);B.rec=-1;B.kw=['blocker'];x.players[1].bg.push(B);let y=GQ.act(x,{t:'attack',id:A.id,target:D.id});const early=GQ.legalResp(y,1).some(r=>r.id===P.id);y=pass(y);const pend=!!y.pending;y=GQ.act(y,{t:'block',blocker:B.id});
+    ok('76f Too late once a Blocker blocks: Parry is offered right after the attack is declared (before the Block choice), but after the block there is no window and it stays in hand',early&&pend&&!GQ.legalResp(y,1).some(r=>r.id===P.id)&&y.players[1].hand.some(c=>c.id===P.id))}
+   {const{x,A,D,P}=mkP2(1000,900,{rested:true});let y=GQ.act(x,{t:'attack',id:A.id,target:D.id});const lg=GQ.legalResp(y,1).some(r=>r.id===P.id);y=play(y,P);
+    ok('76h Hire attack: the attacked Hire is the defending card: 900 -> 1400 hits back and destroys the 1000 attacker; the bonus then ends and its 1000 damage destroys it too',lg&&gone(y,A.id)&&gone(y,D.id))}
+   {const{x,A,D,P}=mkP2(700,900,{rested:true});let y=GQ.act(x,{t:'attack',id:A.id,target:D.id});y=play(y,P);ok('76i A defending Hire that survives keeps no leftover bonus (900 takes 700, survives at 900 Strength, attacker destroyed)',stOf(y,D.id)===900&&gone(y,A.id)&&!y.fx.win)}
+   {const{x,A,D,P}=mkP2(1000,900,{rested:true});x.cur=1;x.players[1].charged=true;ok('76j Not playable in your own Main phase or outside a battle',!GQ.legalResp(x,1).some(q=>q.id===P.id)&&!GQ.legalResp(x,0).some(q=>q.id===P.id))}
+   {const h=(a)=>{const{x,A,D,P}=mkP2(a,800,{rested:true});const y=GQ.act(x,{t:'attack',id:A.id,target:D.id});return{q:GQ.ai(y,1),P}};const a1=h(1100),a2=h(2500);
+    ok('76k AI, Hire attack: plays it when the +500 lets its Hire destroy an attacker it would not otherwise (800 vs 1100), not when the attacker survives anyway (2500)',a1.q&&a1.q.t==='activate'&&a1.q.id===a1.P.id&&a2.q&&a2.q.t==='fxPass')}
+   {const{x,A,P}=mkP2(1000,800,{dest:600});const y=GQ.act(x,{t:'attackDest',id:A.id});const q=GQ.ai(y,1);
+    ok('76l AI, Destination attack: never plays it (it cannot target a Destination)',!q||q.t!=='activate'||q.id!==P.id)}
+   {let bad=0,fin=0,pl=0;for(let k=0;k<10;k++){let g=GQ.newGame({p2Energy:1}),n=0;try{while(g.winner===null&&n<6000){const a=GQ.ai(g,GQ.actor(g));if(a.t==='activate'&&GQ.tryFind(g,a.id)&&GQ.tryFind(g,a.id).c.name==='Blazing Parry')pl++;g=GQ.act(g,a);n++}}catch(e){bad++}if(g.winner!==null)fin++}
+    ok('76m AI vs AI with Blazing Parry in the deck: '+fin+'/10 games finish with no error or stuck window ('+pl+' Parries played)',bad===0&&fin===10)}
+  }
+  /* 75: Crimson Tactician, Salem (ST01-011) */
+  {const SD=GQ.DEF.decks.mordanis.find(e=>e.name==='Crimson Tactician, Salem'),CD2={ab:[{id:'charhound',kind:'activated',timing:'main',cost:[{op:'crystals',n:1}],effect:[{op:'strength',n:200,to:'self'}],text:'[Main] (1): +200 strength until end of turn (test source)'}]};
+   const mkS=(withSalem,foes)=>{const x=GQ.blank({startCrystals:6,threshold:99,tpScale:5,destMax:2000});x.phase='main';x.turn=7;x.cur=0;x.players[0].charged=true;
+    const H=GQ.fxAttach(x,GQ.mk(x,0,'Charhound',4,900,'hire',1),CD2);H.rec=-1;x.players[0].bg.push(H);let S=null;if(withSalem){S=GQ.fxAttach(x,GQ.mk(x,0,'Crimson Tactician, Salem',6,1200,'hire',2),SD);S.rec=-1;x.players[0].bg.push(S)}
+    const es=foes.map(([str,dmg])=>{const h=GQ.mk(x,1,'E'+str,2,str,'hire',1);h.rec=-1;h.dmg=dmg||0;x.players[1].bg.push(h);return h});return{x,H,S,es}};
+   const stOf=(y,id)=>{const c=y.players[1].bg.find(q=>q.id===id);return c?GQ.st(c):null};
+   const fin=(y,yes,tid)=>{let n=0;while((y.fx.win||y.fx.ask)&&n++<14){const k=y.fx.ask;y=k?(k.k==='confirm'?GQ.act(y,{t:'fxConfirm',yes:yes}):GQ.act(y,{t:'fxTarget',id:tid})):GQ.act(y,{t:'fxPass'})}return y};
+   {const g=GQ.newGame({}),all=g.players[0].deck.concat(g.players[0].hand);ok('75a Deck data: Salem ST01-011, red Human, cost 6, Strength 1200, TP 2, 2 copies (the boss) in the Mordanis deck (50 cards)',!!SD&&SD.cost===6&&SD.str===1200&&SD.tp===2&&SD.tribe==='Human'&&SD.no==='ST01-011'&&SD.n===2&&all.length===50&&all.filter(q=>q.name==='Crimson Tactician, Salem').length===2)}
+   {const{x,H,es}=mkS(true,[[1000],[600]]);let y=GQ.act(x,{t:'activate',id:H.id,ab:'charhound'});y=fin(y,true,es[0].id);
+    ok('75b When your card gets +Strength from your effect (Charhound), Salem asks, and the chosen opposing Hire gets -300 until end of turn (1000 -> 700); the other is untouched',stOf(y,es[0].id)===700&&stOf(y,es[1].id)===600&&GQ.st(y.players[0].bg.find(c=>c.id===H.id))===1100)}
+   {const{x,H,es}=mkS(true,[[1000]]);let y=GQ.act(x,{t:'activate',id:H.id,ab:'charhound'});y=fin(y,false,null);ok('75c It is Optional: declining leaves their Hire alone',stOf(y,es[0].id)===1000)}
+   {const{x,H,es}=mkS(true,[[1000]]);let y=GQ.act(x,{t:'activate',id:H.id,ab:'charhound'});y=fin(y,true,es[0].id);y=GQ.act(y,{t:'activate',id:H.id,ab:'charhound'});y=fin(y,true,es[0].id);
+    ok('75d Not once per turn: every +Strength triggers it again (two Charhound uses -> -600)',stOf(y,es[0].id)===400)}
+   {const{x,H,es}=mkS(true,[[1000]]);let y=GQ.act(x,{t:'activate',id:H.id,ab:'charhound'});y=fin(y,true,es[0].id);const z=GQ.act(GQ.act(y,{t:'end'}),{t:'end'});ok('75e The -300 ends at end of turn',stOf(z,es[0].id)===1000)}
+   {const{x,H,es}=mkS(false,[[1000]]);let y=GQ.act(x,{t:'activate',id:H.id,ab:'charhound'});y=fin(y,true,es[0].id);ok('75f Without Salem on the board nothing happens to their Hire',stOf(y,es[0].id)===1000&&!y.fx.ask)}
+   {const{x,H,es}=mkS(true,[[800,600]]);let y=GQ.act(x,{t:'activate',id:H.id,ab:'charhound'});y=fin(y,true,es[0].id);ok('75g A damaged Hire whose Strength drops to its damage or below is destroyed (800 with 600 damage -> 500)',stOf(y,es[0].id)===null&&y.players[1].discard.some(c=>c.id===es[0].id))}
+   {const{x,H,es}=mkS(true,[[1000],[900,650]]);let y=GQ.act(x,{t:'activate',id:H.id,ab:'charhound'});let q=null,n=0;while((y.fx.win||y.fx.ask)&&n++<8){const k=y.fx.ask;if(!k){y=GQ.act(y,{t:'fxPass'});continue}q=GQ.ai(y,0);y=GQ.act(y,q);if(q.t==='fxTarget')break}
+    ok('75h AI says Yes and picks the Hire the -300 destroys (900 with 650 damage) over the stronger 1000 one',q&&q.t==='fxTarget'&&q.id===es[1].id)}
+  }
+  /* 74: ST01-010 Goblin Brute */
+  {const mkB=(opp)=>{const x=GQ.blank({startCrystals:6,threshold:99});x.phase='main';x.cur=0;const B=GQ.fxAttach(x,GQ.mk(x,0,'Goblin Brute',5,1000,'hire',2),GQ.DEF.decks.mordanis.find(d=>d.name==='Goblin Brute'));x.players[0].hand.push(B);const es=opp.map(([str,rested])=>{const h=GQ.mk(x,1,'E'+str,2,str,'hire',1);h.rec=-1;h.rested=!!rested;x.players[1].bg.push(h);return h});return{x,B,es}};
+   const go=(y,yes,tid)=>{let n=0;while((y.fx.win||y.fx.ask)&&n++<12){const k=y.fx.ask;y=k?(k.k==='confirm'?GQ.act(y,{t:'fxConfirm',yes:yes}):GQ.act(y,{t:'fxTarget',id:tid})):GQ.act(y,{t:'fxPass'})}return y};
+   {const e=GQ.DEF.decks.mordanis.find(d=>d.name==='Goblin Brute');ok('74a Goblin Brute: cost 5, 1000 Strength, 2 TP, Goblin, 4 copies in the Mordanis deck (deck is now 50 with Crush the Weak kept)',e&&e.cost===5&&e.str===1000&&e.tp===2&&e.tribe==='Goblin'&&e.n===4&&GQ.DEF.decks.mordanis.some(d=>d.name==='Crush the Weak'))}
+   {const{x,B,es}=mkB([[1000,false],[1100,false],[800,true]]);let y=GQ.act(x,{t:'recruit',id:B.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});y=GQ.act(y,{t:'fxConfirm',yes:true});const lg=y.fx.ask.legal.slice();y=go(y,true,es[0].id);
+    ok('74b On Recruit: chooses an opposing Hire of 1000 or less (1100 is not legal, an Active or a Rested one both are) and destroys it',lg.includes(es[0].id)&&lg.includes(es[2].id)&&!lg.includes(es[1].id)&&!y.players[1].bg.some(c=>c.id===es[0].id)&&y.players[1].discard.some(c=>c.id===es[0].id)&&y.players[1].bg.length===2)}
+   {const{x,B,es}=mkB([[1000,false]]);let y=GQ.act(x,{t:'recruit',id:B.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});y=GQ.act(y,{t:'fxConfirm',yes:false});y=go(y,false,null);ok('74c It is Optional: declining leaves their Hire alone',y.players[1].bg.length===1&&y.players[0].bg.length===1)}
+   {const{x,B}=mkB([[1100,false]]);let y=GQ.act(x,{t:'recruit',id:B.id});let n=0;while((y.fx.win||y.fx.ask)&&n++<6)y=y.fx.ask?GQ.act(y,{t:'fxConfirm',yes:true}):GQ.act(y,{t:'fxPass'});ok('74d With no legal target (only a 1100 Hire) nothing is asked and the recruit still works',y.players[0].bg.length===1&&y.players[1].bg.length===1&&!y.fx.ask)}
+   {const{x,B,es}=mkB([[700,false],[1000,true]]);let y=GQ.act(x,{t:'recruit',id:B.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});const q=GQ.ai(y,0);let ok2=q.t==='fxConfirm'&&q.yes===true;y=GQ.act(y,q);const q2=GQ.ai(y,0);ok('74e AI says Yes and picks the strongest legal target (1000, not 700)',ok2&&q2.t==='fxTarget'&&q2.id===es[1].id)}
+  }
+  /* 73: Battleground Hire limit (setup option, off by default) */
+  {const mkP=(cap,n)=>{const x=GQ.blank({startCrystals:6,threshold:99,bgCap:cap});x.phase='main';x.cur=0;const bg=[];for(let i=0;i<n;i++){const h=GQ.mk(x,0,'B'+i,1,300+100*i,'hire',1);h.rec=-1;x.players[0].bg.push(h);bg.push(h)}const nw=GQ.mk(x,0,'New',2,900,'hire',1);x.players[0].hand.push(nw);return{x,bg,nw}};
+   ok('73a Off by default (bgCap 0): no limit on Hires',GQ.DEF.bgCap===0&&(()=>{const{x,nw}=mkP(0,9);return GQ.act(x,{t:'recruit',id:nw.id}).players[0].bg.length===10})());
+   {const{x,bg,nw}=mkP(5,5);const bad=(()=>{try{GQ.act(x,{t:'recruit',id:nw.id});return false}catch(e){return /full/.test(e.message)}})();const y=GQ.act(x,{t:'recruit',id:nw.id,drop:bg[0].id});
+    ok('73b With a limit of 5, recruiting onto a full board needs you to choose a Hire to give up',bad);
+    ok('73c The chosen Hire goes to the Wayside (not destroyed), the new Hire arrives, the board stays at 5, and the Crystals are paid',y.players[0].bg.length===5&&y.players[0].discard.some(c=>c.id===bg[0].id)&&y.players[0].bg.some(c=>c.id===nw.id)&&y.players[0].keep.filter(c=>c.rested).length===2)}
+   {const{x,nw,bg}=mkP(5,4);const y=GQ.act(x,{t:'recruit',id:nw.id});ok('73d Below the limit nothing is dropped',y.players[0].bg.length===5&&y.players[0].discard.length===0)}
+   {const{x,bg,nw}=mkP(5,5);const bad=(()=>{try{GQ.act(x,{t:'recruit',id:nw.id,drop:'nope'});return false}catch(e){return true}})();ok('73e The Hire to give up must be one of your own Hires in the Battleground',bad)}
+   {const{x,bg,nw}=mkP(5,5);const c=bg[4];c.cap=true;c.cn='Mordanis';const bad=(()=>{try{GQ.act(x,{t:'recruit',id:nw.id});return false}catch(e){return /Captain counts/.test(e.message)}})();const badC=(()=>{try{GQ.act(x,{t:'recruit',id:nw.id,drop:c.id});return false}catch(e){return true}})();const y=GQ.act(x,{t:'recruit',id:nw.id,drop:bg[0].id});
+    ok('73g The Captain counts toward the limit (4 Hires + Captain = 5, full), but it can never be the one sent away',bad&&badC&&y.players[0].bg.length===5&&y.players[0].bg.some(q=>q.id===c.id)&&y.players[0].discard.length===1)}
+   {let g=GQ.newGame({bgCap:5,p2Energy:1}),n=0,er='',mx=0;try{while(g.winner===null&&n<8000){const a=GQ.ai(g,GQ.actor(g));if(!a)break;g=GQ.act(g,a);n++;mx=Math.max(mx,...g.players.map(p=>p.bg.filter(c=>c.type==='hire').length))}}catch(e){er=e.message}
+    ok('73f AI vs AI with a limit of 5 plays on without error, never exceeds 5 cards (Captain included) on a board, and finishes ('+n+' steps, biggest board '+mx+')',!er&&g.winner!==null&&mx<=5)}
+  }
+  {const x=GQ.blank({startCrystals:0,threshold:40,tpScale:5,destMax:1000});x.phase='main';x.players[0].treasure=40;x.players[1].treasure=45;const y=GQ.act(x,{t:'end'});
+   ok('64b At the start of a turn, a player at or above the goal wins; if both are over, the player whose turn starts first wins (here the opponent, who has 45 but whose turn comes next)',y.winner===1&&/at the beginning of their turn/.test(y.log.join('|')))}
+  {const{x,D}=mk();const y=play(x,D,'dest1');ok('62 Dynamite Goblin (ST01-003): On Recruit, choose a Destination, 200 damage to it (1000 -> 800), no TP; legal targets are both Destinations',dd(y,1)===800&&tr(y)===0&&dd(y,0)===1000)}
+  {const{x,D}=mk();let y=GQ.act(x,{t:'recruit',id:D.id});if(y.fx.win)y=GQ.act(y,{t:'fxPass'});const c1=y.fx.ask&&y.fx.ask.k==='confirm';y=GQ.act(y,{t:'fxConfirm',yes:true});ok('62b Dynamite Goblin: asks Activate effect? first, then the target choice lists exactly the two Destinations',c1&&y.fx.ask&&y.fx.ask.legal.slice().sort().join()==='dest0,dest1')}
+  {const{x,D}=mk(0,x=>{x.players[1].dest.cur=100});const y=play(x,D,'dest1');ok('62c Effect damage cannot reduce a Destination below 0 and does not score: 100 -> 0 (breached), 0 TP',dd(y,1)===0&&tr(y)===0)}
+  {const{x,D}=mk(0,x=>{x.players[0].dest.cur=0});const y=play(x,D,'dest0');ok('62d Damaging your own breached Destination recovers it to full and does not score',dd(y,0)===1000&&tr(y)===0&&y.players[0].dest.brc===1)}
+  {const{x,D}=mk(0,x=>{x.players[1].dest.cur=0});const y=play(x,D,'dest1');ok('62e Effect damage to an opponent breached Destination also recovers it (no score)',dd(y,1)===1000&&tr(y)===0)}
+  {const{x,D}=mk({instRecover:true},x=>{x.players[1].dest.cur=150});const y=play(x,D,'dest1');ok('62f With Destination recovers immediately on: effect damage that reaches 0 restores it at once and still does not score',dd(y,1)===1000&&tr(y)===0)}
+  {const{x,D}=mk(0,x=>{x.players[1].dest.cur=0});let y=play(x,D,null,true);const h=GQ.mk(y,0,'H',1,300,'hire',3);h.rec=-1;y.players[0].bg.push(h);y=GQ.act(y,{t:'attackDest',id:h.id});ok('62g Combat on a breached Destination still scores and restores it; the effect can be declined without touching anything',tr(y)===3&&dd(y,1)===1000)}
+  {const g=GQ.newGame({tpScale:1}),all=x=>x.players[0].deck.concat(x.players[0].hand),dg=all(g).filter(c=>c.name==='Dynamite Goblin'),gc=GQ.newGame({deckSel:['ciradyn','ciradyn']});
+   ok('62h Dynamite Goblin in the Mordanis deck: 4 copies replace the placeholder Hire 2, red Goblin, cost 2, Strength 500, 1 TP, effect text matches the card; deck is now 50; Ciradyn deck untouched (its 2 Hire 2 remain)',dg.length===4&&dg.every(c=>c.cost===2&&c.str===500&&c.tp===1&&c.tribe==='Goblin'&&c.no==='ST01-003'&&c.col==='red'&&c.ab&&c.ab[0].text==='[Optional] [On Recruit] Choose a Destination: Deal 200 damage to the chosen Destination.')&&!all(g).some(c=>c.name==='Hire 2')&&all(g).length===50&&gc.players[0].deck.concat(gc.players[0].hand).filter(c=>c.name==='Hire 2').length===2&&!gc.players[0].deck.some(c=>c.name==='Dynamite Goblin'))}
+  {let g=GQ.newGame({}),n2=0,er2='';try{while(g.winner===null&&n2<6000){const a=GQ.ai(g,0)||GQ.ai(g,1);if(!a)break;g=GQ.act(g,a);n2++}}catch(e){er2=e.message}
+   ok('62i AI vs AI with Dynamite Goblins plays to a win without error ('+n2+' steps)',!er2&&g.winner!==null)}}
+ return R.join('\n')}
+

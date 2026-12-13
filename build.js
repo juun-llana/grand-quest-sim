@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+// Builds the single playable page from the files in src/.
+//   node build.js                  writes ./index.html (what GitHub Pages serves)
+//   node build.js --out some.html  also writes a copy to some.html (repeat --out for more)
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const src = path.join(__dirname, 'src');
+
+// Catch a typo in any script file by name, before it ends up inside the big page.
+for (const f of fs.readdirSync(src).filter(f => f.endsWith('.js'))) {
+  try { new vm.Script(fs.readFileSync(path.join(src, f), 'utf8'), { filename: 'src/' + f }); }
+  catch (e) { console.error('Syntax error in src/' + f + ': ' + e.message); process.exit(1); }
+}
+
+// index.html is the page shell. Each {{file}} in it is replaced by that file from src/.
+const shell = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
+const html = shell.replace(/\{\{([\w./-]+)\}\}/g, (m, f) => fs.readFileSync(path.join(src, f), 'utf8'));
+
+const outs = [path.join(__dirname, 'index.html')];
+const a = process.argv.slice(2);
+for (let i = 0; i < a.length; i++) if (a[i] === '--out' && a[i + 1]) outs.push(path.resolve(a[++i]));
+for (const o of outs) { fs.writeFileSync(o, html); console.log('wrote ' + o + ' (' + Math.round(html.length / 1024) + ' KB)'); }

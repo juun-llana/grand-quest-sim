@@ -1,0 +1,134 @@
+function placeBar(){const ab=$('actbar'),t=document.querySelector('.side.me .hand');if(ab&&t){ab.style.bottom=Math.max(8,innerHeight-t.getBoundingClientRect().top+6)+'px'}}
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>{if(document.body.classList.contains('mob'))e.preventDefault()},{passive:false}));document.addEventListener('touchmove',e=>{if(e.touches.length>1&&document.body.classList.contains('mob'))e.preventDefault()},{passive:false});
+function setVh(){const v=window.visualViewport;if(v&&v.scale>1.02)return;const h=(v&&v.height)||innerHeight;document.documentElement.style.setProperty('--vh',Math.round(h)+'px');document.documentElement.style.setProperty('--bp',(window.top===window&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone?152:window.top===window?44:16)+'px');if(scrollY)scrollTo(0,0)}
+setVh();addEventListener('orientationchange',()=>setTimeout(()=>{setVh();fit&&document.body.classList.contains('mob')&&fit()},250));if(window.visualViewport){const vz=()=>{setVh();if(document.body.classList.contains('mob'))fit()};visualViewport.addEventListener('resize',()=>{vz();setTimeout(vz,350)});visualViewport.addEventListener('scroll',()=>{if(visualViewport.scale<=1.02&&(visualViewport.offsetTop||visualViewport.offsetLeft||scrollY||scrollX))scrollTo(0,0)})}
+addEventListener('resize',()=>{setVh();if(applyLayout())return render();placeBar();placeMenu();arrowDraw();if(document.body.classList.contains('mob'))fit()});
+function render(){
+ fxSnap();
+ PLAYSET=new Set();try{if(!ui.start)[0,1].forEach(pi=>{if(!isAI(pi))GQ.legalResp(S,pi).forEach(r=>PLAYSET.add(r.id))})}catch(e){}
+ /* Swift: whenever a human player holds priority in an Effect Window and can activate something, remember who and which cards (shown by the top notice and a highlight) */
+ WINSET=new Set();WINACT=null;try{if(!ui.start&&S.winner===null&&S.fx.win&&!S.fx.ask){const a=GQ.actor(S);if(!isAI(a)){const L=GQ.legalResp(S,a);if(L.length){WINACT=a;L.forEach(r=>WINSET.add(r.id))}}}}catch(e){}
+ /* Swift prompt switch off: a window where you could respond is passed for you straight away (no notice, no stop) */
+ if(!ui.swp&&WINACT!==null){WINSET=new Set();WINACT=null;if(!ui.mode&&!ui.swQ&&!relayAway()){ui.swQ=true;setTimeout(()=>{ui.swQ=false;try{if(!ui.swp&&!ui.start&&!ui.mode&&S.winner===null&&S.fx.win&&!S.fx.ask){const a=GQ.actor(S);if(!isAI(a)&&GQ.legalResp(S,a).length)D({t:'fxPass'})}}catch(e){}},0)}}
+ ui.fxLegal=null;try{if(ui.mode==='drop'&&ui.dropFor)ui.fxLegal=S.players[S.cur].bg.filter(h=>h.type==='hire'&&!h.cap).map(h=>h.id);else if(S.fx.ask&&['target','discard'].includes(S.fx.ask.k))ui.fxLegal=S.fx.ask.legal;else if(ui.mode==='fxa'&&ui.fxa){const k=ui.fxa,f=GQ.tryFind(S,k.id),ab=GQ.abilities(f.c).find(x=>x.id===k.ab);ui.fxLegal=GQ.legalIds(S,f.pi,k.id,ab.targets[k.slots[k.i]],k.tg)}}catch(e){ui.fxLegal=null}
+ const fk=focusKey(document.activeElement),tx=($('io')||{}).value,tk=($('dk')||{}).value;
+ const cfm=!!(S.fx.ask&&S.fx.ask.k==='confirm'&&!isAI(S.fx.ask.pi));const win=S.winner!==null&&!ui.winDismissed&&!ui.start,steps=['Ready','Draw / resources','Main','End'],si=S.phase==='draw'?1:2;
+ if(S.winner===null){ui.winDismissed=false;ui.winShown=false}
+ const humanOnly=anyAI()&&!(isAI(0)&&isAI(1)),bot=humanOnly?(isAI(0)?1:0):0,top=1-bot;
+ const canEnd=S.winner===null&&S.phase==='main'&&!S.pending&&!S.fx.win&&!S.fx.ask&&!isAI(S.cur);
+ const turn=S.winner!==null?esc(S.players[S.cur].name)+' — game over':S.players[S.cur].name==='You'?'Your turn':esc(S.players[S.cur].name)+(isAI(S.cur)?AIT():'')+"'s turn";
+ const tl=tools(),hasBtn=/<button/.test(tl),ctx=(ui.mode&&ui.mode!=='attack')||S.fx.ask||S.fx.win||S.pending,sayT=ui.msg?esc(ui.msg):(ctx?esc(hint()):'');
+ const bar=(hasBtn||(ui.msg&&ui.err))?`<div id="actbar" class="${ui.err?'err':''}" role="region" aria-label="Actions">${sayT&&(ui.err||ctx)?`<div class="say" role="status">${sayT}</div>`:''}${hasBtn?`<div class="acts">${tl}</div>`:''}</div>`:'';
+ const mstat=(!hasBtn&&tl)?`<span class="mstat" role="status">${tl}</span>`:(ui.msg&&!ui.err&&!ctx?`<span class="mstat" role="status" title="${esc(ui.msg)}">${esc(ui.msg)}</span>`:'');
+ $('app').innerHTML=`<div id="main" ${(ui.start||win)?'inert':''}>
+  <main id="board" tabindex="-1">${side(top,'opp')}
+   <div class="mid"><div class="mctl" role="toolbar" aria-label="Game controls"><button data-g="drawer" id="dtog" aria-expanded="${!!ui.drawer}" aria-controls="drawer">☰ Menu</button><button data-g="undo" ${hist.length?'':'disabled'} aria-label="Undo">↶</button><button data-g="new" aria-label="New game">＋ New</button><button type="button" class="swt ${ui.swp?'on':''}" role="switch" aria-checked="${!!ui.swp}" data-g="swp" title="Swift prompt: ${ui.swp?'On. You are asked whether to use a Swift effect or Counter Attack when you can.':'Off. You are not asked, so you cannot use Swift effects or Counter Attacks.'}"><i class="swk"></i><span>Swift<span class="swl"> prompt</span></span></button></div>
+    <div class="mc"><span class="banner" role="status" aria-live="polite">${turn}</span><span class="tn">T${S.turn}</span><ol class="steps" aria-label="Turn phases">${steps.map((t,k)=>`<li ${S.winner===null&&k===si?'aria-current="step"':''}>${t}</li>`).join('')}</ol>${canEnd?'<button class="pri end" data-do="end">End turn</button>':''}</div>
+    <div class="mr">${mstat}${fxPanel()?`<div class="fxp" role="region" aria-label="Effect Stack" aria-live="polite">${fxPanel()}</div>`:''}${anyAI()&&!ui.start?`<button data-g="pause" aria-pressed="${ui.paused}">${ui.paused?'▶ Resume':'⏸ Pause AI'}</button><button data-g="step">Step</button>`:''}</div></div>
+   ${side(bot,'me')}</main>${bar}${menuHtml()}${swiftOn()?swiftNote():''}</div>
+  ${ui.start?setupDlg():''}${ui.net?netDlg():''}${win?winDlg():''}${cfm?confirmDlg():''}${pileDlg()}${drawerHtml()}`;
+ placeBar();fit();placeMenu();arrowSync();fxAfter();destFx();if(!swiftOn())ui.swPick=false;ui.swShown=swiftOn()&&!ui.swPick;
+ /* phones have no hover: the preview opens for a selected card that has no action menu, or when Inspect is pressed */
+ if(document.body.classList.contains('mob')){if(ui.insp&&ui.insp===ui.sel&&!ui.start)showPv(ui.insp,innerWidth);else if(ui.sel&&!ui.mode&&!ui.start&&!ui.drawer&&ui.pile==null&&!S.fx.ask&&!menuTarget())showPv(ui.sel,innerWidth);else hidePv()}
+ if(tx)$('io').value=tx;if(tk&&$('dk'))$('dk').value=tk;
+ if(cfm&&!ui.cfmShown){ui.cfmShown=true;ui.focusSel='[data-fxc="1"]'}if(!cfm)ui.cfmShown=false;
+ if(win&&!ui.winShown){ui.winShown=true;ui.focusSel='[data-g="newgame2"]'}
+ const t=ui.focusSel||fk;ui.focusSel=null;if(t){const el=document.querySelector(t);if(el&&el!==document.activeElement)try{el.focus({preventScroll:true})}catch(e){}}
+ if(ui.msg&&ui.msg!==ui.lastMsg){$(ui.err?'alert':'live').textContent=ui.msg;ui.lastMsg=ui.msg}
+ clearTimeout(ui.t);if(!ui.start&&!ui.aiStop&&!ui.paused&&aiNext())ui.t=setTimeout(ui.speed==='instant'?aiRunInstant:aiStep,Math.max({slow:900,normal:450,fast:120,instant:0}[ui.speed],ui.speed==='instant'?0:FXQ.until-performance.now()+60))}
+function fxaBar(){const k=ui.fxa,f=k&&GQ.tryFind(S,k.id),ab=f&&GQ.abilities(f.c).find(x=>x.id===k.ab),sp=ab&&ab.targets[k.slots[k.i]];return `<b>Choose a highlighted target for ${esc(f?f.c.name:'the effect')}${sp&&sp.opt?' (up to 1)':''}.</b> `+(sp&&sp.opt?'<button class="pri" data-fxskip="1">Choose no target</button> ':'')+'<button data-mode="">Cancel (Esc)</button>'}
+function fxTools(pi){const fx=S.fx,nm=esc(S.players[pi].name);let h='';if(ui.mode==='fxa'&&ui.fxa&&!fx.ask)return fxaBar();
+ if(fx.ask&&fx.ask.k==='order'){ui.ord=ui.ord||[];h+=`<b>${nm}: simultaneous triggers. Click them in the order they should resolve (first click resolves first):</b> `+fx.ask.items.filter(i=>!ui.ord.includes(i.tid)).map(i=>`<button class="pri" data-fxo="${i.tid}">${esc(i.name)}</button>`).join(' ')+(ui.ord.length?' <i>chosen: '+ui.ord.length+'</i>':'')}
+ else if(fx.ask&&fx.ask.k==='confirm')h+=`<b>${nm}: answer the Activate effect? prompt.</b>`;
+ else if(fx.ask&&fx.ask.k==='discard')h+=`<b>${nm}: ${esc(fx.ask.name)}: choose 1 card in your hand to discard (highlighted).</b>`;
+ else if(fx.ask)h+=`<b>${nm}: choose a target for ${esc(fx.ask.name)} (highlighted cards).</b>`+(fx.ask.optional?` <button type="button" data-do="fxdecline">Choose no target</button>`:'');
+ else{const w=fx.win;h+=`<b>${nm} has priority</b> (consecutive passes ${w.passes} of 2; ${fx.stack.length} on the stack). `;
+  h+=`<button class="pri" data-fxp="1">Pass</button>`}
+ return h}
+function fxPanel(){const fx=S.fx;if(!fx.stack.length&&!fx.win&&!fx.ask&&!fx.trig.length)return'';
+ return `<b>Effect Stack</b> (top resolves first)${fx.stack.length?`<ol reversed>${fx.stack.slice().reverse().map(e=>`<li>${esc(e.name)}${e.txt?': '+esc(e.txt):''} <i>(${esc(S.players[e.ctrl].name)}${e.kind==='trigger'?', trigger':''})</i></li>`).join('')}</ol>`:' <i>empty</i>'}${fx.trig.length?' · '+fx.trig.length+' trigger(s) waiting to be placed':''}${fx.win?' · window: '+esc(fx.win.reason):''}`}
+function tools(){const cur=S.cur;
+ if(S.winner!==null)return '<b>Game over.</b>';
+ if(S.fx.win&&!S.fx.ask&&swiftOn())return '';/* the top "Activate an effect?" notice already asks */
+ if(S.fx.ask||S.fx.win){const a=GQ.actor(S);return isAI(a)?(ui.aiStop?'AI stopped (see message).':ui.paused?'AI paused. Use Step or Resume.':esc(S.players[a].name)+AIT()+' is responding in the Effect Window…'):fxTools(a)}
+ const bp=!!S.pending,defAI=isAI(1-cur),curAI=isAI(cur);
+ if(curAI&&!(bp&&!defAI))return ui.aiStop?'AI stopped (see message). Undo or use manual edits.':ui.paused?'AI paused. Use Step or Resume.':esc(S.players[cur].name)+AIT()+' is playing…';
+ if(bp&&defAI)return esc(S.players[1-cur].name)+AIT()+' is deciding whether to block…';
+ let h='',f=ui.sel?safeFind(ui.sel):null;const B=(t,x)=>`<button class="pri" data-do="${t}" ${x||''}>`;
+ if(bp){h+=`<b>${esc(S.players[1-cur].name)}: select an Active Blocker Hire, then</b> ${B('block')}Block</button><button data-do="decline">Decline (attack resolves)</button>`}
+ else{if(S.phase==='draw')h+=B('beginMain')+'Draw / resources → Main</button>';
+  if(f&&f.pi===cur&&S.phase==='main'){const c=f.c;
+   if(f.z!=='bg'&&f.z!=='hand'&&f.z!=='capz')GQ.legalResp(S,cur).filter(r=>r.id===c.id).forEach(r=>{h+=`<button data-fxa="${r.id}|${r.ab}">${r.ab==='play'?'Play':'Activate'}${r.text?': '+esc(r.text):''}</button>`});
+   }
+  if(ui.mode==='fxa'&&ui.fxa)h+=fxaBar();else if(ui.mode)h+=` <i>${ui.mode==='attack'?'Click a highlighted Rested Hire or the opposing Destination to attack. ':ui.mode==='drop'?'Your Battleground is full ('+S.cfg.bgCap+', your Captain counts): click one of your highlighted Hires to send to the Wayside and recruit '+esc((safeFind(ui.dropFor)||{c:{name:'the Hire'}}).c.name)+'. ':'Choose a highlighted target. '}</i><button data-mode="">Cancel (Esc)</button>`;}
+ return h}
+function hint(){if(S.winner!==null)return 'The game is over.';if(S.fx.win&&!S.fx.ask&&swiftOn())return '';if(S.fx.ask)return 'An effect needs a choice before play continues.';if(S.fx.win)return 'An Effect Window is open: players alternate responding or passing; after two passes in a row the stack resolves.';if(ui.mode==='fxa')return 'Choose a highlighted target for the ability, or cancel.';if(S.pending)return 'An attack is waiting: the defender picks an Active Blocker, or declines.';
+ if(ui.mode==='rdy1')return 'Choose your Active cost-2 Hire to Rest (highlighted), or cancel.';if(ui.mode==='rdy2')return 'Now choose an Active opposing Hire (highlighted) to Rest, or cancel.';if(ui.mode)return 'Targeting: choose a highlighted card, or cancel.';if(S.phase==='draw')return 'Start of turn: resolve the draw and resources step to begin Main.';
+ return 'Main: select a hand card to recruit, charge or play; click a Battleground Hire to attack (sword) or use its effect (star); or end the turn.'}
+function inspector(){const f=ui.sel&&safeFind(ui.sel);if(!f)return'<i>Select a card to inspect or edit it.</i>';const c=f.c;
+ return `<b>${esc(c.name)} (${c.id}) · ${esc(S.players[f.pi].name)} · ${f.z}</b> <button data-ce="rested|${!c.rested}">Toggle Rested</button><button data-ce="att|${!c.att}">Toggle attacked</button><button data-ce="dmg|${c.dmg+100}">damage +100</button><button data-ce="dmg|${Math.max(0,c.dmg-100)}">damage −100</button><button data-ready="1">Ready (card effect)</button>
+ ${abText(c)?'<br><i>'+esc(abText(c).slice(2))+'</i><br>':''}<label for="mv">Move to</label> <select id="mv">${GQ.ZONES.map(z=>`<option>${z}</option>`).join('')}</select><button data-move="1">Move</button>`}
+function setupDlg(){const u=ui.setup,m=u.mode,tab=ui.sutab||'play';
+ const MC=(v,t,d,sub)=>`<div class="opc ${m===v?'on':'off'}" data-mc="${v}"><label class="mh"><input type="radio" name="mode" value="${v}" ${m===v?'checked':''} ${v==='manual'?'id="su-first"':''}><span class="mt">${t}</span><span class="md">${d}</span></label>${sub?`<div class="msub">${sub}</div>`:''}</div>`;
+ const dis=on=>on?'':'disabled',aiOn=m==='ai1'||m==='ai2';
+ const seat=`<label><input type="radio" name="seat" value="ai1" ${u.seat==='ai1'?'checked':''} ${dis(m==='ai1')}> You go first</label><label><input type="radio" name="seat" value="ai0" ${u.seat==='ai0'?'checked':''} ${dis(m==='ai1')}> AI goes first</label>`;
+ const net=`<label><input type="radio" name="nrole" value="host" ${u.nrole!=='guest'?'checked':''} ${dis(m==='online')}> Host (uses your rules)</label><label><input type="radio" name="nrole" value="guest" ${u.nrole==='guest'?'checked':''} ${dis(m==='online')}> Join a friend</label>`;
+ const num=(id,l,v,min,max,step,hint)=>`<label class="nf" for="${id}"><span>${l}</span><input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${v}" aria-describedby="${id}-h"></label><span id="${id}-h" class="hint">${hint}</span>`;
+ const chk=(id,on,l,hint)=>`<label class="cf"><input type="checkbox" id="${id}" ${on?'checked':''}><span>${l}${hint?`<small>${hint}</small>`:''}</span></label>`;
+ return `<div id="start" role="dialog" aria-modal="true" aria-labelledby="su-t"><div class="box" id="suf" role="group" aria-labelledby="su-t"><h2 id="su-t">New game</h2>
+ ${ui.rejoin?`<div class="rejoin"><div><b>Online game in progress</b><span>Room ${esc(ui.rejoin.sess.code)}, you are Player ${ui.rejoin.me+1}.</span></div><button type="button" class="pri" data-g="rejoin">Rejoin</button><button type="button" data-g="forget">Forget</button></div>`:''}
+ <div class="sutabs" role="tablist"><button type="button" role="tab" data-sutab="play" aria-selected="${tab==='play'}">Players</button><button type="button" role="tab" data-sutab="rules" aria-selected="${tab==='rules'}">Rules &amp; decks</button></div>
+ <div class="supanel" data-supanel="play" ${tab==='play'?'':'hidden'}>
+  <div class="mcs" role="radiogroup" aria-label="Game type">
+   ${MC('manual','Hotseat','You control both players on this device.','')}
+   ${MC('ai1','Vs the AI','Play one player against the computer.',`<div class="srow">${seat}</div>`)}
+   ${MC('ai2','Watch AI vs AI','Two computer players play each other.','')}
+   ${MC('online','Online with a friend','Play over the internet with a room code.',`<div class="srow">${net}</div>`)}
+  </div>
+  <div class="aisec ${aiOn?'':'off'}" id="su-ai"><div class="mt2">AI strength</div><select id="su-lv" ${dis(aiOn)} aria-label="AI strength"><option value="smart" ${u.lv!=='standard'&&u.lv!=='aggro'?'selected':''}>Smart: looks 3 turns ahead (about a second per turn)</option><option value="standard" ${u.lv==='standard'?'selected':''}>Standard: fast one-turn planner</option><option value="aggro" ${u.lv==='aggro'?'selected':''}>Aggressive: swings with every Hire, every turn</option></select><span class="hint">Smart plays the next turns out against guesses of your hidden hand (it does not see your hand). Aggressive attacks with every Hire that can, except Hires whose effect Rests itself, and does not weigh trades.</span></div>
+ </div>
+ <div class="supanel" data-supanel="rules" ${tab==='rules'?'':'hidden'}>
+  <fieldset><legend>Winning and pacing</legend>
+   ${num('su-th','Winning Treasure',u.th,1,999,1,'In TP scale units. Reaching it wins at the start of your next turn.')}
+   ${num('su-sc','TP scale',u.sc,1,100,1,'Each Treasure circle is worth this many points (5: a 2 TP Hire scores 10, goal 40 = 8 circles).')}
+   ${num('su-dm','Destination health',u.dm,100,9999,50,'Each Destination starts at this Strength.')}
+   ${num('su-pt','Player 2 starting Treasure',u.pt,0,998,1,'Helps balance the first-player advantage (0 = off).')}
+   <label class="nf" for="su-cry"><span>Starting basic Crystals</span><select id="su-cry" aria-describedby="su-cry-h">${[0,1,2].map(n=>`<option value="${n}" ${+u.cry===n?'selected':''}>${n}</option>`).join('')}</select></label><span id="su-cry-h" class="hint">With 1 or more, Player 1 starts with all of theirs Rested.</span>
+   ${chk('su-en',u.en,'Player 2 gets a one-time energy marker','Counts as 1 extra Crystal once (only if Player 2 is short), then it is gone.')}
+   ${chk('su-ft',u.ft,'Flatten TP','Every Hire and Captain scores exactly 1 TP.')}
+   ${chk('su-ir',u.ir,'Destination recovers immediately','Reaching 0 scores and refills at once, so there is no free follow-up hit.')}
+  </fieldset>
+  <fieldset><legend>Combat and board</legend>
+   ${chk('su-ss',u.ss,'Summoning sickness','Hires cannot attack the turn they are recruited.')}
+   ${chk('su-as',!u.as,'Attackers take damage','When a Hire attacks a Hire, both deal damage at once (off = only the defender is damaged).')}
+   ${num('su-bc','Battleground Hire limit',u.bc||0,0,12,1,'0 = no limit. The Descended Captain counts. Recruiting onto a full Battleground sends one of your other Hires to the Wayside.')}
+  </fieldset>
+  <fieldset><legend>Decks</legend>${[0,1].map(i=>`<label class="nf" for="su-d${i}"><span>Player ${i+1} deck</span><select id="su-d${i}">${Object.keys(S.cfg.decks).map(k=>`<option value="${k}" ${u['d'+i]===k?'selected':''}>${esc(((S.cfg.decks[k].find(e=>e.cap)||{}).name||k))}</option>`).join('')}</select></label>`).join('')}<span class="hint">Mordanis: tap 1 Crystal to give a Hire +200 Strength this turn. Ciradyn: Rest one of your Active cost-2 Hires (no Crystal cost) to Rest an Active opposing Hire (on his Descended side that Hire also deals no damage this turn). Both decks include four 100 Strength cost-2 Initiates.</span></fieldset>
+ </div>
+ <div class="bar"><button class="pri" type="button" data-g="startgame">Start game</button>${ui.first?'':'<button type="button" data-g="cancelstart">Cancel</button>'}</div><div id="su-err" class="err" role="alert"></div></div></div>`}
+function suSync(){const m=(document.querySelector('input[name="mode"]:checked')||{}).value;document.querySelectorAll('#suf .opc').forEach(e=>{const on=e.dataset.mc===m;e.classList.toggle('on',on);e.classList.toggle('off',!on);e.querySelectorAll('.msub input').forEach(i=>i.disabled=!on)});const ai=m==='ai1'||m==='ai2',s=$('su-ai');if(s){s.classList.toggle('off',!ai);const lv=$('su-lv');if(lv)lv.disabled=!ai}}
+function confirmDlg(){const k=S.fx.ask;return `<div id="fxconfirm" role="alertdialog" aria-modal="true" aria-labelledby="fxc-t" aria-describedby="fxc-d"><div class="box"><h2 id="fxc-t">Activate effect?</h2><p id="fxc-n"><b>${esc(k.name)}</b></p><p id="fxc-d">${esc(k.text)}</p><div class="bar"><button class="pri" data-fxc="1">Yes</button><button data-fxc="0">No</button></div></div></div>`}
+function winDlg(){const w=S.winner,p=S.players[w];return `<div id="win" role="alertdialog" aria-modal="true" aria-labelledby="win-t" aria-describedby="win-d"><div class="box"><h2 id="win-t">${p.name==='You'?'You win!':esc(p.name)+' wins!'}</h2><p id="win-d">Reached ${p.treasure} of ${S.cfg.threshold} Treasure on turn ${S.turn}. Final Treasure: ${esc(S.players[0].name)} ${S.players[0].treasure}, ${esc(S.players[1].name)} ${S.players[1].treasure}.</p><div class="bar"><button class="pri" data-g="newgame2">Play again</button><button data-g="dismisswin">View final board</button></div></div></div>`}
+const focusKey=el=>{if(!el||el===document.body||!el.getAttribute)return null;for(const a of ['id','data-id','data-tab','data-dbg','data-do','data-mode','data-adj','data-cry','data-lock','data-ce','data-g','data-move','data-ready','data-cfg']){const v=el.getAttribute(a);if(v!==null)return `[${a}="${v}"]`}return null};
+function aiNext(){if(!S.ai||S.winner!==null||S.ai.lvl==='remote')return null;const o=S.ai.lvl==='standard'?undefined:S.ai.lvl==='aggro'?{aggro:true}:{search:true,K:8,depth:3,N:6};for(const sd of [0,1])if(isAI(sd)){const a=GQ.ai(S,sd,o);if(a)return a}return null}
+function aiApply(a){try{const B=S;S=GQ.act(S,a);fxNote(a,B);ui.msg=S.log[S.log.length-1];ui.err=false;return true}catch(e){ui.aiStop=true;ui.msg='AI error: '+e.message;ui.err=true;return false}}
+function aiStep(){const a=aiNext();if(a)aiApply(a);render()}
+function aiRunInstant(){let n=0,a;while(n++<8000&&(a=aiNext())){if(!aiApply(a))break}render()}
+function startFromForm(){const mode=document.querySelector('input[name="mode"]:checked').value,nrole=(document.querySelector('input[name="nrole"]:checked')||{}).value||'host',th=Number($('su-th').value),sc=Number($('su-sc').value),dm=Number($('su-dm').value),ss=$('su-ss').checked,as=!$('su-as').checked,ft=$('su-ft').checked,ir=$('su-ir').checked,en=$('su-en').checked,err=$('su-err');
+ ['su-th','su-sc','su-dm','su-pt','su-bc'].forEach(i=>$(i).removeAttribute('aria-invalid'));
+ if(!Number.isInteger(th)||th<1||th>999){err.textContent='Winning Treasure must be a whole number from 1 to 999.';$('su-th').setAttribute('aria-invalid','true');$('su-th').focus();return}
+ if(!Number.isInteger(sc)||sc<1||sc>100){err.textContent='TP scale must be a whole number from 1 to 100.';$('su-sc').setAttribute('aria-invalid','true');$('su-sc').focus();return}
+ if(!Number.isInteger(dm)||dm<100||dm>9999){err.textContent='Destination health must be a whole number from 100 to 9999.';$('su-dm').setAttribute('aria-invalid','true');$('su-dm').focus();return}
+ const pt=Number($('su-pt').value);if(!Number.isInteger(pt)||pt<0||pt>=th){err.textContent='Player 2 starting Treasure must be a whole number from 0 to '+(th-1)+' (less than the winning Treasure).';$('su-pt').setAttribute('aria-invalid','true');$('su-pt').focus();return}
+ const bc=Number($('su-bc').value);if(!Number.isInteger(bc)||bc<0||bc>12){err.textContent='Battleground Hire limit must be a whole number from 0 (no limit) to 12.';$('su-bc').setAttribute('aria-invalid','true');$('su-bc').focus();return}
+ if(mode==='online'&&nrole==='guest'){ui.setup=Object.assign({},ui.setup,{mode,nrole});ui.start=false;ui.net={role:'guest',state:'join'};return render()}
+ const sr=document.querySelector('input[name="seat"]:checked'),seat=sr?sr.value:'ai1';const d0=$('su-d0').value,d1=$('su-d1').value;const lv=$('su-lv').value;const cry=Math.max(0,Math.min(2,Number($('su-cry').value)||0));ui.setup={mode,nrole,seat,cry,th,sc,dm,pt,bc,ss,as,ft,ir,en,d0,d1,lv};hist=[];netClose();S=GQ.newGame(Object.assign({},S.cfg,{threshold:th,tpScale:sc,destMax:dm,p2Treasure:pt,bgCap:bc,startCrystals:cry,p1Rested:cry,summoningSickness:ss,atkSafe:as,flatTp:ft,instRecover:ir,p2Energy:en?1:0,deckSel:[d0,d1]}));
+ if(mode==='online'){S.players[0].name='You';S.players[1].name='Friend';ui.start=false;ui.net={role:'host',state:'starting'};render();try{netHostAny()}catch(e){ui.net.err=e.message;render()}return}
+ if(mode==='ai1'){const sd=+seat.slice(2);S.ai={seats:[sd===0,sd===1],show:false,lvl:lv};S.players[sd].name='AI';S.players[1-sd].name='You'}
+ else if(mode==='ai2'){S.ai={seats:[true,true],show:true,lvl:lv};S.players[0].name='AI 1';S.players[1].name='AI 2'}
+ ui.sel=null;ui.mode=null;ui.start=false;ui.first=false;ui.aiStop=false;ui.paused=false;ui.msg='New game started. '+S.log[0];ui.err=false;ui.focusSel='#board';render()}
+document.addEventListener('keydown',e=>{const t=e.target;
+ if(e.key==='Enter'&&t.id==='nt-code'){e.preventDefault();const b=document.querySelector('[data-net="joinpeer"]');if(b)b.click();return}
+ if(e.key==='Enter'&&t.tagName==='INPUT'&&t.type==='number'&&t.closest&&t.closest('#suf')){e.preventDefault();startFromForm();return}
+ if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('[data-id][role="button"]')){e.preventDefault();t.click();return}
+ if(e.key==='Escape'){if(ui.pile!=null){ui.pile=null;render()}else if(ui.mode){ui.mode=null;ui.rest=null;ui.fxa=null;render()}else if(ui.sel&&!ui.drawer){ui.sel=null;ui.menu=null;render()}else if(ui.drawer){ui.drawer=false;ui.focusSel='#dtog';render()}else if(ui.start&&!ui.first){ui.start=false;render()}else if(S.winner!==null&&!ui.winDismissed){ui.winDismissed=true;render()}}});

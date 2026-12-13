@@ -1,0 +1,48 @@
+# Grand Quest playtest simulator
+
+A card-game playtest simulator: play against an AI, watch AI games, or play a friend online.
+Open `index.html` in a browser to play. It is one self-contained page and needs no server.
+
+## Where things live
+
+`index.html` is **built**. Do not edit it by hand. Edit the files in `src/`, then run the build.
+
+| File in `src/` | What it holds |
+| --- | --- |
+| `index.html` | The page shell. Each `{{file}}` in it is replaced by that file when building. |
+| `styles.css`, `mobile.css` | All styling. `mobile.css` is the phone layout. |
+| `engine.js` | The rules engine `GQ`: card data, core rules, the effects engine, the AIs, save-state migration. No screen code. |
+| `tests.js` | The rules acceptance tests (`runTests`). |
+| `ui-state.js` | Screen state, layout mode, preferences. |
+| `net.js` | Online play: Cloudflare relay (reconnect, rejoin), PeerJS room codes, manual codes. |
+| `ui-dispatch.js` | `D(action)`, the one place the screen sends a move to the engine. |
+| `art-data.js`, `art.js` | The built-in card art (large) and the code that picks art for a card. |
+| `cards.js`, `table.js` | Drawing cards, the hover preview, one player's half of the table. |
+| `drawer.js`, `menus.js` | The side menu and the card pop-up menus. |
+| `arrow.js`, `fx.js` | The attack arrow and all animation and feedback effects. |
+| `render.js` | The main `render()`, dialogs (New game, win), starting a game, AI driver. |
+| `events.js` | Click, keyboard and touch handling. |
+| `help.js`, `init.js` | The in-game rules text and the startup code. |
+| `vendor/peerjs.min.js` | PeerJS 1.5.5 (MIT), inlined for the room-code fallback. |
+
+All the `.js` files are joined in that order into one script, so they share names like one big file.
+The order is the order in `src/index.html`.
+
+## Everyday commands
+
+```
+node build.js     # rebuild index.html from src/
+node tests/run.js # run the rules tests (about a minute, no browser needed)
+```
+
+To also write the page somewhere else: `node build.js --out path/to/copy.html`.
+`build.js` checks every script file for typos first and names the file if there is one.
+
+## Online play
+
+`relay/` is the small Cloudflare Worker that passes moves between two players. See `relay/README.md`.
+The game finds it through `RELAY_URL` in `src/net.js`.
+
+## Notes
+
+`GRAND-QUEST-EFFECTS.md` records how every card effect and rule change works.

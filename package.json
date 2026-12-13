@@ -1,0 +1,9 @@
+{
+  "name": "grand-quest-sim",
+  "private": true,
+  "description": "Grand Quest card game playtest simulator",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node tests/run.js"
+  }
+}
