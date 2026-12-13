@@ -1747,7 +1747,15 @@ const NET={on:false,pc:null,dc:null,role:null,me:0,n:0,cfg:null};
 const RTC=window.RTCPeerConnection||window.webkitRTCPeerConnection||window.mozRTCPeerConnection;const NOP='Online play needs WebRTC, and this page is blocking it (common inside the Claude artifact viewer or an in-app browser). Download the HTML file and open it in Safari, Chrome or Firefox.';
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 function netGather(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete')r()});setTimeout(r,5000)})}
-const netEnc=d=>btoa(JSON.stringify(d)),netDec=t=>JSON.parse(atob(t.replace(/\s+/g,'')));
+const netEnc=d=>{const L=d.sdp.split(/\r?\n/),g=k=>{const l=L.find(x=>x.startsWith('a='+k+':'));return l?l.slice(k.length+3):''};
+ const fp=g('fingerprint').split(' ')[1].split(':').map(x=>parseInt(x,16)),fb=btoa(String.fromCharCode(...fp)).replace(/=+$/,'');
+ const cs=L.filter(x=>x.startsWith('a=candidate:')).map(x=>x.slice(12).split(' ')).filter(f=>f[2].toLowerCase()==='udp'&&f[1]==='1').map(f=>[f[0],f[3],f[4],f[5],f[7]].join(','));
+ return [g('ice-ufrag'),g('ice-pwd'),fb,cs.join(';')].join('|')};
+const netDec=(t,type)=>{const [u,p,fb,cs]=t.replace(/\s+/g,'').split('|');if(!u||!p||!fb)throw Error('code is incomplete');
+ const raw=atob(fb),fp=[...raw].map(c=>c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0')).join(':');
+ const cands=(cs||'').split(';').filter(Boolean).map(c=>{const f=c.split(',');return 'a=candidate:'+f[0]+' 1 udp '+f[1]+' '+f[2]+' '+f[3]+' typ '+f[4]});
+ const sdp=['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','a=msid-semantic: WMS','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0','a=ice-ufrag:'+u,'a=ice-pwd:'+p,'a=fingerprint:sha-256 '+fp,'a=setup:'+(type==='offer'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',...cands,''].join('\r\n');
+ return {type,sdp}};
 function netClose(){try{NET.dc&&NET.dc.close()}catch(e){}try{NET.pc&&NET.pc.close()}catch(e){}NET.on=false;NET.pc=NET.dc=null}
 function netSend(m){if(NET.dc&&NET.dc.readyState==='open')NET.dc.send(JSON.stringify(m))}
 function netWire(dc){NET.dc=dc;
@@ -1759,8 +1767,8 @@ function netWire(dc){NET.dc=dc;
  dc.onclose=()=>{if(NET.on){NET.on=false;ui.msg='Your friend disconnected.';ui.err=true;render()}else if(ui.net){ui.net.state='closed';render()}}}
 function netSetup(){NET.on=true;const me=NET.me;S.ai={seats:[me!==0,me!==1],show:false,lvl:'remote'};S.players[me].name='You';S.players[1-me].name='Friend'}
 async function netHost(){netClose();NET.role='host';const pc=NET.pc=(()=>{if(!RTC)throw Error(NOP);return new RTC(ICE)})();netWire(pc.createDataChannel('gq'));await pc.setLocalDescription(await pc.createOffer());await netGather(pc);ui.net.code=netEnc(pc.localDescription);ui.net.state='offer';render()}
-async function netJoin(txt){netClose();NET.role='guest';const pc=NET.pc=(()=>{if(!RTC)throw Error(NOP);return new RTC(ICE)})();pc.ondatachannel=e=>netWire(e.channel);await pc.setRemoteDescription(netDec(txt));await pc.setLocalDescription(await pc.createAnswer());await netGather(pc);ui.net.code=netEnc(pc.localDescription);ui.net.state='answer';render()}
-async function netFinish(txt){await NET.pc.setRemoteDescription(netDec(txt));ui.net.state='connecting';render()}
+async function netJoin(txt){netClose();NET.role='guest';const pc=NET.pc=(()=>{if(!RTC)throw Error(NOP);return new RTC(ICE)})();pc.ondatachannel=e=>netWire(e.channel);await pc.setRemoteDescription(netDec(txt,'offer'));await pc.setLocalDescription(await pc.createAnswer());await netGather(pc);ui.net.code=netEnc(pc.localDescription);ui.net.state='answer';render()}
+async function netFinish(txt){await NET.pc.setRemoteDescription(netDec(txt,'answer'));ui.net.state='connecting';render()}
 function netDlg(){const n=ui.net,host=n.role==='host';let body='';
  if(host){body=n.state==='starting'?'<p>Creating your invite code…</p>':n.state==='offer'?`<p>1. Send this code to your friend (message, chat, anything).</p><textarea id="nt-out" readonly rows="4">${esc(n.code)}</textarea><div class="bar"><button type="button" data-net="copy">Copy code</button></div><p>2. Paste the code they send back here:</p><textarea id="nt-in" rows="4" placeholder="Paste your friend's reply code"></textarea><div class="bar"><button class="pri" type="button" data-net="finish">Connect</button></div>`:`<p>Connecting… the game starts when the link opens. If this takes more than 20 seconds, cancel and try again (some networks block direct connections).</p>`}
  else{body=n.state==='answer'?`<p>Send this reply code back to the host. The game starts as soon as they press Connect.</p><textarea id="nt-out" readonly rows="4">${esc(n.code)}</textarea><div class="bar"><button type="button" data-net="copy">Copy code</button></div>`:n.state==='starting'?'<p>Creating your reply code…</p>':`<p>Paste the invite code your friend sent you:</p><textarea id="nt-in" rows="4" placeholder="Paste the host's invite code"></textarea><div class="bar"><button class="pri" type="button" data-net="join">Create reply code</button></div>`}
