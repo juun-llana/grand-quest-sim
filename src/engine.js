@@ -2407,7 +2407,7 @@ const GQ = (() => {
    ====================================================================== */
   // THE ENTRY POINT. act(state, action) returns a new state, or throws Error('why not').
   // Action types (a.t): recruit, action, attack, attackDest, block, decline, charge, end, descend,
-  // capAbility, activate, fxPass, fxOrder, fxTarget, fxConfirm, plus manual tools: crystal, lock, adj,
+  // capAbility, activate, fxPass, fxOrder, fxTarget, fxConfirm, concede, plus manual tools: crystal, lock, adj,
   // card, move, cfg, phase, draw, ready, beginMain.
   function act(s0, a) {
     const s = clone(s0),
@@ -2423,6 +2423,7 @@ const GQ = (() => {
     if (
       (s.fx.win || s.fx.ask) &&
       ![
+        'concede',
         'activate',
         'fxPass',
         'fxOrder',
@@ -2693,6 +2694,27 @@ const GQ = (() => {
             ' Crystals) into the Battleground' +
             (f.rush === false ? '; summoning sickness applies' : '; it can attack this turn')
         );
+        break;
+      }
+      case 'concede': {
+        // a.pi gives up: the other player wins at once (allowed at any time, even inside an Effect Window)
+        if (a.pi !== 0 && a.pi !== 1) E('Pick which player concedes');
+        s.winner = 1 - a.pi;
+        s.conceded = a.pi;
+        L(
+          s,
+          '*** ' + s.players[a.pi].name + ' concedes. ' + s.players[s.winner].name + ' wins ***'
+        );
+        Object.assign(s.fx, {
+          win: null,
+          ask: null,
+          pend: null,
+          stack: [],
+          trig: [],
+          placing: null,
+          next: null,
+        });
+        s.pending = null;
         break;
       }
       case 'lock':

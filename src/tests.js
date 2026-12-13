@@ -4388,6 +4388,47 @@ function runTests() {
       );
     }
   }
+  /* 73: Concede */
+  {
+    const g = GQ.newGame({});
+    const a = GQ.act(g, { t: 'concede', pi: 0 });
+    ok(
+      '73a Player 1 concedes: Player 2 wins at once, the log says so, and nothing more can be played',
+      a.winner === 1 &&
+        a.conceded === 0 &&
+        a.log.some(l => l.includes('concedes')) &&
+        (() => {
+          try {
+            GQ.act(a, { t: 'end' });
+            return false;
+          } catch (e) {
+            return /Game over/.test(e.message);
+          }
+        })()
+    );
+    const b = GQ.act(g, { t: 'concede', pi: 1 });
+    ok(
+      '73b The player whose turn it is not can concede too (Player 2 concedes, Player 1 wins)',
+      b.winner === 0
+    );
+    let bad = '';
+    try {
+      GQ.act(g, { t: 'concede' });
+    } catch (e) {
+      bad = e.message;
+    }
+    ok('73c Conceding without saying who is refused', !!bad);
+    {
+      // inside an open Effect Window, with an ask pending: concede still works and clears everything
+      let x = GQ.newGame({});
+      x.fx.win = { pi: 0, passes: 0, reason: 'test' };
+      const y = GQ.act(x, { t: 'concede', pi: 0 });
+      ok(
+        '73d Concede works inside an Effect Window and closes it',
+        y.winner === 1 && !y.fx.win && !y.fx.ask
+      );
+    }
+  }
   /* 72: Lavalin Castle (ST01-016) */
   {
     const CE = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-016');

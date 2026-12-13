@@ -170,7 +170,7 @@ function render() {
         : '';
   $('app').innerHTML = `<div id="main" ${ui.start || win ? 'inert' : ''}>
   <main id="board" tabindex="-1">${side(top, 'opp')}
-   <div class="mid"><div class="mctl" role="toolbar" aria-label="Game controls"><button data-g="drawer" id="dtog" aria-expanded="${!!ui.drawer}" aria-controls="drawer">☰ Menu</button><button data-g="undo" ${hist.length ? '' : 'disabled'} aria-label="Undo">↶</button><button data-g="new" aria-label="New game">＋ New</button><button type="button" class="swt ${ui.swp ? 'on' : ''}" role="switch" aria-checked="${!!ui.swp}" data-g="swp" title="Swift prompt: ${ui.swp ? 'On. You are asked whether to use a Swift effect or Counter Attack when you can.' : 'Off. You are not asked, so you cannot use Swift effects or Counter Attacks.'}"><i class="swk"></i><span>Swift<span class="swl"> prompt</span></span></button></div>
+   <div class="mid"><div class="mctl" role="toolbar" aria-label="Game controls"><button data-g="drawer" id="dtog" aria-expanded="${!!ui.drawer}" aria-controls="drawer">☰ Menu</button><button data-g="undo" ${hist.length ? '' : 'disabled'} aria-label="Undo">↶</button><button data-g="new" aria-label="New game">＋ New</button>${S.winner === null && localSeat() !== null ? `<button type="button" data-g="concede" class="${ui.cc ? 'danger' : ''}" aria-label="${ui.cc ? 'Press again to concede the game' : 'Concede the game'}">${ui.cc ? 'Sure?' : 'Concede'}</button>` : ''}<button type="button" class="swt ${ui.swp ? 'on' : ''}" role="switch" aria-checked="${!!ui.swp}" data-g="swp" title="Swift prompt: ${ui.swp ? 'On. You are asked whether to use a Swift effect or Counter Attack when you can.' : 'Off. You are not asked, so you cannot use Swift effects or Counter Attacks.'}"><i class="swk"></i><span>Swift<span class="swl"> prompt</span></span></button></div>
     <div class="mc"><span class="banner" role="status" aria-live="polite">${turn}</span><span class="tn">T${S.turn}</span><ol class="steps" aria-label="Turn phases">${steps.map((t, k) => `<li ${S.winner === null && k === si ? 'aria-current="step"' : ''}>${t}</li>`).join('')}</ol>${canEnd ? '<button class="pri end" data-do="end">End turn</button>' : ''}</div>
     <div class="mr">${mstat}${fxPanel() ? `<div class="fxp" role="region" aria-label="Effect Stack" aria-live="polite">${fxPanel()}</div>` : ''}${anyAI() && !ui.start ? `<button data-g="pause" aria-pressed="${ui.paused}">${ui.paused ? '▶ Resume' : '⏸ Pause AI'}</button><button data-g="step">Step</button>` : ''}</div></div>
    ${side(bot, 'me')}</main>${bar}${menuHtml()}${swiftOn() ? swiftNote() : ''}</div>
@@ -207,7 +207,7 @@ function render() {
   if (!cfm) ui.cfmShown = false;
   if (win && !ui.winShown) {
     ui.winShown = true;
-    ui.focusSel = '[data-g="newgame2"]';
+    ui.focusSel = '[data-g="rematch"]';
   }
   const t = ui.focusSel || fk;
   ui.focusSel = null;
@@ -296,7 +296,8 @@ function fxPanel() {
 // The row of action buttons under the board (changes with the phase and who is to move).
 function tools() {
   const cur = S.cur;
-  if (S.winner !== null) return '<b>Game over.</b>';
+  if (S.winner !== null)
+    return `<b>Game over.</b> <button class="pri" data-g="rematch">${rematchLabel()}</button>`;
   if (S.fx.win && !S.fx.ask && swiftOn())
     return ''; /* the top "Activate an effect?" notice already asks */
   if (S.fx.ask || S.fx.win) {
@@ -449,11 +450,36 @@ function confirmDlg() {
   const k = S.fx.ask;
   return `<div id="fxconfirm" role="alertdialog" aria-modal="true" aria-labelledby="fxc-t" aria-describedby="fxc-d"><div class="box"><h2 id="fxc-t">Activate effect?</h2><p id="fxc-n"><b>${esc(k.name)}</b></p><p id="fxc-d">${esc(k.text)}</p><div class="bar"><button class="pri" data-fxc="1">Yes</button><button data-fxc="0">No</button></div></div></div>`;
 }
+// The text of the Rematch button. Online, both players must press it.
+function rematchLabel() {
+  return !NET.on
+    ? 'Rematch'
+    : NET.rmMine
+      ? 'Waiting for your friend…'
+      : NET.rmPeer
+        ? 'Accept rematch'
+        : 'Rematch';
+}
+// Rematch: a new game with exactly the same settings, decks, players and AI. Online it waits until both press it.
+function rematch() {
+  if (S.winner === null) return;
+  if (NET.on) return rematchOnline();
+  const old = S;
+  hist = [];
+  FXQ.atk = null;
+  S = GQ.newGame(Object.assign({}, old.cfg));
+  S.ai = old.ai;
+  S.players.forEach((q, i) => (q.name = old.players[i].name));
+  Object.assign(ui, { sel: null, mode: null, menu: null, start: false, first: false });
+  Object.assign(ui, { aiStop: false, paused: false, err: false, cc: false, focusSel: '#board' });
+  ui.msg = 'Rematch started. ' + S.log[0];
+  render();
+}
 // The Game over dialog.
 function winDlg() {
   const w = S.winner,
     p = S.players[w];
-  return `<div id="win" role="alertdialog" aria-modal="true" aria-labelledby="win-t" aria-describedby="win-d"><div class="box"><h2 id="win-t">${p.name === 'You' ? 'You win!' : esc(p.name) + ' wins!'}</h2><p id="win-d">Reached ${p.treasure} of ${S.cfg.threshold} Treasure on turn ${S.turn}. Final Treasure: ${esc(S.players[0].name)} ${S.players[0].treasure}, ${esc(S.players[1].name)} ${S.players[1].treasure}.</p><div class="bar"><button class="pri" data-g="newgame2">Play again</button><button data-g="dismisswin">View final board</button></div></div></div>`;
+  return `<div id="win" role="alertdialog" aria-modal="true" aria-labelledby="win-t" aria-describedby="win-d"><div class="box"><h2 id="win-t">${p.name === 'You' ? 'You win!' : esc(p.name) + ' wins!'}</h2><p id="win-d">${S.conceded !== undefined ? esc(S.players[S.conceded].name) + ' conceded on turn ' + S.turn + '.' : 'Reached ' + p.treasure + ' of ' + S.cfg.threshold + ' Treasure on turn ' + S.turn + '.'} Final Treasure: ${esc(S.players[0].name)} ${S.players[0].treasure}, ${esc(S.players[1].name)} ${S.players[1].treasure}.</p><div class="bar"><button class="pri" data-g="rematch" ${NET.on && NET.rmMine ? 'disabled' : ''}>${rematchLabel()}</button><button data-g="newgame2">New game</button><button data-g="dismisswin">View final board</button></div></div></div>`;
 }
 // Remembers which element had keyboard focus so render() can put it back.
 const focusKey = el => {
@@ -526,6 +552,16 @@ function aiRunInstant() {
   }
   render();
 }
+// Shows one tab of the New game box (play = Players, rules = Rules) and remembers it.
+function suTab(name) {
+  ui.sutab = name;
+  document
+    .querySelectorAll('#suf [data-sutab]')
+    .forEach(b => b.setAttribute('aria-selected', String(b.dataset.sutab === name)));
+  document
+    .querySelectorAll('#suf [data-supanel]')
+    .forEach(p => (p.hidden = p.dataset.supanel !== name));
+}
 // Reads the New game form, checks the numbers, and starts the game.
 function startFromForm() {
   const mode = document.querySelector('input[name="mode"]:checked').value,
@@ -543,18 +579,21 @@ function startFromForm() {
   if (!Number.isInteger(th) || th < 1 || th > 999) {
     err.textContent = 'Winning Treasure must be a whole number from 1 to 999.';
     $('su-th').setAttribute('aria-invalid', 'true');
+    suTab('rules');
     $('su-th').focus();
     return;
   }
   if (!Number.isInteger(sc) || sc < 1 || sc > 100) {
     err.textContent = 'TP scale must be a whole number from 1 to 100.';
     $('su-sc').setAttribute('aria-invalid', 'true');
+    suTab('rules');
     $('su-sc').focus();
     return;
   }
   if (!Number.isInteger(dm) || dm < 100 || dm > 9999) {
     err.textContent = 'Destination health must be a whole number from 100 to 9999.';
     $('su-dm').setAttribute('aria-invalid', 'true');
+    suTab('rules');
     $('su-dm').focus();
     return;
   }
@@ -565,6 +604,7 @@ function startFromForm() {
       (th - 1) +
       ' (less than the winning Treasure).';
     $('su-pt').setAttribute('aria-invalid', 'true');
+    suTab('rules');
     $('su-pt').focus();
     return;
   }
@@ -572,6 +612,7 @@ function startFromForm() {
   if (!Number.isInteger(bc) || bc < 0 || bc > 12) {
     err.textContent = 'Battleground Hire limit must be a whole number from 0 (no limit) to 12.';
     $('su-bc').setAttribute('aria-invalid', 'true');
+    suTab('rules');
     $('su-bc').focus();
     return;
   }

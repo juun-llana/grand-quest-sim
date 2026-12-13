@@ -390,3 +390,10 @@ Red Sustainable, cost 2, 2 copies. Text: [Optional] When your card's strength is
 - Deck: Cave Goblin cut from 4 to 2 copies to make room; the Mordanis deck is still 50 cards.
 - AI: plays a Castle from hand when it costs no Hire play and none is out yet; it always answers Yes to the optional prompt.
 - Tests 72a to 72g.
+
+## Concede, Rematch and the Rules-tab fix
+
+- **Concede** is an engine action (`{t:'concede', pi}`), so it works online like any move: the other player wins at once, the log says who conceded, and open Effect Windows are cleared. The button sits next to Menu / Undo / New and needs two presses (the first shows "Sure?" for 4 seconds). It is hidden in AI vs AI. Seat: your own seat online, the human seat against the AI, the player to move in hotseat.
+- **Rematch** starts a new game with exactly the same settings, decks, names and AI. It is in the game-over box (now Rematch / New game / View final board) and next to "Game over." on the board. Online, both players must press it (the button shows "Waiting for your friend..." / "Accept rematch"); then the host deals the new game.
+- **Rules tab bug fixed:** a bad number on the Rules tab now switches to that tab before the error is shown.
+- Tests 73a to 73d.

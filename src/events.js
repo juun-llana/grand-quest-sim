@@ -162,13 +162,7 @@ document.addEventListener(
     const tb = e.target.closest && e.target.closest('[data-sutab]');
     if (!tb) return;
     e.stopPropagation();
-    ui.sutab = tb.dataset.sutab;
-    document
-      .querySelectorAll('#suf [data-sutab]')
-      .forEach(b => b.setAttribute('aria-selected', String(b === tb)));
-    document
-      .querySelectorAll('#suf [data-supanel]')
-      .forEach(p => (p.hidden = p.dataset.supanel !== ui.sutab));
+    suTab(tb.dataset.sutab);
   },
   true
 );
@@ -471,6 +465,23 @@ document.addEventListener('click', e => {
       if (S.winner !== null) ui.winDismissed = true;
       ui.focusSel = 'input[name="mode"]:checked';
       return render();
+    }
+    if (g === 'rematch') return rematch();
+    if (g === 'concede') {
+      // two presses: the first arms the button for 4 seconds, the second gives up the game
+      if (!ui.cc) {
+        ui.cc = true;
+        setTimeout(() => {
+          if (ui.cc) {
+            ui.cc = false;
+            render();
+          }
+        }, 4000);
+        return render();
+      }
+      ui.cc = false;
+      const me = localSeat();
+      return me === null ? render() : D({ t: 'concede', pi: me });
     }
     if (g === 'rejoin') return netRejoin();
     if (g === 'forget') {

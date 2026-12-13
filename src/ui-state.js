@@ -44,6 +44,7 @@ let S = GQ.newGame(),
     tab: 'log',
     debug: false,
     winDismissed: false,
+    cc: false, // the Concede button has been pressed once and is waiting for a second press
     winShown: false,
     setup: {
       mode: 'manual',
@@ -120,4 +121,8 @@ function applyPrefs() {
 }
 
 // ' (AI)' suffix for names of computer players; empty for a remote human friend.
+// Which seat the person at this screen plays, or null when nobody does (AI vs AI).
+// Online it is your own seat; against the AI it is the human seat; hotseat it is whoever's turn it is.
+const localSeat = () =>
+  NET.on ? NET.me : !anyAI() ? S.cur : isAI(0) && isAI(1) ? null : isAI(0) ? 1 : 0;
 const AIT = () => (S.ai && S.ai.lvl === 'remote' ? '' : ' (AI)');

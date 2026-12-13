@@ -77,6 +77,7 @@ const netDec = (t, type) => {
 };
 // Ends any online connection (relay, PeerJS or manual) and forgets the saved game.
 function netClose() {
+  NET.rmMine = NET.rmPeer = false;
   try {
     NET.dc && NET.dc.close();
   } catch (e) {}
@@ -122,6 +123,13 @@ function netSend(m) {
 // Handles every message from the other player: 'init' (starting state), 'ready', 'act' (their move,
 // which we apply to our own copy), 'hello' / 'sync' (catching up after a dropped connection).
 function netHandle(m) {
+  if (m.k === 'rematch' && NET.on) {
+    NET.rmPeer = true;
+    if (NET.role === 'host' && NET.rmMine) return rematchHost();
+    ui.msg = 'Your friend wants a rematch. Press Rematch to accept.';
+    ui.err = false;
+    return render();
+  }
   if (m.k === 'init' && NET.role === 'guest') {
     FXQ.atk = null;
     hist = [];
@@ -132,13 +140,14 @@ function netHandle(m) {
     ui.start = false;
     ui.first = false;
     ui.net = null;
-    ui.msg = 'Connected. You are Player 2.';
+    NET.rmMine = NET.rmPeer = false;
+    ui.msg = m.rm ? 'Rematch started. You are Player 2.' : 'Connected. You are Player 2.';
     ui.err = false;
     ui.sel = null;
     ui.mode = null;
     render();
     netSave();
-    netSend({ k: 'ready' });
+    netSend({ k: 'ready', rm: !!m.rm });
   } else if (m.k === 'ready' && NET.role === 'host') {
     NET.me = 0;
     NET.n = 0;
@@ -146,7 +155,7 @@ function netHandle(m) {
     ui.start = false;
     ui.first = false;
     ui.net = null;
-    ui.msg = 'Connected. You are Player 1.';
+    ui.msg = m.rm ? 'Rematch started. You are Player 1.' : 'Connected. You are Player 1.';
     ui.err = false;
     ui.sel = null;
     ui.mode = null;
@@ -192,6 +201,30 @@ function netHandle(m) {
     }
     render();
   }
+}
+// Online rematch: press it, tell the friend, and when both have pressed the host deals the new game.
+function rematchOnline() {
+  if (NET.rmMine) return;
+  NET.rmMine = true;
+  netSend({ k: 'rematch' });
+  if (NET.role === 'host' && NET.rmPeer) return rematchHost();
+  ui.msg = NET.rmPeer ? 'Rematch accepted.' : 'Rematch requested. Waiting for your friend…';
+  ui.err = false;
+  render();
+}
+// Host only: start the new online game with the same rules and send it to the guest (same path as the first start).
+function rematchHost() {
+  NET.rmMine = NET.rmPeer = false;
+  hist = [];
+  FXQ.atk = null;
+  S = GQ.newGame(Object.assign({}, S.cfg));
+  NET.n = 0;
+  netSetup();
+  Object.assign(ui, { sel: null, mode: null, menu: null, err: false, cc: false });
+  ui.msg = 'Rematch started. You are Player 1.';
+  netSend({ k: 'init', state: JSON.parse(JSON.stringify(S)), rm: true });
+  render();
+  netSave();
 }
 // The connection is open. The host sends the starting game state to the guest.
 function netOpened() {

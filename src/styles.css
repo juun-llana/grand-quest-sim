@@ -4051,3 +4051,9 @@ body.mob .mctl .swt {
     display: none;
   }
 }
+
+/* Concede: red once it has been pressed and is waiting for the second press */
+.mctl button.danger {
+  background: rgba(200, 50, 50, 0.45);
+  border-color: rgba(255, 120, 120, 0.7);
+}
