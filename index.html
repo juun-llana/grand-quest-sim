@@ -1806,7 +1806,7 @@ const netCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Ma
 function netErr(e){const t=e&&e.type;return t==='peer-unavailable'?'No game found with that code. Check it and try again.':t==='unavailable-id'?'Code clash, try again.':t==='webrtc'?NOP:NETNO+' ['+(t||(e&&e.message)||'unknown')+']'}
 function netWireConn(c){NET.conn=c;c.on('open',netOpened);c.on('data',m=>{if(m&&typeof m==='object')netHandle(m)});c.on('close',netGone);c.on('error',e=>{if(ui.net){ui.net.err=netErr(e);render()}})}
 /* ---- relay through your own Cloudflare Worker (see the relay folder): both browsers connect to it and it passes their moves along, so it works on any network. Put the worker address in RELAY_URL, like wss://gq-relay.yourname.workers.dev ---- */
-const RELAY_URL='';
+const RELAY_URL='wss://gq-relay.grand-quest.workers.dev';
 const relayOn=()=>!!(window.GQ_RELAY_URL||RELAY_URL);
 const NOR='Could not connect to the game relay. Check your connection or any content blocker, or use the manual codes below.';
 function relayOpen(role,code){return new Promise((res,rej)=>{
