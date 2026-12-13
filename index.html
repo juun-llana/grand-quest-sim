@@ -2195,7 +2195,7 @@ function fxTurnWatch(){if(ui.start){FXQ.tk=null;return}
  const key=S.turn+':'+S.cur,prevTurn=FXQ.lt||0;if(key===FXQ.tk)return;const first=FXQ.tk==null;FXQ.tk=key;FXQ.lt=S.turn;
  if(S.winner!==null||!fxOn())return;if(first||S.turn>prevTurn)fxBanner(S.cur,fxScale())}
 function placeBar(){const ab=$('actbar'),t=document.querySelector('.side.me .hand');if(ab&&t){ab.style.bottom=Math.max(8,innerHeight-t.getBoundingClientRect().top+6)+'px'}}
-function setVh(){const h=(window.visualViewport&&visualViewport.height)||innerHeight;document.documentElement.style.setProperty('--vh',Math.round(h)+'px');document.documentElement.style.setProperty('--bp',(window.top===window?44:16)+'px');if(scrollY)scrollTo(0,0)}
+function setVh(){const h=(window.visualViewport&&visualViewport.height)||innerHeight;document.documentElement.style.setProperty('--vh',Math.round(h)+'px');document.documentElement.style.setProperty('--bp',(window.top===window&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone?112:window.top===window?44:16)+'px');if(scrollY)scrollTo(0,0)}
 setVh();addEventListener('orientationchange',()=>setTimeout(()=>{setVh();fit&&document.body.classList.contains('mob')&&fit()},250));if(window.visualViewport)visualViewport.addEventListener('resize',()=>{setVh();if(document.body.classList.contains('mob'))fit()});
 addEventListener('resize',()=>{setVh();if(applyLayout())return render();placeBar();placeMenu();arrowDraw();if(document.body.classList.contains('mob'))fit()});
 function render(){
