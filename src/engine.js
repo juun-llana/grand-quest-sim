@@ -47,7 +47,7 @@ const GQ = (() => {
     col: 'red',
     tribe: 'Goblin',
     no: 'ST01-002',
-    n: 4,
+    n: 2, // cut from 4 to 2 to make room for Lavalin Castle
   };
   /* ST01-003 Dynamite Goblin (red): replaces the placeholder Hire 2 in the Mordanis deck. */
   const DYNAMITE = {
@@ -74,6 +74,30 @@ const GQ = (() => {
     ],
   };
   // The old placeholder action card (kept for the generic decks and older saved games).
+  // ST01-016 Lavalin Castle (red Sustainable, cost 2): lives in the Camp. When one of your cards gets +Strength from
+  // one of your card effects, you may rest it to Recover that much damage on your Destination. It readies on your turn.
+  const CASTLE = {
+    name: 'Lavalin Castle',
+    no: 'ST01-016',
+    type: 'sustainable',
+    cost: 2,
+    col: 'red',
+    n: 2,
+    ab: [
+      {
+        id: 'castle',
+        kind: 'triggered',
+        on: 'strength',
+        role: 'tgt',
+        who: 'ally',
+        optional: true,
+        cond: [{ c: 'byYou' }],
+        cost: [{ op: 'restSelf' }],
+        effect: [{ op: 'destination', n: 'ev' }],
+        text: "[Optional] When your card's strength is increased by your card's effect, rest this card: Recover damage from your destination equal to the increase in strength.",
+      },
+    ],
+  };
   const DESTROY = { name: 'Destroy One Hire', no: 'PH-DESTROY', type: 'action', cost: 5, n: 4 };
   /* Mordanis kill spell: power decides what you can remove */
   const CRUSH = {
@@ -387,7 +411,7 @@ const GQ = (() => {
   };
   const DECK_M = HIRES8.map(h =>
     h.cost === 1
-      ? Object.assign({}, h, { n: h.n - GOBLIN.n })
+      ? Object.assign({}, h, { n: 0 })
       : h.cost === 2
         ? Object.assign({}, h, { n: h.n - DYNAMITE.n })
         : h.cost === 3
@@ -424,6 +448,7 @@ const GQ = (() => {
     .concat([
       CRUSH,
       LAVABAT,
+      CASTLE,
       {
         name: 'Mordanis',
         cap: true,
@@ -938,6 +963,11 @@ const GQ = (() => {
     }
     p.keep.forEach(c => (c.rested = false));
     p.bg.forEach(c => {
+      if (c.rested) emit(s, 'ready', { src: c.id });
+      c.rested = false;
+    });
+    // Camp cards (Sustainables, Equipment) ready too: everything readies at the start of its controller's turn
+    p.camp.forEach(c => {
       if (c.rested) emit(s, 'ready', { src: c.id });
       c.rested = false;
     });
@@ -1854,7 +1884,9 @@ const GQ = (() => {
     },
     destination: (x, i) => {
       const d = x.s.players[who(x, i)].dest;
-      d.cur = Math.max(0, Math.min(d.max, d.cur + (i.n || 0)));
+      // n: 'ev' = the amount from the event that triggered this (the Strength increase, for Lavalin Castle)
+      const n = i.n === 'ev' ? (x.ev && x.ev.n) || 0 : i.n || 0;
+      d.cur = Math.max(0, Math.min(d.max, d.cur + n));
       FL(x, 'Destination now ' + d.cur + '/' + d.max);
     },
     strength: (x, i) =>
@@ -3297,6 +3329,23 @@ const GQ = (() => {
           A0 = { t: 'activate', id: hc.id, ab: 'play' };
         opts.push({ v, acts: [A0] });
         if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
+      }
+
+      {
+        // Sustainables (Lavalin Castle): play one when it costs no Hire play this turn and none of that kind is out yet
+        const sc = me.hand.find(
+          c =>
+            c.type === 'sustainable' &&
+            c.cost <= act() &&
+            !me.camp.some(q => q.no === c.no) &&
+            lostFor(c.cost) <= 0
+        );
+        if (sc) {
+          const v = B.val + 1,
+            A0 = { t: 'activate', id: sc.id, ab: 'play' };
+          opts.push({ v, acts: [A0] });
+          if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
+        }
       }
     }
     for (const ac of me.hand.filter(

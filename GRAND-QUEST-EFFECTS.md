@@ -380,3 +380,13 @@ Every card has a unique `no` (ST01-004 = Lava Bat) and the whole codebase refers
 by number first (`art/st01-004.png`) then by name, and tests look cards up by number. `GQ.CARD[no]` is the registry;
 loading fails on a missing or duplicate number. Old saved games get their numbers filled in by name when loaded.
 Placeholder cards use `PH-...` numbers. Crush the Weak has no real number yet (`TEMP-CRUSH`).
+
+## Lavalin Castle (ST01-016)
+
+Red Sustainable, cost 2, 2 copies. Text: [Optional] When your card's strength is increased by your card's effect, rest this card: Recover damage from your destination equal to the increase in strength.
+- It goes to the Camp (the existing Sustainable play). The trigger is an optional triggered ability on the Strength event (any of your cards, raised by your own card effect) with the cost "rest this card", so it can trigger once until it readies.
+- New: `destination` instruction accepts `n: 'ev'`, meaning the amount from the triggering event (here the Strength increase). It never goes above the Destination's full health.
+- New rule: Camp cards ready at the start of their controller's turn, like Crystals and Hires (the Camp was not readied before).
+- Deck: Cave Goblin cut from 4 to 2 copies to make room; the Mordanis deck is still 50 cards.
+- AI: plays a Castle from hand when it costs no Hire play and none is out yet; it always answers Yes to the optional prompt.
+- Tests 72a to 72g.

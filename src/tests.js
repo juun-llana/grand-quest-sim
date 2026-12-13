@@ -1461,7 +1461,7 @@ function runTests() {
       gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] });
     ok(
       '60 Cave Goblin (ST01-002): in the Mordanis deck as a vanilla red Hire, cost 1, Strength 400, TP 1 (5 at the default scale), tribe Goblin, no abilities or text; it replaces the placeholder Hire 1 (the deck is now 50 cards); the Ciradyn deck is untouched',
-      cg.length === 4 &&
+      cg.length === 2 &&
         cg.every(
           c =>
             c.cost === 1 &&
@@ -4385,6 +4385,115 @@ function runTests() {
       ok(
         '62i AI vs AI with Dynamite Goblins plays to a win without error (' + n2 + ' steps)',
         !er2 && g.winner !== null
+      );
+    }
+  }
+  /* 72: Lavalin Castle (ST01-016) */
+  {
+    const CE = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-016');
+    const setup = (n, dcur) => {
+      const x = fxG({ destMax: 2000 });
+      x.players[0].dest.cur = dcur;
+      const C = fxC(x, 0, 'camp', 'Lavalin Castle', 0, CE, { cost: 2, type: 'sustainable' });
+      const H = fxC(x, 0, 'bg', 'Hire', 500, null, { cost: 2, rec: -1 });
+      const B = fxC(x, 0, 'bg', 'Booster', 900, {
+        ab: [
+          {
+            id: 'b',
+            kind: 'activated',
+            timing: 'main',
+            targets: { t1: { owner: 'you', zone: 'bg', type: 'hire' } },
+            effect: [{ op: 'strength', n, to: 't1' }],
+            text: '+' + n,
+          },
+        ],
+      });
+      return { x, C, H, B };
+    };
+    const boost = (x, B, H) =>
+      GQ.act(x, { t: 'activate', id: B.id, ab: 'b', targets: { t1: H.id } });
+    const answer = (y, yes) => {
+      let k = 0;
+      while ((y.fx.win || y.fx.ask) && k++ < 12)
+        y = y.fx.ask ? GQ.act(y, { t: 'fxConfirm', yes }) : GQ.act(y, { t: 'fxPass' });
+      return y;
+    };
+    {
+      const g = GQ.newGame({}),
+        all = g.players[0].deck.concat(g.players[0].hand);
+      ok(
+        '72a Deck data: Lavalin Castle ST01-016, red Sustainable, cost 2, 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
+        CE.type === 'sustainable' &&
+          CE.cost === 2 &&
+          CE.col === 'red' &&
+          CE.n === 2 &&
+          all.filter(c => c.no === 'ST01-016').length === 2 &&
+          all.filter(c => c.no === 'ST01-002').length === 2 &&
+          all.length === 50
+      );
+    }
+    {
+      const { x, C, H, B } = setup(300, 1000);
+      let y = boost(x, B, H);
+      y = answer(y, true);
+      ok(
+        '72b Your effect gives your Hire +300: resting the Castle recovers 300 damage on your Destination (1000 to 1300)',
+        y.players[0].dest.cur === 1300 && GQ.find(y, C.id).c.rested
+      );
+      const before = y.players[0].dest.cur;
+      y = answer(boost(y, B, H), true);
+      ok(
+        '72c A rested Castle cannot trigger again: no prompt, no second recovery',
+        y.players[0].dest.cur === before && !y.fx.ask
+      );
+    }
+    {
+      const { x, C, H, B } = setup(200, 1000);
+      const y = answer(boost(x, B, H), false);
+      ok(
+        '72d Answering No: no recovery and the Castle stays ready',
+        y.players[0].dest.cur === 1000 && !GQ.find(y, C.id).c.rested
+      );
+    }
+    {
+      const { x, H, B } = setup(300, 1950);
+      const y = answer(boost(x, B, H), true);
+      ok(
+        '72e Recovery never goes above the Destination full health (1950 + 300 = 2000)',
+        y.players[0].dest.cur === 2000
+      );
+    }
+    {
+      const { x, C, H, B } = setup(300, 1000);
+      let y = answer(boost(x, B, H), true);
+      y = GQ.act(y, { t: 'end' });
+      y = answer(y, true);
+      y = GQ.act(y, { t: 'end' });
+      y = answer(y, true);
+      ok(
+        '72f Camp cards ready at the start of their controller turn: the rested Castle is ready again on its next turn',
+        y.cur === 0 && !GQ.find(y, C.id).c.rested
+      );
+    }
+    {
+      let g = GQ.newGame({}),
+        n = 0,
+        er = '';
+      try {
+        while (g.winner === null && n < 6000) {
+          const a = GQ.ai(g, 0) || GQ.ai(g, 1);
+          if (!a) break;
+          g = GQ.act(g, a);
+          n++;
+        }
+      } catch (e) {
+        er = e.message;
+      }
+      ok(
+        '72g AI vs AI with Lavalin Castles in the deck plays to a win without error (' +
+          n +
+          ' steps)',
+        !er && g.winner !== null
       );
     }
   }
