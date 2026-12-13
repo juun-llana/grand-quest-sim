@@ -46,3 +46,12 @@ The game finds it through `RELAY_URL` in `src/net.js`.
 ## Notes
 
 `GRAND-QUEST-EFFECTS.md` records how every card effect and rule change works.
+
+## Formatting
+
+The code is formatted with Prettier (settings in `.prettierrc.json`). After editing, run:
+
+    npx prettier --write "src/*.js" "src/*.css"
+
+then `npm run build` and `npm test`. `src/art-data.js` and `src/vendor/` are left alone on purpose.
+Each source file starts with a comment saying what it is for, and every function has a one-line comment above it.

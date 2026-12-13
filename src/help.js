@@ -1,4 +1,6 @@
-const README=`INSTALL: none. Open grand-quest-simulator.html in a modern browser (works offline). A New game dialog appears at launch.
+// HELP TEXT: the README string shown in Menu > Help. Plain text; edit it freely.
+
+const README = `INSTALL: none. Open grand-quest-simulator.html in a modern browser (works offline). A New game dialog appears at launch.
 NEW GAME OPTIONS: 0, 1 or 2 AI players (with 1 AI choose who goes first); winning Treasure (1-99); Destination health (100-9999); summoning sickness on/off. Choices are remembered for the next New game.
 TEST: drawer -> "Run engine tests" (53 checks: the Destination Siege acceptance tests, Crystal Keep, TP/defaults, Captain, summoning sickness, setup values, AI-vs-AI). The engine is the pure GQ object: GQ.act(state, action) returns a new state or throws.
 TURN: Ready (auto) -> Draw/resources (automatic; set autoDraw off in Config to use the button) -> Main (recruit, Actions, attacks, Captain, charge) -> End. No End-step Destination healing.
