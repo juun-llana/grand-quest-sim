@@ -242,9 +242,9 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST01-008 Karis | Crimson Squire (red): [Auto] when the strength of one of YOUR cards is increased by YOUR Mordanis Captain's effect, this card gains +200 until end of turn (not once-per-turn: the Captain's own ability already is). Cost 4 again, so it replaces the placeholder Hire 7 (4 copies assumed). No art yet. */
+  /* ST01-008 Crimson Squire, Karis (red): [Auto] when the strength of one of YOUR cards is increased by YOUR Mordanis Captain's effect, this card gains +200 until end of turn (not once-per-turn: the Captain's own ability already is). Cost 4 again, so it replaces the placeholder Hire 7 (4 copies assumed). No art yet. */
   const KARIS = {
-    name: 'Karis | Crimson Squire',
+    name: 'Crimson Squire, Karis',
     type: 'hire',
     cost: 4,
     str: 900,

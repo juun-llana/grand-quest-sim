@@ -2600,7 +2600,7 @@ function runTests() {
         }
       }
     }
-    /* 71: Karis | Crimson Squire (ST01-008) */
+    /* 71: Crimson Squire, Karis (ST01-008) */
     {
       const KD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-008');
       const mkK = fn => {
@@ -2611,7 +2611,7 @@ function runTests() {
         const p = s.players[0];
         p.keep.forEach(c => (c.rested = false));
         p.hand = [];
-        const K = GQ.fxAttach(s, GQ.mk(s, 0, 'Karis | Crimson Squire', 4, 900, 'hire', 1), KD);
+        const K = GQ.fxAttach(s, GQ.mk(s, 0, 'Crimson Squire, Karis', 4, 900, 'hire', 1), KD);
         K.rec = -1;
         p.bg.push(K);
         const A = GQ.mk(s, 0, 'Ally', 3, 800, 'hire', 1);
@@ -2640,7 +2640,7 @@ function runTests() {
         const g = GQ.newGame({}),
           all = g.players[0].deck.concat(g.players[0].hand);
         ok(
-          '71a Deck data: Karis | Crimson Squire ST01-008, red Human/Knight, cost 4, Strength 900, TP 1, 2 copies in the Mordanis deck (replacing the placeholder Hire 7; cut from 4 to 2 to fit Laval Sword Slash), deck is now 50 cards',
+          '71a Deck data: Crimson Squire, Karis ST01-008, red Human/Knight, cost 4, Strength 900, TP 1, 2 copies in the Mordanis deck (replacing the placeholder Hire 7; cut from 4 to 2 to fit Laval Sword Slash), deck is now 50 cards',
           !!KD &&
             KD.cost === 4 &&
             KD.str === 900 &&
@@ -2703,7 +2703,7 @@ function runTests() {
       }
       {
         const { s, K, A, cap } = mkK((s, K, A, cap) => {
-          const K2 = GQ.fxAttach(s, GQ.mk(s, 0, 'Karis | Crimson Squire', 4, 900, 'hire', 1), KD);
+          const K2 = GQ.fxAttach(s, GQ.mk(s, 0, 'Crimson Squire, Karis', 4, 900, 'hire', 1), KD);
           K2.rec = -1;
           s.players[0].bg.push(K2);
         });
