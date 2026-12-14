@@ -2809,7 +2809,7 @@ function runTests() {
         );
         y = fin(GQ.act(y, { t: 'fxConfirm', yes: true }), true);
         ok(
-          '72d Yes: the Ogre gets +100 before damage (1000), so against a 950 attacker it survives and the attacker dies; no TP and no Destination damage for the attacker',
+          '72d Yes: the Ogre gets +200 before damage (1100), so against a 950 attacker it survives and the attacker dies; no TP and no Destination damage for the attacker',
           !dead(y, O) && dead(y, A) && y.players[1].dest.cur === 2000 && y.players[0].treasure === 0
         );
       }
@@ -2832,7 +2832,7 @@ function runTests() {
         y = fin(GQ.act(y, { t: 'fxConfirm', yes: true }), true);
         const z = GQ.act(GQ.act(y, { t: 'end' }), { t: 'end' });
         const o2 = z.players[1].bg.find(c => c.id === O.id);
-        ok('72f The +100 ends at end of turn', !o2 || GQ.st(o2) === 900);
+        ok('72f The +200 ends at end of turn', !o2 || GQ.st(o2) === 900);
       }
       {
         const { x, A, O } = mkO(950, (x, A, O) => {
@@ -2852,7 +2852,7 @@ function runTests() {
         while (y.fx.win && !y.pending) y = GQ.act(y, { t: 'fxPass' });
         const a = GQ.ai(y, 1);
         ok(
-          '72h AI defender blocks with the Ogre when the +100 lets it survive (1000 vs 950)',
+          '72h AI defender blocks with the Ogre when the +200 lets it survive (1100 vs 950)',
           a && a.t === 'block' && a.blocker === O.id
         );
       }
@@ -4388,14 +4388,14 @@ function runTests() {
       );
     }
   }
-  /* 75: the first player does not draw on their first turn */
+  /* 93: the first player does not draw on their first turn */
   {
     const g = GQ.newGame({}),
       h = GQ.newGame({ firstDraw: true }),
       e = GQ.act(g, { t: 'end' }),
       f = GQ.act(e, { t: 'end' });
     ok(
-      '75a Player 1 skips the draw on turn 1 (5 cards, log says so); Player 2 draws on turn 2 (6); Player 1 draws again on turn 3 (6); the setting firstDraw restores the draw',
+      '93a Player 1 skips the draw on turn 1 (5 cards, log says so); Player 2 draws on turn 2 (6); Player 1 draws again on turn 3 (6); the setting firstDraw restores the draw',
       g.players[0].hand.length === 5 &&
         g.log.some(l => l.includes('skips the draw')) &&
         e.players[1].hand.length === 6 &&
@@ -4411,16 +4411,16 @@ function runTests() {
       }
     );
     ok(
-      '75b Same after an opening mulligan: Player 1 starts Main with 5 cards',
+      '93b Same after an opening mulligan: Player 1 starts Main with 5 cards',
       m.phase === 'main' && m.players[0].hand.length === 5
     );
   }
-  /* 74: Opening mulligan */
+  /* 92: Opening mulligan */
   {
     const g0 = GQ.newGame({}),
       gm = GQ.newGame({ mulligan: true });
     ok(
-      '74a Default rules have no mulligan (the game starts at once); with mulligan on, the game waits in phase mull with 5-card hands and the first player deciding',
+      '92a Default rules have no mulligan (the game starts at once); with mulligan on, the game waits in phase mull with 5-card hands and the first player deciding',
       g0.phase !== 'mull' &&
         gm.phase === 'mull' &&
         gm.cur === 0 &&
@@ -4432,10 +4432,10 @@ function runTests() {
     } catch (e) {
       bad = e.message;
     }
-    ok('74b Nothing else can be played until both players have decided', /mulligan/i.test(bad));
+    ok('92b Nothing else can be played until both players have decided', /mulligan/i.test(bad));
     let a = GQ.act(gm, { t: 'mulligan', pi: 0, take: false });
     ok(
-      '74c Player 1 keeps: their hand is unchanged and it becomes Player 2 choice',
+      '92c Player 1 keeps: their hand is unchanged and it becomes Player 2 choice',
       a.cur === 1 &&
         a.phase === 'mull' &&
         JSON.stringify(a.players[0].hand) === JSON.stringify(gm.players[0].hand)
@@ -4446,13 +4446,13 @@ function runTests() {
     } catch (e) {
       wrong = e.message;
     }
-    ok('74d A player cannot decide for the other player', /other player/.test(wrong));
+    ok('92d A player cannot decide for the other player', /other player/.test(wrong));
     const b = GQ.act(a, { t: 'mulligan', pi: 1, take: true, seed: 12345 }),
       b2 = GQ.act(a, { t: 'mulligan', pi: 1, take: true, seed: 12345 }),
       b3 = GQ.act(a, { t: 'mulligan', pi: 1, take: true, seed: 999 });
     const ids = p => p.hand.map(c => c.id).join();
     ok(
-      '74e Player 2 mulligans: new 5-card hand, deck size unchanged, the game starts with Player 1 in Main and the same seed always gives the same hand (online games stay identical)',
+      '92e Player 2 mulligans: new 5-card hand, deck size unchanged, the game starts with Player 1 in Main and the same seed always gives the same hand (online games stay identical)',
       b.phase === 'main' &&
         b.cur === 0 &&
         b.players[1].hand.length === 5 &&
@@ -4467,7 +4467,7 @@ function runTests() {
         .map(c => c.id)
         .sort()
         .join();
-    ok('74f A mulligan loses and duplicates no cards', all(b.players[1]) === all(a.players[1]));
+    ok('92f A mulligan loses and duplicates no cards', all(b.players[1]) === all(a.players[1]));
     let noSeed = '';
     try {
       GQ.act(a, { t: 'mulligan', pi: 1, take: true });
@@ -4475,7 +4475,7 @@ function runTests() {
       noSeed = e.message;
     }
     ok(
-      '74g A mulligan without a random seed is refused (it would desync an online game)',
+      '92g A mulligan without a random seed is refused (it would desync an online game)',
       !!noSeed
     );
     {
@@ -4494,17 +4494,17 @@ function runTests() {
         er = e.message;
       }
       ok(
-        '74h AI vs AI plays through its opening mulligan decisions to a win (' + n + ' steps)',
+        '92h AI vs AI plays through its opening mulligan decisions to a win (' + n + ' steps)',
         !er && g.winner !== null
       );
     }
   }
-  /* 73: Concede */
+  /* 91: Concede */
   {
     const g = GQ.newGame({});
     const a = GQ.act(g, { t: 'concede', pi: 0 });
     ok(
-      '73a Player 1 concedes: Player 2 wins at once, the log says so, and nothing more can be played',
+      '91a Player 1 concedes: Player 2 wins at once, the log says so, and nothing more can be played',
       a.winner === 1 &&
         a.conceded === 0 &&
         a.log.some(l => l.includes('concedes')) &&
@@ -4519,7 +4519,7 @@ function runTests() {
     );
     const b = GQ.act(g, { t: 'concede', pi: 1 });
     ok(
-      '73b The player whose turn it is not can concede too (Player 2 concedes, Player 1 wins)',
+      '91b The player whose turn it is not can concede too (Player 2 concedes, Player 1 wins)',
       b.winner === 0
     );
     let bad = '';
@@ -4528,19 +4528,19 @@ function runTests() {
     } catch (e) {
       bad = e.message;
     }
-    ok('73c Conceding without saying who is refused', !!bad);
+    ok('91c Conceding without saying who is refused', !!bad);
     {
       // inside an open Effect Window, with an ask pending: concede still works and clears everything
       let x = GQ.newGame({});
       x.fx.win = { pi: 0, passes: 0, reason: 'test' };
       const y = GQ.act(x, { t: 'concede', pi: 0 });
       ok(
-        '73d Concede works inside an Effect Window and closes it',
+        '91d Concede works inside an Effect Window and closes it',
         y.winner === 1 && !y.fx.win && !y.fx.ask
       );
     }
   }
-  /* 72: Lavalin Castle (ST01-016) */
+  /* 90: Lavalin Castle (ST01-016) */
   {
     const CE = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-016');
     const setup = (n, dcur) => {
@@ -4574,7 +4574,7 @@ function runTests() {
       const g = GQ.newGame({}),
         all = g.players[0].deck.concat(g.players[0].hand);
       ok(
-        '72a Deck data: Lavalin Castle ST01-016, red Sustainable, cost 2, 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
+        '90a Deck data: Lavalin Castle ST01-016, red Sustainable, cost 2, 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
         CE.type === 'sustainable' &&
           CE.cost === 2 &&
           CE.col === 'red' &&
@@ -4589,13 +4589,13 @@ function runTests() {
       let y = boost(x, B, H);
       y = answer(y, true);
       ok(
-        '72b Your effect gives your Hire +300: resting the Castle recovers 300 damage on your Destination (1000 to 1300)',
+        '90b Your effect gives your Hire +300: resting the Castle recovers 300 damage on your Destination (1000 to 1300)',
         y.players[0].dest.cur === 1300 && GQ.find(y, C.id).c.rested
       );
       const before = y.players[0].dest.cur;
       y = answer(boost(y, B, H), true);
       ok(
-        '72c A rested Castle cannot trigger again: no prompt, no second recovery',
+        '90c A rested Castle cannot trigger again: no prompt, no second recovery',
         y.players[0].dest.cur === before && !y.fx.ask
       );
     }
@@ -4603,7 +4603,7 @@ function runTests() {
       const { x, C, H, B } = setup(200, 1000);
       const y = answer(boost(x, B, H), false);
       ok(
-        '72d Answering No: no recovery and the Castle stays ready',
+        '90d Answering No: no recovery and the Castle stays ready',
         y.players[0].dest.cur === 1000 && !GQ.find(y, C.id).c.rested
       );
     }
@@ -4611,7 +4611,7 @@ function runTests() {
       const { x, H, B } = setup(300, 1950);
       const y = answer(boost(x, B, H), true);
       ok(
-        '72e Recovery never goes above the Destination full health (1950 + 300 = 2000)',
+        '90e Recovery never goes above the Destination full health (1950 + 300 = 2000)',
         y.players[0].dest.cur === 2000
       );
     }
@@ -4623,7 +4623,7 @@ function runTests() {
       y = GQ.act(y, { t: 'end' });
       y = answer(y, true);
       ok(
-        '72f Camp cards ready at the start of their controller turn: the rested Castle is ready again on its next turn',
+        '90f Camp cards ready at the start of their controller turn: the rested Castle is ready again on its next turn',
         y.cur === 0 && !GQ.find(y, C.id).c.rested
       );
     }
@@ -4642,28 +4642,28 @@ function runTests() {
         er = e.message;
       }
       ok(
-        '72g AI vs AI with Lavalin Castles in the deck plays to a win without error (' +
+        '90g AI vs AI with Lavalin Castles in the deck plays to a win without error (' +
           n +
           ' steps)',
         !er && g.winner !== null
       );
     }
   }
-  /* 71: CARD NUMBERS. Every card is identified by its number (CARD['ST01-004'] = Lava Bat), never by name */
+  /* 94: CARD NUMBERS. Every card is identified by its number (CARD['ST01-004'] = Lava Bat), never by name */
   {
     const decks = Object.values(GQ.DEF.decks).flat();
     ok(
-      '71a Every card in every deck has a card number, and the registry has one entry per number',
+      '94a Every card in every deck has a card number, and the registry has one entry per number',
       decks.every(e => e.no && GQ.CARD[e.no] && GQ.CARD[e.no].name === e.name)
     );
     const byNo = {};
     Object.values(GQ.CARD).forEach(e => (byNo[e.name] = (byNo[e.name] || 0) + 1));
     ok(
-      '71b No two cards share a name or a number (one registry entry per card)',
+      '94b No two cards share a name or a number (one registry entry per card)',
       Object.values(byNo).every(n => n === 1)
     );
     ok(
-      '71c Real cards map number to name: ST01-001 Mordanis, ST01-004 Lava Bat, ST01-007 Charhound, ST01-017 Laval Sword',
+      '94c Real cards map number to name: ST01-001 Mordanis, ST01-004 Lava Bat, ST01-007 Charhound, ST01-017 Laval Sword',
       GQ.CARD['ST01-001'].name === 'Mordanis' &&
         GQ.CARD['ST01-004'].name === 'Lava Bat' &&
         GQ.CARD['ST01-007'].name === 'Charhound' &&
@@ -4672,7 +4672,7 @@ function runTests() {
     const g = GQ.newGame({});
     const cards = g.players.flatMap(p => [...p.deck, ...p.hand, ...p.capz]);
     ok(
-      '71d Every card in a new game (including both Captains) carries its card number',
+      '94d Every card in a new game (including both Captains) carries its card number',
       cards.length > 0 && cards.every(c => c.no && GQ.CARD[c.no])
     );
     const old = JSON.parse(JSON.stringify(g));
@@ -4687,7 +4687,7 @@ function runTests() {
     const up = GQ.migrate(old);
     const cards2 = up.players.flatMap(p => [...p.deck, ...p.hand, ...p.capz]);
     ok(
-      '71e An old saved game with no card numbers is upgraded by name on load (every card and deck entry gets its number back)',
+      '94e An old saved game with no card numbers is upgraded by name on load (every card and deck entry gets its number back)',
       cards2.every(c => c.no && GQ.CARD[c.no]) &&
         Object.values(up.cfg.decks)
           .flat()
@@ -4699,7 +4699,7 @@ function runTests() {
     } catch (e) {
       threw = e.message;
     }
-    ok('71f (sanity) the engine still rejects a bad card id after the card-number change', !!threw);
+    ok('94f (sanity) the engine still rejects a bad card id after the card-number change', !!threw);
   }
   return R.join('\n');
 }

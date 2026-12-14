@@ -266,7 +266,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST01-009 Mountain Ogre (red): the first Blocker. [Blocker] lets it intercept a Destination attack (it Rests when it blocks); [Optional] [On Block]: +100 Strength until end of turn. Cost 4 again, so it replaces the last placeholder, Hire 8 (4 copies assumed). No art yet. */
+  /* ST01-009 Mountain Ogre (red): the first Blocker. [Blocker] lets it intercept a Destination attack (it Rests when it blocks); [Optional] [On Block]: +200 Strength until end of turn (the printed card). Cost 4 again, so it replaces the last placeholder, Hire 8 (4 copies assumed). No art yet. */
   const OGRE = {
     name: 'Mountain Ogre',
     type: 'hire',
@@ -286,8 +286,8 @@ const GQ = (() => {
         role: 'src',
         who: 'self',
         optional: true,
-        effect: [{ op: 'strength', n: 100, to: 'self' }],
-        text: '[Optional] [On Block]: This hire gets +100 strength until the end of this turn.',
+        effect: [{ op: 'strength', n: 200, to: 'self' }],
+        text: '[Optional] [On Block]: This hire gets +200 strength until the end of this turn.',
       },
     ],
   };
