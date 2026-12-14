@@ -265,7 +265,7 @@ AI: it can play it when the shrink flips a Hire attack (its Hire survives or kil
 
 ## Lava Slide (ST01-015)
 Red Action, cost 7, tribe Flame, Main, 2 copies (Crush the Weak was cut from 4 to 2 to keep the deck at 50).
-`[Main] Choose up to 2 hires on your opponent's field with 1100 or less strength: Destroy the chosen hires.`
+`[Activate Main] Choose up to 2 hires on your opponent's field with 1100 or less strength: Destroy the chosen hires.`
 "Up to 2" is two target slots: `t1` (required: you need at least one legal target to play it) and `t2` (optional, `distinct:'t1'` = a different Hire). Both use `str:{max:1100}`, checked on selection and again on resolution. New spec key `distinct:'tN'` (not the card chosen for slot tN). In the UI you pick the first target, then pick a second or press "Choose no target".
 AI: it now considers every Main action in hand (not only the first), and for a card with a second opposing target it picks the best second Hire too.
 

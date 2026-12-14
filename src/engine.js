@@ -378,7 +378,7 @@ const GQ = (() => {
     tribe: 'Flame',
     no: 'ST01-015',
     timing: 'main',
-    text: "[Main] Choose up to 2 hires on your opponent's field with 1100 or less strength: Destroy the chosen hires.",
+    text: "[Activate Main] Choose up to 2 hires on your opponent's field with 1100 or less strength: Destroy the chosen hires.",
     tg: {
       t1: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 1100 } },
       t2: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 1100 }, opt: true, distinct: 't1' },
