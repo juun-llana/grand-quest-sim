@@ -409,3 +409,7 @@ Red Sustainable, cost 2, 2 copies. Text: [Optional] When your card's strength is
 ## First player skips the first draw
 
 The first player does not draw on turn 1 (the resource gain of the draw / resources step still happens; the log says "skips the draw on the first turn"). Setting `firstDraw` (default off) turns the draw back on. Mirror match with the Standard AI: Player 1 wins 57.8% (was 65.6%), 1000 games, with the Player 2 energy marker. Tests 75a, 75b; test 23 updated (5 cards, not 6).
+
+## Laval Captain (ST01-006): official text and art
+
+The card now follows the official printed card: cost 4, Strength 900, "[Optional] When your Destination is breached, rest this card: Recover all damage from your destination." The separate [Once Per Turn] wording was dropped; resting the card is the only limit, and it readies at the start of your turn. Card art added.

@@ -191,7 +191,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST01-006 Laval Captain (red): [Optional] [Once Per Turn] when YOUR Destination becomes breached, you may Rest this card: recover your Destination to full. An optional once-per-turn ability is only used up when you accept it. Replaces the placeholder Hire 4 (4 copies assumed). No art yet. */
+  /* ST01-006 Laval Captain (red): [Optional] When your Destination is breached, rest this card: Recover all damage from your destination. Cost 4, Strength 900. Resting it is the limit (no separate once-per-turn wording). */
   const LAVALCAP = {
     name: 'Laval Captain',
     type: 'hire',
@@ -210,10 +210,9 @@ const GQ = (() => {
         role: 'tgt',
         who: 'ally',
         optional: true,
-        once: 'turn',
         cost: [{ op: 'restSelf' }],
         effect: [{ op: 'recover' }],
-        text: '[Optional] [Once Per Turn] When your Destination becomes breached, you may rest this card: Recover your Destination to full health.',
+        text: '[Optional] When your Destination is breached, rest this card: Recover all damage from your destination.',
       },
     ],
   };
