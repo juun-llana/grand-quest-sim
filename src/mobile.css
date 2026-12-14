@@ -495,13 +495,13 @@ body.mob #pv {
   right: auto !important;
   top: 44px;
   transform: translateX(-50%);
-  width: min(300px, 92vw);
+  width: min(340px, 94vw);
   padding: 8px;
   max-height: calc(100dvh - 56px);
   overflow: hidden;
 }
 body.mob .pvc {
-  --ch: min(30dvh, 250px);
+  --ch: min(36dvh, 300px);
   padding: 6px 0;
 }
 body.mob #cardmenu .sq {

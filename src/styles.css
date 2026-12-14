@@ -972,7 +972,7 @@ h1.sr {
   z-index: 30;
   display: none;
   pointer-events: none;
-  width: min(330px, 46vw);
+  width: min(440px, 46vw);
   max-height: calc(100vh - 16px);
   overflow: hidden;
   padding: 8px 12px 10px;
@@ -996,7 +996,7 @@ h1.sr {
 .pvc {
   display: flex;
   justify-content: center;
-  --ch: min(24vh, 230px);
+  --ch: min(42vh, 440px); /* hover preview card height: the card is drawn at this size */
   --cw: calc(var(--ch) * 0.714);
   padding: 4px 0 8px;
 }

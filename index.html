@@ -977,7 +977,7 @@ h1.sr {
   z-index: 30;
   display: none;
   pointer-events: none;
-  width: min(330px, 46vw);
+  width: min(440px, 46vw);
   max-height: calc(100vh - 16px);
   overflow: hidden;
   padding: 8px 12px 10px;
@@ -1001,7 +1001,7 @@ h1.sr {
 .pvc {
   display: flex;
   justify-content: center;
-  --ch: min(24vh, 230px);
+  --ch: min(42vh, 440px); /* hover preview card height: the card is drawn at this size */
   --cw: calc(var(--ch) * 0.714);
   padding: 4px 0 8px;
 }
@@ -4559,13 +4559,13 @@ body.mob #pv {
   right: auto !important;
   top: 44px;
   transform: translateX(-50%);
-  width: min(300px, 92vw);
+  width: min(340px, 94vw);
   padding: 8px;
   max-height: calc(100dvh - 56px);
   overflow: hidden;
 }
 body.mob .pvc {
-  --ch: min(30dvh, 250px);
+  --ch: min(36dvh, 300px);
   padding: 6px 0;
 }
 body.mob #cardmenu .sq {
