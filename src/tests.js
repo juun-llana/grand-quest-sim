@@ -552,9 +552,9 @@ function runTests() {
       o1 = GQ.newGame({ autoDraw: false }),
       o2 = GQ.act(o1, { t: 'end' });
     ok(
-      '23 Auto draw: Main starts with the draw done (turn 1 and after End); with autoDraw off the draw step waits for the button',
+      '23 Auto draw: Main starts with the draw done (after End; the first player skips turn 1); with autoDraw off the draw step waits for the button',
       a1.phase === 'main' &&
-        a1h === 6 &&
+        a1h === 5 && // the first player skips the draw on turn 1
         a2.cur === 1 &&
         a2.phase === 'main' &&
         a2p.hand.length === 6 &&
@@ -4387,6 +4387,33 @@ function runTests() {
         !er2 && g.winner !== null
       );
     }
+  }
+  /* 75: the first player does not draw on their first turn */
+  {
+    const g = GQ.newGame({}),
+      h = GQ.newGame({ firstDraw: true }),
+      e = GQ.act(g, { t: 'end' }),
+      f = GQ.act(e, { t: 'end' });
+    ok(
+      '75a Player 1 skips the draw on turn 1 (5 cards, log says so); Player 2 draws on turn 2 (6); Player 1 draws again on turn 3 (6); the setting firstDraw restores the draw',
+      g.players[0].hand.length === 5 &&
+        g.log.some(l => l.includes('skips the draw')) &&
+        e.players[1].hand.length === 6 &&
+        f.players[0].hand.length === 6 &&
+        h.players[0].hand.length === 6
+    );
+    const m = GQ.act(
+      GQ.act(GQ.newGame({ mulligan: true }), { t: 'mulligan', pi: 0, take: false }),
+      {
+        t: 'mulligan',
+        pi: 1,
+        take: false,
+      }
+    );
+    ok(
+      '75b Same after an opening mulligan: Player 1 starts Main with 5 cards',
+      m.phase === 'main' && m.players[0].hand.length === 5
+    );
   }
   /* 74: Opening mulligan */
   {

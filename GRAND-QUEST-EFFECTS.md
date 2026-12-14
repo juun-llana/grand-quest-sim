@@ -405,3 +405,7 @@ Red Sustainable, cost 2, 2 copies. Text: [Optional] When your card's strength is
 - It is the engine action `{t:'mulligan', pi, take, seed}`. The shuffle uses the seed (mulberry32) so both players in an online game get the identical new hand; a mulligan without a seed is refused. While deciding, no other action is allowed.
 - AI: keeps a hand with at least two Hires costing 3 or less, otherwise mulligans.
 - Tests 74a to 74h.
+
+## First player skips the first draw
+
+The first player does not draw on turn 1 (the resource gain of the draw / resources step still happens; the log says "skips the draw on the first turn"). Setting `firstDraw` (default off) turns the draw back on. Mirror match with the Standard AI: Player 1 wins 57.8% (was 65.6%), 1000 games, with the Player 2 energy marker. Tests 75a, 75b; test 23 updated (5 cards, not 6).

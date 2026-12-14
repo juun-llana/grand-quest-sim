@@ -581,6 +581,7 @@ const GQ = (() => {
     aetherDeck: 15,
     autoDraw: true,
     mulligan: false,
+    firstDraw: false,
     decks: { mordanis: DECK_M, ciradyn: DECK_C },
     deckSel: ['mordanis', 'mordanis'],
   };
@@ -604,6 +605,7 @@ const GQ = (() => {
       'Effects: auto-pick the first legal target for triggered abilities instead of asking',
     p2Treasure:
       'Treasure Player 2 starts with (a balance lever for the first-player advantage; applies to New game)',
+    firstDraw: 'Let the first player draw on their first turn (off = they skip that draw)',
     mulligan:
       'Opening mulligan: before turn 1 each player (first player first) may shuffle their hand back and draw a fresh hand, once per game',
     autoDraw:
@@ -987,10 +989,13 @@ const GQ = (() => {
   // The draw / resources step, then the Main phase starts.
   function beginMain(s) {
     const p = s.players[s.cur];
-    for (let i = 0; i < s.cfg.draw; i++) {
+    // The first player does not draw on their first turn (the resource gain below still happens).
+    const skip = s.turn === 1 && !s.cfg.firstDraw;
+    for (let i = 0; i < (skip ? 0 : s.cfg.draw); i++) {
       const c = p.deck.pop();
       if (c) p.hand.push(c);
     }
+    if (skip) L(s, p.name + ' skips the draw on the first turn');
     if (p.ae.deck > 0) {
       const g = Math.min(s.cfg.aetherGain, p.ae.deck);
       p.ae.deck -= g;
