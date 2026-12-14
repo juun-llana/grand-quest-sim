@@ -467,6 +467,8 @@ document.addEventListener('click', e => {
       return render();
     }
     if (g === 'rematch') return rematch();
+    if (g === 'dllog') return downloadLog();
+    if (g === 'cplog') return copyLog();
     if (g === 'mull') {
       const take = d.take === '1';
       return D({

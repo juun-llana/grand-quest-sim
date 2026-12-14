@@ -297,7 +297,7 @@ function fxPanel() {
 function tools() {
   const cur = S.cur;
   if (S.winner !== null)
-    return `<b>Game over.</b> <button class="pri" data-g="rematch">${rematchLabel()}</button>`;
+    return `<b>Game over.</b> <button class="pri" data-g="rematch">${rematchLabel()}</button> <button data-g="dllog">Download log</button> <button data-g="cplog">Copy log</button>`;
   if (S.phase === 'mull') {
     // Opening mulligan: the deciding player sees their hand on the board and chooses.
     const who = S.players[S.cur].name;
@@ -460,6 +460,55 @@ function confirmDlg() {
   const k = S.fx.ask;
   return `<div id="fxconfirm" role="alertdialog" aria-modal="true" aria-labelledby="fxc-t" aria-describedby="fxc-d"><div class="box"><h2 id="fxc-t">Activate effect?</h2><p id="fxc-n"><b>${esc(k.name)}</b></p><p id="fxc-d">${esc(k.text)}</p><div class="bar"><button class="pri" data-fxc="1">Yes</button><button data-fxc="0">No</button></div></div></div>`;
 }
+// Who controls each seat, for the game log: 'human', 'standard', 'smart', 'aggro' or 'remote' (the other player online).
+function logControl(i) {
+  if (NET.on) return i === NET.me ? 'human' : 'remote';
+  if (!isAI(i)) return 'human';
+  return S.ai.lvl === 'standard' || S.ai.lvl === 'aggro' ? S.ai.lvl : 'smart';
+}
+// The finished game as the JSON text of a log file (see GQ.record), plus a file name for it.
+function gameLog() {
+  const mode = NET.on ? 'online' : !anyAI() ? 'hotseat' : isAI(0) && isAI(1) ? 'ai-vs-ai' : 'vs-ai',
+    rec = GQ.record(S, {
+      mode,
+      control: [logControl(0), logControl(1)],
+      endedAt: new Date().toISOString(),
+      build: 'web',
+    }),
+    stamp = rec.endedAt.slice(0, 16).replace(/[-:T]/g, '');
+  return {
+    text: JSON.stringify(rec),
+    name: 'grand-quest-log-' + stamp + '-' + (S.gid || 'game') + '.json',
+  };
+}
+// Saves the game log as a .json file (works on the downloaded page and on GitHub Pages).
+function downloadLog() {
+  const g = gameLog(),
+    a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([g.text], { type: 'application/json' }));
+  a.download = g.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  ui.msg = 'Game log saved as ' + g.name;
+  ui.err = false;
+  render();
+}
+// Copies the game log to the clipboard instead, for pages where downloads are blocked.
+function copyLog() {
+  const t = gameLog().text,
+    done = ok => {
+      ui.msg = ok ? 'Game log copied. Paste it into a .json file.' : 'Could not copy the log.';
+      ui.err = !ok;
+      render();
+    };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(
+      () => done(true),
+      () => done(false)
+    );
+  else done(false);
+}
 // The text of the Rematch button. Online, both players must press it.
 function rematchLabel() {
   return !NET.on
@@ -489,7 +538,7 @@ function rematch() {
 function winDlg() {
   const w = S.winner,
     p = S.players[w];
-  return `<div id="win" role="alertdialog" aria-modal="true" aria-labelledby="win-t" aria-describedby="win-d"><div class="box"><h2 id="win-t">${p.name === 'You' ? 'You win!' : esc(p.name) + ' wins!'}</h2><p id="win-d">${S.conceded !== undefined ? esc(S.players[S.conceded].name) + ' conceded on turn ' + S.turn + '.' : 'Reached ' + p.treasure + ' of ' + S.cfg.threshold + ' Treasure on turn ' + S.turn + '.'} Final Treasure: ${esc(S.players[0].name)} ${S.players[0].treasure}, ${esc(S.players[1].name)} ${S.players[1].treasure}.</p><div class="bar"><button class="pri" data-g="rematch" ${NET.on && NET.rmMine ? 'disabled' : ''}>${rematchLabel()}</button><button data-g="newgame2">New game</button><button data-g="dismisswin">View final board</button></div></div></div>`;
+  return `<div id="win" role="alertdialog" aria-modal="true" aria-labelledby="win-t" aria-describedby="win-d"><div class="box"><h2 id="win-t">${p.name === 'You' ? 'You win!' : esc(p.name) + ' wins!'}</h2><p id="win-d">${S.conceded !== undefined ? esc(S.players[S.conceded].name) + ' conceded on turn ' + S.turn + '.' : 'Reached ' + p.treasure + ' of ' + S.cfg.threshold + ' Treasure on turn ' + S.turn + '.'} Final Treasure: ${esc(S.players[0].name)} ${S.players[0].treasure}, ${esc(S.players[1].name)} ${S.players[1].treasure}.</p><div class="bar"><button class="pri" data-g="rematch" ${NET.on && NET.rmMine ? 'disabled' : ''}>${rematchLabel()}</button><button data-g="newgame2">New game</button><button data-g="dllog">Download log</button><button data-g="cplog">Copy log</button><button data-g="dismisswin">View final board</button></div></div></div>`;
 }
 // Remembers which element had keyboard focus so render() can put it back.
 const focusKey = el => {

@@ -866,7 +866,12 @@ const GQ = (() => {
   }
   /* ===== 3. CORE RULES (vanilla: no card names, effects only via emit()) ===== */
   // Adds a line to the game log (the Log tab shows it).
-  const L = (s, m) => s.log.push('T' + s.turn + ' ' + s.players[s.cur].name + ': ' + m);
+  // Adds a line to the game log. seat (optional) is the player the line is really about, kept in s.lseat by line number
+  // for the game record, because the line itself starts with the name of the player whose turn it is.
+  const L = (s, m, seat) => {
+    s.log.push('T' + s.turn + ' ' + s.players[s.cur].name + ': ' + m);
+    if (seat !== undefined) (s.lseat = s.lseat || {})[s.log.length - 1] = seat;
+  };
   // Rejects an illegal move: throws an Error whose message is shown to the player.
   const E = m => {
     throw new Error(m);
@@ -909,7 +914,7 @@ const GQ = (() => {
       );
     } else {
       s.players[c.o].discard.push(c);
-      L(s, c.name + ' (' + id + ') destroyed');
+      L(s, c.name + ' (' + id + ') destroyed', c.o);
     }
     emit(s, 'destroyed', { src: c.id, pi: c.o, ghost: { c, z: f.z, pi: f.pi } });
   }
@@ -1745,7 +1750,7 @@ const GQ = (() => {
     if (ab.cond && !cond(s, pi, c, ab.cond)) E('Activation condition not met');
     const tg = chooseTargets(s, pi, c, ab, a.targets, true),
       x = costCtx(s, pi, c, tg);
-    L(s, '[activate] ' + c.name + (ab.text ? ': ' + ab.text : ''));
+    L(s, '[activate] ' + c.name + (ab.text ? ': ' + ab.text : ''), pi);
     for (const k of ab.cost || []) {
       const op = COSTS[k.op];
       if (!op) E('Unknown cost ' + k.op);
@@ -2113,7 +2118,7 @@ const GQ = (() => {
     fx.resolving = true;
     while (fx.stack.length && s.winner === null) {
       const e = fx.stack.pop();
-      L(s, '[resolve] ' + e.name + (e.txt ? ': ' + e.txt : ''));
+      L(s, '[resolve] ' + e.name + (e.txt ? ': ' + e.txt : ''), e.ctrl);
       const x = { s, ctrl: e.ctrl, src: e.src, tg: e.tg, ev: e.ev, e };
       runEff(s, x, e.eff);
       if (fx.ask) break;
@@ -4053,8 +4058,114 @@ const GQ = (() => {
     return memo.la;
   }
 
+  /* ===== 8. GAME RECORD (for the log download and the analysis script) ===== */
+  /* Turns a finished (or running) game into one plain JSON record: who played, with which deck, who went first, who won and how, the final numbers, a list of structured events read from the log (recruits, charges, attacks, breaches, effects, mulligans) with card numbers, and the raw log lines. meta comes from the UI: { mode, control: [..], endedAt, build }. Names are matched from the start of each log line, so custom player names work; two players with the same name leave the seat of their events unknown (null). */
+  function record(s, meta) {
+    meta = meta || {};
+    /* a name can contain ": " and a game can start under the default names ("Player 1") before they are renamed, so match the names themselves (longest first) against the start of each line */
+    const names = s.players.map(p => p.name),
+      alias = names.map((n, i) => ['Player ' + (i + 1), i]),
+      known = names
+        .map((n, i) => [n, i])
+        .concat(alias.filter(a => !names.includes(a[0])))
+        .sort((x, y) => y[0].length - x[0].length),
+      seatOf = nm => {
+        const hits = known.filter(k => k[0] === nm);
+        return hits.length === 1 || (hits.length && hits.every(h => h[1] === hits[0][1]))
+          ? hits[0][1]
+          : null;
+      },
+      noOf = nm => noOfName(String(nm).replace(/ \(Descended\)$/, '')) || null,
+      ev = [];
+    let first = null,
+      reason = null;
+    for (let li = 0; li < s.log.length; li++) {
+      const line = s.log[li],
+        ls = s.lseat && s.lseat[li];
+      const m0 = /^T(\d+) ([\s\S]*)$/.exec(line);
+      if (!m0) continue;
+      const t = +m0[1],
+        k0 = known.find(k => m0[2].startsWith(k[0] + ': '));
+      if (!k0) continue;
+      const body = m0[2].slice(k0[0].length + 2),
+        who = k0[0];
+      const p = ls !== undefined ? ls : seatOf(who),
+        add = (k, o) => ev.push(Object.assign({ t, p, k }, o));
+      let r;
+      if ((r = /^Game start\. (.+) goes first\./.exec(body))) first = seatOf(r[1]);
+      else if ((r = /^(Keep: opening hand kept by|Mulligan: new hand drawn for) (.+)$/.exec(body)))
+        add(r[1][0] === 'K' ? 'keep' : 'mulligan', { p: seatOf(r[2]) });
+      else if ((r = /^recruited (.+)$/.exec(body))) add('recruit', { c: noOf(r[1]) });
+      else if ((r = /^charged (.+) into the Keep/.exec(body))) add('charge', { c: noOf(r[1]) });
+      else if (/^Mordanis Descends/.test(body)) add('descend', { c: 'ST01-001' });
+      else if ((r = /^(.+) BREACHED (.+) Destination/.exec(body)))
+        add('breach', { c: noOf(r[1]), target: seatOf(r[2]) });
+      else if ((r = /^(.+) dealt (\d+) to (.+) Destination/.exec(body)))
+        add('damage', { c: noOf(r[1]), n: +r[2], target: seatOf(r[3]) });
+      else if ((r = /^(.+) attacks (.+) Destination/.exec(body)))
+        add('attackDest', { c: noOf(r[1]), target: seatOf(r[2]) });
+      else if ((r = /^(.+) attacks (.+) \((?:simultaneous|[^)]*)\)$/.exec(body)))
+        add('attackHire', { c: noOf(r[1]), target: noOf(r[2]) });
+      else if ((r = /^(.+) \(c\d+\) destroyed$/.exec(body))) add('destroyed', { c: noOf(r[1]) });
+      else if ((r = /^\[activate\] ([^:]+):/.exec(body))) add('activate', { c: noOf(r[1]) });
+      else if ((r = /^\[resolve\] ([^:]+):/.exec(body))) add('resolve', { c: noOf(r[1]) });
+      else if ((r = /^\*\*\* (.+) WINS: (.+) \*\*\*$/.exec(body))) reason = r[2];
+      else if (/concedes\./.test(body)) reason = 'concede';
+    }
+    const cfg = JSON.parse(JSON.stringify(s.cfg || {})),
+      decks = cfg.decks || {};
+    delete cfg.decks;
+    const list = dk => {
+      const o = {};
+      (decks[dk] || []).forEach(e => {
+        if (e.cap) o['captain:' + (e.no || 'ST01-001')] = 1;
+        else o[e.no || e.name] = (o[e.no || e.name] || 0) + (e.n || 0);
+      });
+      return o;
+    };
+    /* card number -> name for every card the record mentions, so the log reads without the engine */
+    const cards = {};
+    const nm = no => {
+      if (no && CARD[no]) cards[no] = CARD[no].name;
+    };
+    ev.forEach(e => {
+      nm(e.c);
+      if (typeof e.target === 'string') nm(e.target);
+    });
+    s.players.forEach((p, i) =>
+      Object.keys(list(p.dk)).forEach(k => nm(k.replace(/^captain:/, '')))
+    );
+    return {
+      format: 'grand-quest-log',
+      schema: 1,
+      id: s.gid,
+      endedAt: meta.endedAt || null,
+      build: meta.build || null,
+      mode: meta.mode || null,
+      players: s.players.map((p, i) => ({
+        seat: i,
+        name: p.name,
+        control: (meta.control || [])[i] || null,
+        deck: p.dk,
+        deckList: list(p.dk),
+        treasure: p.treasure,
+        destination: p.dest.cur,
+      })),
+      first,
+      turns: s.turn,
+      winner: s.winner,
+      conceded: s.conceded === undefined ? null : s.conceded,
+      reason,
+      cards,
+      cfg,
+      events: ev,
+      log: s.log.slice(),
+    };
+  }
+
   return {
     AIX,
+    record,
     CARDS: { CRUSH, BPARRY, SLASH, SLIDE, SWORD },
     CARD,
     DEF,

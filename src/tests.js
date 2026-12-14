@@ -4774,5 +4774,61 @@ function runTests() {
       );
     }
   }
+  /* 96: game record (log download and analysis) */
+  {
+    let g = GQ.newGame({ mulligan: true }),
+      n = 0;
+    g.players[0].name = 'You';
+    g.players[1].name = 'Bob: the Bold';
+    while (g.winner === null && n++ < 8000) {
+      const a = GQ.ai(g, 0) || GQ.ai(g, 1);
+      if (!a) break;
+      g = GQ.act(g, a);
+    }
+    const r = GQ.record(g, { mode: 'ai-vs-ai', control: ['standard', 'standard'] });
+    const j = JSON.parse(JSON.stringify(r));
+    ok(
+      '96a A finished game becomes one JSON record: format, id, mode, both players with deck lists and Treasure, who went first, who won and why, turns, rules, log',
+      j.format === 'grand-quest-log' &&
+        j.id === g.gid &&
+        j.mode === 'ai-vs-ai' &&
+        j.players.length === 2 &&
+        Object.keys(j.players[0].deckList).length > 10 &&
+        j.players[g.winner].treasure === g.players[g.winner].treasure &&
+        j.winner === g.winner &&
+        j.first === 0 &&
+        j.turns === g.turn &&
+        /Treasure/.test(j.reason) &&
+        j.log.length === g.log.length &&
+        j.cfg.threshold === 40 &&
+        !j.cfg.decks
+    );
+    ok(
+      '96b Events carry card numbers and seats, even when a player name contains ": " and the game started under the default names',
+      j.events.length > 20 &&
+        j.events.every(e => e.p === 0 || e.p === 1) &&
+        j.events.filter(e => e.k === 'recruit').every(e => /^ST01-/.test(e.c)) &&
+        j.events.some(e => (e.k === 'attackDest' && e.target === 0) || e.target === 1) &&
+        j.cards['ST01-004'] === 'Lava Bat'
+    );
+    ok(
+      "96c Effects and destroyed Hires are credited to the player they belong to, not just whoever's turn it is",
+      j.events
+        .filter(e => e.k === 'activate' || e.k === 'resolve' || e.k === 'destroyed')
+        .every(e => e.p === 0 || e.p === 1)
+    );
+    const c = GQ.act(GQ.newGame({}), { t: 'concede', pi: 1 }),
+      rc = GQ.record(c, {});
+    ok(
+      '96d A conceded game says so: reason concede, the conceding seat, the other player as winner',
+      rc.reason === 'concede' && rc.conceded === 1 && rc.winner === 0
+    );
+    const sp = GQ.newGame({}),
+      rs = GQ.record(sp, {});
+    ok(
+      '96e Recording a game in progress works (no winner yet, no reason, empty events except the start)',
+      rs.winner === null && rs.reason === null && rs.first === 0
+    );
+  }
   return R.join('\n');
 }

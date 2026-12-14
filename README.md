@@ -65,3 +65,23 @@ art file names (`art/st01-004.png`; the card name still works as a fallback), de
 cards share one, and tests 71a to 71f check this. Numbers starting `PH-` are placeholders for cards that do not
 exist yet, and `TEMP-` marks a number that still has to be filled in (Crush the Weak is `TEMP-CRUSH`).
 Names can still be changed freely: they are only what the player reads.
+
+
+## Game logs and analysis
+
+When a game ends, the Game over box (and the line under the board) has **Download log** and **Copy log**. Either gives one JSON file for that game: both players, decks and Treasure, who went first, who won and why, the rules used, a list of events with card numbers (recruits, charges, attacks, breaches, effects, mulligans) and the raw log. Online, both players can download it; the file has the game id, so the same game is counted once.
+
+Download does not work inside the Claude artifact viewer. Use the GitHub Pages page or the downloaded HTML file (Copy log works as a fallback where the clipboard is allowed).
+
+Put the files in a folder and run:
+
+```
+node analyze/analyze.js logs/                          # report in the terminal
+node analyze/analyze.js logs/ --csv cards.csv          # per-card table for a spreadsheet
+node analyze/analyze.js logs/ --mode online --humans   # only online games with a person in them
+node analyze/simulate.js 1000 logs-sim standard        # play 1000 computer games into a folder (standard, aggro or smart)
+```
+
+The report gives win rate by who went first and by seat, by player type and deck, game length, breaches, and for each card how often it is played, charged, used and destroyed, plus the win rate of players who played it. "Win% played" shows what goes with winning, not what causes it.
+
+`GQ.record(state, meta)` in `src/engine.js` builds the record. Lines in the log that belong to one player (`[activate]`, `[resolve]`, destroyed) store that player's seat in `s.lseat`, so effects on the opponent's turn are credited to the right player.
