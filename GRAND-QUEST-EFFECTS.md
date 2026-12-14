@@ -426,3 +426,14 @@ The printed card is named "Crimson Squire, Karis" with “Mordanis” in quotes 
 
 The printed card says [Optional] [On Block]: This hire gets +200 strength until the end of this turn (was +100 in the game). Cost 4, Strength 900, Ogre, 2 copies. Card art added. The final printed card shows [Blocker] and the On Block effect, matching the game.
 (Test numbering: the later tests were renumbered 90 to 94 so no two tests share a number.)
+
+
+## AI tricks (Standard AI)
+
+Each is a switchable feature (`GQ.AIX.off.add('name')`, or `'name:seat'` for one seat) so it can be A/B tested.
+
+- `batHound`: before attacking, rests an active Lava Bat to give an unused Charhound +100, which triggers the Charhound kill on an opposing Hire with 700 or less Strength. Judged by re-planning the turn with the Hire gone and the Bat Rested.
+- `houndPump`: when a +Strength effect (Burgin On Attack, Bat) must pick one of the AI's own Hires, it picks an unused Charhound if a small enough victim exists.
+- `slashMain`: with a Hire of 1400+ Strength out, plays Laval Sword Slash in the Main phase on the opposing Hire whose shrink makes the re-planned attacks clearly better (+4 over the best other line).
+
+Measured (Standard AI, mirror, 1600 games, seats swapped): 51.5% for the AI with the tricks, within noise. They fire rarely (Slash 13 times and Bat 33 times per 1600 games).

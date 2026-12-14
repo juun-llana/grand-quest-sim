@@ -2892,8 +2892,25 @@ const GQ = (() => {
             .sort((a, b) => st(b.c) - st(a.c))[0];
         if (kill) return { t: 'fxTarget', id: kill.c.id };
       }
-      const boost = ab && (ab.effect || []).some(e => e.op === 'strength' && e.n > 0),
-        act = mine.filter(f => !f.c.rested),
+      const boost = ab && (ab.effect || []).some(e => e.op === 'strength' && e.n > 0);
+      /* Trick (feature 'houndPump'): a +Strength boost aimed at one of our Hires goes to an unused Charhound when an opposing Hire with 700 or less Strength exists, because the boost then also destroys that Hire */
+      if (
+        boost &&
+        sp &&
+        sp.owner === 'you' &&
+        AIX.legacy !== seat &&
+        !AIX.off.has('houndPump') &&
+        !AIX.off.has('houndPump:' + seat) &&
+        s.players[1 - seat].bg.some(c => c.type === 'hire' && !c.cap && st(c) <= 700)
+      ) {
+        const hd = mine.find(
+          f =>
+            !(f.c.ul && f.c.ul.charhound === s.turn) &&
+            abilities(f.c).some(a => a.id === 'charhound' && a.kind === 'triggered')
+        );
+        if (hd) return { t: 'fxTarget', id: hd.c.id };
+      }
+      const act = mine.filter(f => !f.c.rested),
         pick =
           (sp && sp.owner === 'opp'
             ? ls.filter(f => f.pi !== seat)
@@ -3051,7 +3068,7 @@ const GQ = (() => {
     const d = capDrop(s, seat);
     return !!d && c.str > st(d);
   }
-  /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone */
+  /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone, or 'name:seat' for one seat only */
   const AIX = { legacy: -1, off: new Set() };
   function aiH(s, seat, o) {
     if (s.winner !== null) return null;
@@ -3102,7 +3119,7 @@ const GQ = (() => {
     if (s.cur !== seat) return null;
     if (s.phase === 'draw') return { t: 'beginMain' };
     const act = () => availCry(me),
-      nx = f => AIX.legacy !== seat && !AIX.off.has(f);
+      nx = f => AIX.legacy !== seat && !AIX.off.has(f) && !AIX.off.has(f + ':' + seat);
     const cp = [...me.capz, ...me.bg].find(c => c.cap),
       cir = !!cp && cp.fx === 'ward',
       n2 = [...me.hand, ...me.bg].filter(c => c.type === 'hire' && c.cost === 2).length;
@@ -3520,6 +3537,79 @@ const GQ = (() => {
         A0 = recAct(s, seat, dyn.id);
       opts.push({ v, acts: [A0] });
       if (v > pick.val + (me.dest.cur === 0 ? 1e-9 : 15)) pick = { val: v, a: A0 };
+    }
+    /* Trick: Laval Sword Slash in the Main phase (feature 'slashMain'). With a 1400+ Strength Hire out, shrink an opposing Hire by 600 BEFORE attacking when the re-planned attacks come out clearly better: a Rested Hire the attackers can now kill, or an Active Blocker that no longer stops them. Judged like the other pre-attack plays, by re-planning on a copy with the shrink applied. */
+    if (nx('slashMain')) {
+      const sl = me.hand.find(
+        c =>
+          c.type === 'action' &&
+          c.timing === 'swift' &&
+          c.cost <= act() &&
+          (c.eff || []).some(e => e.op === 'strength' && e.n < 0 && e.to === 't1')
+      );
+      const slAb = sl && abilities(sl).find(a => a.timing === 'swift');
+      if (slAb && me.bg.some(h => h.type === 'hire' && !h.cap && st(h) >= 1400)) {
+        const lost =
+          4 *
+          (knap(
+            me.hand.filter(c => c.type === 'hire'),
+            act()
+          ).sum -
+            knap(
+              me.hand.filter(c => c.type === 'hire'),
+              act() - sl.cost
+            ).sum);
+        const lg = legalIds(s, seat, sl.id, slAb.targets.t1, {});
+        for (const t of op.bg.filter(c => c.type === 'hire' && !c.cap && lg.includes(c.id))) {
+          const sx = clone(s);
+          const tx = find(sx, t.id).c;
+          tx.bonus = (tx.bonus || 0) - 600;
+          spendCry(sx, sx.players[seat], sl.cost);
+          const v = plan(sx, boostOk && act() - sl.cost >= 1).val - lost - 1,
+            A0 = { t: 'activate', id: sl.id, ab: slAb.id, targets: { t1: t.id } };
+          opts.push({ v, acts: [A0] });
+          if (v > pick.val + 4) pick = { val: v, a: A0 };
+        }
+      }
+    }
+    /* Trick: Lava Bat on Charhound (feature 'batHound'). The Bat's Swift +100 on an unused Charhound is a card effect raising its Strength, so Charhound's trigger destroys an opposing Hire with 700 or less Strength. Worth the Bat resting (it then cannot attack) when the Hire it kills is worth more than the Bat's own attack; judged by re-planning on a copy with the Hire gone and the Bat Rested. */
+    if (nx('batHound')) {
+      const hounds = me.bg.filter(
+        c =>
+          c.type === 'hire' &&
+          !(c.ul && c.ul.charhound === s.turn) &&
+          abilities(c).some(a => a.id === 'charhound' && a.kind === 'triggered')
+      );
+      const victims = op.bg
+        .filter(c => c.type === 'hire' && !c.cap && st(c) <= 700)
+        .sort((a, b) => hv(b) - hv(a));
+      if (hounds.length && victims.length)
+        for (const b of me.bg.filter(c => c.type === 'hire' && !c.cap && !c.rested))
+          for (const a of abilities(b))
+            if (
+              a.kind === 'activated' &&
+              a.timing === 'swift' &&
+              (a.cost || []).length === 1 &&
+              a.cost[0].op === 'restSelf' &&
+              a.targets &&
+              a.targets.t1 &&
+              (a.effect || []).length === 1 &&
+              a.effect[0].op === 'strength' &&
+              a.effect[0].n > 0
+            ) {
+              const h = hounds.find(x => x.id !== b.id);
+              if (!h || !legalIds(s, seat, b.id, a.targets.t1, {}).includes(h.id)) continue;
+              const sx = clone(s);
+              find(sx, b.id).c.rested = true;
+              find(sx, h.id).c.bonus = (find(sx, h.id).c.bonus || 0) + a.effect[0].n;
+              const ob = sx.players[1 - seat].bg,
+                vi = ob.findIndex(c => c.id === victims[0].id);
+              if (vi >= 0) ob.splice(vi, 1);
+              const v = plan(sx, boostOk).val + 8 * hv(victims[0]) - 1,
+                A0 = { t: 'activate', id: b.id, ab: a.id, targets: { t1: h.id } };
+              opts.push({ v, acts: [A0] });
+              if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
+            }
     }
     if (o && o.cands) {
       const L = opts

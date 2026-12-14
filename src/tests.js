@@ -4701,5 +4701,78 @@ function runTests() {
     }
     ok('94f (sanity) the engine still rejects a bad card id after the card-number change', !!threw);
   }
+  /* 95: AI tricks (Bat on Charhound, Burgin pump on Charhound, Laval Sword Slash in the Main phase) and the per-seat AI feature switch */
+  {
+    const setup = () => {
+      const x = fxG({ destMax: 2000 });
+      x.players[1].dest.cur = 2000;
+      const H = fxC(x, 0, 'bg', 'Charhound', 800, GQ.CARD['ST01-007'], { cost: 4 });
+      const V = put(x, 1, 'bg', 600, 1, { name: 'Small', cost: 2, rec: -1, rested: true });
+      return { x, H, V };
+    };
+    const settle = (x, seat) => {
+      let k = 0;
+      while ((x.fx.win || x.fx.ask || x.fx.stack.length) && k++ < 30) {
+        const a = GQ.ai(x, seat) || { t: 'fxPass' };
+        x = GQ.act(x, a);
+      }
+      return x;
+    };
+    {
+      const { x, H, V } = setup();
+      const B = fxC(x, 0, 'bg', 'Lava Bat', 500, GQ.CARD['ST01-004'], { cost: 2 });
+      const a = GQ.ai(x, 0);
+      ok(
+        '95a AI rests an active Lava Bat to pump an unused Charhound when that kills an opposing Hire with 700 or less Strength',
+        a.t === 'activate' && a.id === B.id && a.targets.t1 === H.id
+      );
+      let y = settle(GQ.act(x, a), 0);
+      ok(
+        '95b ...and the Charhound trigger then destroys that Hire',
+        !y.players[1].bg.some(c => c.id === V.id) &&
+          B &&
+          y.players[0].bg.find(c => c.id === B.id).rested
+      );
+      GQ.AIX.off.add('batHound:0');
+      const a2 = GQ.ai(x, 0);
+      GQ.AIX.off.clear();
+      ok(
+        '95c With that feature switched off for the seat, the AI does not do it (A/B switch works per seat)',
+        !(a2.t === 'activate' && a2.id === B.id)
+      );
+    }
+    {
+      const { x, H, V } = setup();
+      x.players[1].bg = x.players[1].bg.filter(c => c.id !== V.id);
+      const V2 = put(x, 1, 'bg', 600, 1, { name: 'Small', cost: 2, rec: -1, rested: true });
+      const Bu = fxC(x, 0, 'bg', 'Burgin the Brute', 1100, GQ.CARD['ST01-012'], { cost: 6 });
+      let y = GQ.act(x, { t: 'attack', id: Bu.id, target: V2.id });
+      let k = 0;
+      while ((y.fx.win || y.fx.ask || y.fx.stack.length) && k++ < 30)
+        y = GQ.act(
+          y,
+          GQ.ai(y, y.fx.ask ? y.fx.ask.pi : y.fx.win ? y.fx.win.pi : 0) || { t: 'fxPass' }
+        );
+      ok(
+        '95d Burgin On Attack pump goes to an unused Charhound (the AI picks it) and the Charhound trigger destroys the small Hire',
+        y.log.some(l => /\[resolve\] Charhound/.test(l)) &&
+          !y.players[1].bg.some(c => c.id === V2.id)
+      );
+    }
+    {
+      const x = fxG({ destMax: 2000 });
+      x.players[1].dest.cur = 2000;
+      const big = put(x, 0, 'bg', 1500, 1, { name: 'Big', cost: 6, rec: -1 });
+      const att = put(x, 0, 'bg', 1000, 1, { name: 'Att', cost: 4, rec: -1 });
+      const T = put(x, 1, 'bg', 1800, 1, { name: 'Target', cost: 5, rec: -1, rested: true });
+      const sl = GQ.mk(x, 0, 'Laval Sword Slash', 2, 0, 'action', 0);
+      x.players[0].hand.push(GQ.fxAttach(x, sl, GQ.CARD['ST01-014']));
+      const a = GQ.ai(x, 0);
+      ok(
+        '95e With a 1400+ Hire out, the AI plays Laval Sword Slash in the Main phase on a Rested Hire so its attacker can kill it',
+        a.t === 'activate' && a.id === sl.id && a.targets.t1 === T.id
+      );
+    }
+  }
   return R.join('\n');
 }
