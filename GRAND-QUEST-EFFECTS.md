@@ -424,5 +424,5 @@ The printed card is named "Crimson Squire, Karis" with “Mordanis” in quotes 
 
 ## Mountain Ogre (ST01-009): printed card and art
 
-The printed card says [Optional] [On Block]: This hire gets +200 strength until the end of this turn (was +100 in the game). Cost 4, Strength 900, Ogre, 2 copies. Card art added. The printed card does not show a [Blocker] keyword; the game still treats the Ogre as a Blocker, pending the designer's confirmation.
+The printed card says [Optional] [On Block]: This hire gets +200 strength until the end of this turn (was +100 in the game). Cost 4, Strength 900, Ogre, 2 copies. Card art added. The final printed card shows [Blocker] and the On Block effect, matching the game.
 (Test numbering: the later tests were renumbered 90 to 94 so no two tests share a number.)
