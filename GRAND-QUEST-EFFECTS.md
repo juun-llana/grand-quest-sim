@@ -413,3 +413,7 @@ The first player does not draw on turn 1 (the resource gain of the draw / resour
 ## Laval Captain (ST01-006): official text and art
 
 The card now follows the official printed card: cost 4, Strength 900, "[Optional] When your Destination is breached, rest this card: Recover all damage from your destination." The separate [Once Per Turn] wording was dropped; resting the card is the only limit, and it readies at the start of your turn. Card art added.
+
+## Charhound (ST01-007): official text and art
+
+Follows the printed card: [Auto] When this card's strength is increased by your card's effect, choose up to 1 hire in your opponent's Battleground with 700 or less strength: Destroy the chosen hire. The [Once Per Turn] limit was removed, so every Strength increase triggers it (two boosts in one turn can destroy two Hires). Card art added. Tests 70g, 70h, 70k updated for the new rule.

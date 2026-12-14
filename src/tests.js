@@ -2476,8 +2476,8 @@ function runTests() {
         let y = fin(pump(x, P, H.id), es[0].id);
         y = fin(pump(y, P, H.id), es[1].id);
         ok(
-          '70g Once per turn: a second boost the same turn does not destroy another Hire (one of the two 300/400 Hires is still there)',
-          [es[0], es[1]].filter(e => alive(y, e.id)).length === 1
+          '70g Not once per turn: a second boost the same turn destroys another Hire (both the 400 and the 300 Hire are gone)',
+          [es[0], es[1]].filter(e => alive(y, e.id)).length === 0
         );
       }
       {
@@ -2485,7 +2485,7 @@ function runTests() {
         const y0 = pump(x, P, H.id);
         const ul = y => y.players[0].bg.find(c => c.id === H.id).ul;
         ok(
-          '70h With no legal target (only a 900 Hire) it still goes off (0 is a valid choice) and uses up its once-per-turn: nothing is destroyed, and a new 300 Hire that arrives later in the turn cannot be hit',
+          '70h With no legal target (only a 900 Hire) nothing is destroyed; it is NOT once per turn, so a new 300 Hire that arrives later in the turn is destroyed by the next boost',
           (() => {
             let y = fin(y0);
             const f = GQ.mk(y, 1, 'Late', 2, 300, 'hire', 1);
@@ -2493,13 +2493,7 @@ function runTests() {
             f.rested = true;
             y.players[1].bg.push(f);
             y = fin(pump(y, P, H.id));
-            return (
-              alive(y, es[0].id) &&
-              alive(y, f.id) &&
-              !y.fx.ask &&
-              !!ul(y) &&
-              ul(y).charhound === y.turn
-            );
+            return alive(y, es[0].id) && !alive(y, f.id) && !y.fx.ask;
           })()
         );
       }
@@ -2509,12 +2503,8 @@ function runTests() {
         const k = y0.fx.ask;
         const y = fin(y0, null, true);
         ok(
-          '70k Even with exactly one legal target it asks, and you may choose 0 (decline): the 400 Hire survives, and the once-per-turn is spent',
-          !!k &&
-            k.k === 'target' &&
-            k.optional === true &&
-            alive(y, es[0].id) &&
-            y.players[0].bg.find(c => c.id === H.id).ul.charhound === y.turn
+          '70k Even with exactly one legal target it asks, and you may choose 0 (decline): the 400 Hire survives',
+          !!k && k.k === 'target' && k.optional === true && alive(y, es[0].id)
         );
       }
       {
