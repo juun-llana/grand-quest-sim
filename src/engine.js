@@ -337,7 +337,7 @@ const GQ = (() => {
         cond: [{ c: 'byYou' }],
         targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire' } },
         effect: [{ op: 'strength', n: -300, to: 't1' }],
-        text: "[Optional] When your card's strength is increased by your card's effect: Choose 1 hire in your opponent's Battleground. Give the chosen hire -300 strength until the end of this turn.",
+        text: "[Optional] When your card's strength is increased by your card's effect, choose 1 hire in your opponent's Battleground: Give the chosen hire -300 strength until the end of this turn.",
       },
     ],
   };
