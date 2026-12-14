@@ -216,7 +216,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST01-007 Charhound (red): 800 Strength. [Auto] When this card's strength is increased by your card's effect, choose up to 1 Hire in your opponent's Battleground with 700 or less Strength: destroy it. Not once per turn (the printed card has no limit). */
+  /* ST01-007 Charhound (red): 800 Strength. [Auto] [Once Per Turn] When this card's strength is increased by one of your card effects: choose up to 1 Hire in your opponent's Battleground with 700 or less Strength and destroy it. (The old [Main] (1) +200 pump was removed.) */
   const CHARHOUND = {
     name: 'Charhound',
     type: 'hire',
@@ -234,10 +234,11 @@ const GQ = (() => {
         on: 'strength',
         role: 'tgt',
         who: 'self',
+        once: 'turn',
         cond: [{ c: 'byYou' }],
         targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 700 }, opt: true } },
         effect: [{ op: 'destroy', to: 't1' }],
-        text: "[Auto] When this card's strength is increased by your card's effect, choose up to 1 hire in your opponent's Battleground with 700 or less strength: Destroy the chosen hire.",
+        text: "[Auto] [Once Per Turn] When this card's strength is increased by your card's effect, choose up to 1 hire in your opponent's Battleground with 700 or less strength: Destroy the chosen hire.",
       },
     ],
   };
