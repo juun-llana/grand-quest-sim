@@ -350,7 +350,7 @@ const GQ = (() => {
     col: 'red',
     no: 'ST01-013',
     timing: 'counter',
-    text: '[Counter Attack]: Your defending card in your Battleground gains +500 strength until the end of this battle.',
+    text: '[Counter Attack]: Your defending hire gains +500 strength until the end of this battle.',
     eff: [{ op: 'strength', n: 500, to: 'defender', until: 'battle' }],
   };
   /* ST01-014 Laval Sword Slash (red Action, Knight/Flame): [Swift] If you control a Hire with 1400 or more Strength (a Captain is not a Hire), choose 1 opposing Hire: -600 Strength until end of turn. The condition is needed to play it and is checked again on resolution. 2 copies; Karis went from 4 to 2 to keep the deck at 50. */

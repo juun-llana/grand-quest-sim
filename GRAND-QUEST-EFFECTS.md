@@ -248,7 +248,7 @@ Data: `triggered`, `on:'strength'`, `role:'tgt'`, `who:'ally'`, `cond:[{c:'byYou
 
 ## Blazing Parry (ST01-013)
 Red Action, cost 1, 4 copies (assumed). The Mordanis deck is now 52 cards.
-`[Counter Attack]: Your defending card gains +500 strength until the end of this battle.`
+`[Counter Attack]: Your defending hire gains +500 strength until the end of this battle.`
 Timing `counter`: playable only by the defending player, only while the declared attack is still the last thing that happened: in the Effect Window the attack just opened, before anything has been played in response (`w.resp` is set when any non-trigger effect goes on the stack). Once a Blocker blocks, or any response is played, it is too late. It also cannot be played in your own turn or outside a battle.
 Defending card: for a Hire attack, the attacked Hire. For a Destination attack, your Destination (an assumption: the rule text does not say). The Destination gets +500 for the battle: the attack deals its Strength minus 500 (an attack of 500 or less is stopped completely, nothing scores), and the bonus is gone after the battle.
 `defender` target and `until:'battle'` on `strength` (stored in `bb`, shown in the +N chip and on the Destination). On a Hire the bonus ends after the battle's damage, so damage then at or above the Hire's own Strength destroys it (a trade-up; open design question whether it should survive).
