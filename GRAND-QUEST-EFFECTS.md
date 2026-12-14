@@ -417,3 +417,7 @@ The card now follows the official printed card: cost 4, Strength 900, "[Optional
 ## Charhound (ST01-007): card art, Once Per Turn kept
 
 The printed card reads: [Auto] [Once Per Turn] When this card's strength is increased by your card's effect, choose up to 1 hire in your opponent's Battleground with 700 or less strength: Destroy the chosen hire. This matches the game's rules (once per turn, 800 Strength, cost 4). Card art added. (A first version of the card image had no Once Per Turn; it was briefly removed and put back.)
+
+## Karis (ST01-008): printed name and art
+
+The card is named "Karis | Crimson Squire" (was shown as "Crimson Squire, Karis") and its text uses “Mordanis” in quotes. Rules unchanged: cost 4, Strength 900, 2 copies. Card art added.
