@@ -397,3 +397,11 @@ Red Sustainable, cost 2, 2 copies. Text: [Optional] When your card's strength is
 - **Rematch** starts a new game with exactly the same settings, decks, names and AI. It is in the game-over box (now Rematch / New game / View final board) and next to "Game over." on the board. Online, both players must press it (the button shows "Waiting for your friend..." / "Accept rematch"); then the host deals the new game.
 - **Rules tab bug fixed:** a bad number on the Rules tab now switches to that tab before the error is shown.
 - Tests 73a to 73d.
+
+## Opening mulligan
+
+- Setting `mulligan` (New game > Rules > "Opening mulligan", on by default in the New game box; off in the raw engine defaults so old tests are unaffected). The opening hand was already 5 cards (`handSize`).
+- Before turn 1 the game waits in phase `mull`. The first player decides, then the second: Keep, or Mulligan = shuffle the hand back into the deck and draw a fresh hand of the same size (no penalty). Once per game, by nature (it only exists at the start).
+- It is the engine action `{t:'mulligan', pi, take, seed}`. The shuffle uses the seed (mulberry32) so both players in an online game get the identical new hand; a mulligan without a seed is refused. While deciding, no other action is allowed.
+- AI: keeps a hand with at least two Hires costing 3 or less, otherwise mulligans.
+- Tests 74a to 74h.

@@ -467,6 +467,15 @@ document.addEventListener('click', e => {
       return render();
     }
     if (g === 'rematch') return rematch();
+    if (g === 'mull') {
+      const take = d.take === '1';
+      return D({
+        t: 'mulligan',
+        pi: S.cur,
+        take,
+        seed: take ? Math.floor(Math.random() * 4294967296) : undefined,
+      });
+    }
     if (g === 'concede') {
       // two presses: the first arms the button for 4 seconds, the second gives up the game
       if (!ui.cc) {

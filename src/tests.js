@@ -4388,6 +4388,90 @@ function runTests() {
       );
     }
   }
+  /* 74: Opening mulligan */
+  {
+    const g0 = GQ.newGame({}),
+      gm = GQ.newGame({ mulligan: true });
+    ok(
+      '74a Default rules have no mulligan (the game starts at once); with mulligan on, the game waits in phase mull with 5-card hands and the first player deciding',
+      g0.phase !== 'mull' &&
+        gm.phase === 'mull' &&
+        gm.cur === 0 &&
+        gm.players.every(p => p.hand.length === 5)
+    );
+    let bad = '';
+    try {
+      GQ.act(gm, { t: 'end' });
+    } catch (e) {
+      bad = e.message;
+    }
+    ok('74b Nothing else can be played until both players have decided', /mulligan/i.test(bad));
+    let a = GQ.act(gm, { t: 'mulligan', pi: 0, take: false });
+    ok(
+      '74c Player 1 keeps: their hand is unchanged and it becomes Player 2 choice',
+      a.cur === 1 &&
+        a.phase === 'mull' &&
+        JSON.stringify(a.players[0].hand) === JSON.stringify(gm.players[0].hand)
+    );
+    let wrong = '';
+    try {
+      GQ.act(a, { t: 'mulligan', pi: 0, take: false });
+    } catch (e) {
+      wrong = e.message;
+    }
+    ok('74d A player cannot decide for the other player', /other player/.test(wrong));
+    const b = GQ.act(a, { t: 'mulligan', pi: 1, take: true, seed: 12345 }),
+      b2 = GQ.act(a, { t: 'mulligan', pi: 1, take: true, seed: 12345 }),
+      b3 = GQ.act(a, { t: 'mulligan', pi: 1, take: true, seed: 999 });
+    const ids = p => p.hand.map(c => c.id).join();
+    ok(
+      '74e Player 2 mulligans: new 5-card hand, deck size unchanged, the game starts with Player 1 in Main and the same seed always gives the same hand (online games stay identical)',
+      b.phase === 'main' &&
+        b.cur === 0 &&
+        b.players[1].hand.length === 5 &&
+        b.players[1].deck.length === a.players[1].deck.length &&
+        ids(b.players[1]) !== ids(a.players[1]) &&
+        ids(b.players[1]) === ids(b2.players[1]) &&
+        ids(b.players[1]) !== ids(b3.players[1])
+    );
+    const all = p =>
+      p.hand
+        .concat(p.deck)
+        .map(c => c.id)
+        .sort()
+        .join();
+    ok('74f A mulligan loses and duplicates no cards', all(b.players[1]) === all(a.players[1]));
+    let noSeed = '';
+    try {
+      GQ.act(a, { t: 'mulligan', pi: 1, take: true });
+    } catch (e) {
+      noSeed = e.message;
+    }
+    ok(
+      '74g A mulligan without a random seed is refused (it would desync an online game)',
+      !!noSeed
+    );
+    {
+      let g = GQ.newGame({ mulligan: true }),
+        n = 0,
+        er = '',
+        m = 0;
+      try {
+        while (g.winner === null && n++ < 6000) {
+          const x = GQ.ai(g, 0) || GQ.ai(g, 1);
+          if (!x) break;
+          if (x.t === 'mulligan' && x.take) m++;
+          g = GQ.act(g, x);
+        }
+      } catch (e) {
+        er = e.message;
+      }
+      ok(
+        '74h AI vs AI plays through its opening mulligan decisions to a win (' + n + ' steps)',
+        !er && g.winner !== null
+      );
+    }
+  }
   /* 73: Concede */
   {
     const g = GQ.newGame({});

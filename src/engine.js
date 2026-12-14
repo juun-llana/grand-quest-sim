@@ -580,6 +580,7 @@ const GQ = (() => {
     tpRound: 'ceil',
     aetherDeck: 15,
     autoDraw: true,
+    mulligan: false,
     decks: { mordanis: DECK_M, ciradyn: DECK_C },
     deckSel: ['mordanis', 'mordanis'],
   };
@@ -603,6 +604,8 @@ const GQ = (() => {
       'Effects: auto-pick the first legal target for triggered abilities instead of asking',
     p2Treasure:
       'Treasure Player 2 starts with (a balance lever for the first-player advantage; applies to New game)',
+    mulligan:
+      'Opening mulligan: before turn 1 each player (first player first) may shuffle their hand back and draw a fresh hand, once per game',
     autoDraw:
       'Run the draw / resources step automatically at the start of each turn (off = press the button)',
     threshold: 'Winning Treasure (reached by any scoring Destination attack, including a breach)',
@@ -628,9 +631,10 @@ const GQ = (() => {
   /* ===== 2. STATE ===== */
   const ZONES = ['hand', 'deck', 'discard', 'bg', 'camp', 'keep', 'capz', 'exile'];
   // Fisher-Yates shuffle, in place.
-  function shuffle(a) {
+  // rnd defaults to Math.random. A mulligan passes a seeded generator so both players of an online game shuffle identically.
+  function shuffle(a, rnd = Math.random) {
     for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(rnd() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
@@ -810,8 +814,54 @@ const GQ = (() => {
           s.players[1].energy +
           ' one-time energy marker(s): counts as 1 extra Crystal, once'
       );
+    if (s.cfg.mulligan) {
+      // Opening mulligan: the game waits (phase 'mull') while the first player, then the second, keeps or mulligans.
+      // s.cur is the player who is deciding; s.mull.first is who really goes first.
+      s.phase = 'mull';
+      s.mull = { first: s.cur, d: [null, null] };
+      L(
+        s,
+        'Opening hands dealt. ' + s.players[s.cur].name + ' decides first: keep or mulligan (once).'
+      );
+      return s;
+    }
     if (s.cfg.autoDraw) beginMain(s);
     return s;
+  }
+  // A small seeded random generator (mulberry32): the same seed always gives the same shuffle.
+  const seeded = seed => {
+    let t = seed >>> 0;
+    return () => {
+      t = (t + 0x6d2b79f5) >>> 0;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  // The opening mulligan decision of the player whose choice it is (s.cur). take = true: shuffle the hand back and draw a
+  // new one of the same size (no penalty). a.seed makes the shuffle repeatable so online games stay identical.
+  function mulligan(s, a) {
+    if (s.phase !== 'mull') E('There is no mulligan to take now');
+    const pi = s.cur,
+      p = s.players[pi];
+    if (a.pi !== undefined && a.pi !== pi) E("It is the other player's choice");
+    if (a.take) {
+      if (typeof a.seed !== 'number') E('A mulligan needs a random seed');
+      p.deck.push(...p.hand.splice(0));
+      shuffle(p.deck, seeded(a.seed));
+      for (let k = 0; k < s.cfg.handSize; k++) p.hand.push(p.deck.pop());
+    }
+    s.mull.d[pi] = a.take ? 'mulligan' : 'keep';
+    L(s, (a.take ? 'Mulligan: new hand drawn for ' : 'Keep: opening hand kept by ') + p.name);
+    if (pi === s.mull.first) {
+      s.cur = 1 - pi;
+      L(s, s.players[s.cur].name + ' decides: keep or mulligan (once).');
+    } else {
+      s.cur = s.mull.first;
+      s.phase = 'draw';
+      s.mull = null;
+      if (s.cfg.autoDraw) beginMain(s);
+    }
   }
   /* ===== 3. CORE RULES (vanilla: no card names, effects only via emit()) ===== */
   // Adds a line to the game log (the Log tab shows it).
@@ -2407,7 +2457,7 @@ const GQ = (() => {
    ====================================================================== */
   // THE ENTRY POINT. act(state, action) returns a new state, or throws Error('why not').
   // Action types (a.t): recruit, action, attack, attackDest, block, decline, charge, end, descend,
-  // capAbility, activate, fxPass, fxOrder, fxTarget, fxConfirm, concede, plus manual tools: crystal, lock, adj,
+  // capAbility, activate, fxPass, fxOrder, fxTarget, fxConfirm, concede, mulligan, plus manual tools: crystal, lock, adj,
   // card, move, cfg, phase, draw, ready, beginMain.
   function act(s0, a) {
     const s = clone(s0),
@@ -2415,6 +2465,7 @@ const GQ = (() => {
       o = s.players[1 - s.cur];
     recalc(s);
     if (s.winner !== null && !['card', 'move', 'adj', 'cfg', 'capt'].includes(a.t)) E('Game over');
+    if (s.phase === 'mull' && a.t !== 'mulligan') E('Keep or mulligan your opening hand first');
     const main = () => {
       if (s.phase !== 'main') E('Only in Main phase (current: ' + s.phase + ')');
       if (s.pending) E('Resolve pending choice first');
@@ -2696,6 +2747,9 @@ const GQ = (() => {
         );
         break;
       }
+      case 'mulligan':
+        mulligan(s, a);
+        break;
       case 'concede': {
         // a.pi gives up: the other player wins at once (allowed at any time, even inside an Effect Window)
         if (a.pi !== 0 && a.pi !== 1) E('Pick which player concedes');
@@ -2764,6 +2818,16 @@ const GQ = (() => {
   /* Who must act now: effect choice / window priority holder, else the defender when a block is pending, else the turn player. */
   // Whose move is it? The player who must answer a prompt or holds window priority,
   // otherwise the defender when a block is pending, otherwise the current player.
+  // The computer's opening-hand choice: keep it if it has at least two Hires that cost 3 or less, otherwise mulligan.
+  function aiMulligan(s, seat) {
+    const cheap = s.players[seat].hand.filter(c => c.type === 'hire' && c.cost <= 3).length;
+    return {
+      t: 'mulligan',
+      pi: seat,
+      take: cheap < 2,
+      seed: Math.floor(Math.random() * 4294967296),
+    };
+  }
   const actor = s =>
     s.fx.ask ? s.fx.ask.pi : s.fx.win ? s.fx.win.pi : s.pending ? 1 - s.cur : s.cur;
   /* AI inside the effects system: orders its own triggers by emission order, picks the strongest enemy / ally target, and passes. (It does not yet ACTIVATE abilities: card AI comes with the cards.) */
@@ -3925,13 +3989,17 @@ const GQ = (() => {
     startTurn,
     find,
     ai: (s, seat, o) =>
-      s.fx.ask || s.fx.win
-        ? fxAI(s, seat)
-        : o && o.search
-          ? aiSearch(s, seat, o)
-          : o && o.aggro
-            ? aiAggro(s, seat)
-            : aiH(s, seat),
+      s.phase === 'mull'
+        ? s.cur === seat
+          ? aiMulligan(s, seat)
+          : null
+        : s.fx.ask || s.fx.win
+          ? fxAI(s, seat)
+          : o && o.search
+            ? aiSearch(s, seat, o)
+            : o && o.aggro
+              ? aiAggro(s, seat)
+              : aiH(s, seat),
     aiSearch,
     aiAggro,
   };

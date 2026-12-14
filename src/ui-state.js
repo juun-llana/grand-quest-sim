@@ -52,6 +52,7 @@ let S = GQ.newGame(),
       th: GQ.DEF.threshold,
       sc: GQ.DEF.tpScale,
       en: true,
+      mu: true, // opening mulligan on
       dm: GQ.DEF.destMax,
       pt: GQ.DEF.p2Treasure,
       bc: GQ.DEF.bgCap,

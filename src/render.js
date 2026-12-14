@@ -298,6 +298,13 @@ function tools() {
   const cur = S.cur;
   if (S.winner !== null)
     return `<b>Game over.</b> <button class="pri" data-g="rematch">${rematchLabel()}</button>`;
+  if (S.phase === 'mull') {
+    // Opening mulligan: the deciding player sees their hand on the board and chooses.
+    const who = S.players[S.cur].name;
+    return isAI(S.cur)
+      ? `<b>Opening hand:</b> ${esc(who)} is deciding…`
+      : `<b>Opening hand${anyAI() ? '' : ' of ' + esc(who)}:</b> keep it, or shuffle it back and draw ${S.cfg.handSize} new cards (once per game). <button class="pri" data-g="mull" data-take="0">Keep</button><button data-g="mull" data-take="1">Mulligan</button>`;
+  }
   if (S.fx.win && !S.fx.ask && swiftOn())
     return ''; /* the top "Activate an effect?" notice already asks */
   if (S.fx.ask || S.fx.win) {
@@ -355,6 +362,8 @@ function hint() {
   if (ui.mode === 'rdy2')
     return 'Now choose an Active opposing Hire (highlighted) to Rest, or cancel.';
   if (ui.mode) return 'Targeting: choose a highlighted card, or cancel.';
+  if (S.phase === 'mull')
+    return 'Look at your opening hand, then keep it or take your one mulligan.';
   if (S.phase === 'draw')
     return 'Start of turn: resolve the draw and resources step to begin Main.';
   return 'Main: select a hand card to recruit, charge or play; click a Battleground Hire to attack (sword) or use its effect (star); or end the turn.';
@@ -403,6 +412,7 @@ function setupDlg() {
    <label class="nf" for="su-cry"><span>Starting basic Crystals</span><select id="su-cry" aria-describedby="su-cry-h">${[0, 1, 2].map(n => `<option value="${n}" ${+u.cry === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span id="su-cry-h" class="hint">With 1 or more, Player 1 starts with all of theirs Rested.</span>
    ${chk('su-en', u.en, 'Player 2 gets a one-time energy marker', 'Counts as 1 extra Crystal once (only if Player 2 is short), then it is gone.')}
    ${chk('su-ft', u.ft, 'Flatten TP', 'Every Hire and Captain scores exactly 1 TP.')}
+   ${chk('su-mu', u.mu, 'Opening mulligan', 'Before turn 1 each player may shuffle their hand back and draw a new one, once per game.')}
    ${chk('su-ir', u.ir, 'Destination recovers immediately', 'Reaching 0 scores and refills at once, so there is no free follow-up hit.')}
   </fieldset>
   <fieldset><legend>Combat and board</legend>
@@ -573,6 +583,7 @@ function startFromForm() {
     as = !$('su-as').checked,
     ft = $('su-ft').checked,
     ir = $('su-ir').checked,
+    mu = $('su-mu').checked,
     en = $('su-en').checked,
     err = $('su-err');
   ['su-th', 'su-sc', 'su-dm', 'su-pt', 'su-bc'].forEach(i => $(i).removeAttribute('aria-invalid'));
@@ -628,7 +639,7 @@ function startFromForm() {
     d1 = $('su-d1').value;
   const lv = $('su-lv').value;
   const cry = Math.max(0, Math.min(2, Number($('su-cry').value) || 0));
-  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, en, d0, d1, lv };
+  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, mu, en, d0, d1, lv };
   hist = [];
   netClose();
   S = GQ.newGame(
@@ -644,6 +655,7 @@ function startFromForm() {
       atkSafe: as,
       flatTp: ft,
       instRecover: ir,
+      mulligan: mu,
       p2Energy: en ? 1 : 0,
       deckSel: [d0, d1],
     })
