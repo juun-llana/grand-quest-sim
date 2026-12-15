@@ -437,3 +437,8 @@ Each is a switchable feature (`GQ.AIX.off.add('name')`, or `'name:seat'` for one
 - `slashMain`: with a Hire of 1400+ Strength out, plays Laval Sword Slash in the Main phase on the opposing Hire whose shrink makes the re-planned attacks clearly better (+4 over the best other line).
 
 Measured (Standard AI, mirror, 1600 games, seats swapped): 51.5% for the AI with the tricks, within noise. They fire rarely (Slash 13 times and Bat 33 times per 1600 games).
+
+
+## Captain: each side uses its own once-per-turn ability
+
+When a Captain Descends it flips into a new card, so its once-per-turn ability is ready again that turn even if the front side already used its own. Mordanis can give +200 from the Captain zone, Descend, then give +300 with the Descended side, all in one turn. Each side is still limited to once per turn, and both ready again on the next turn. Implemented by clearing `used` in the `descend` action (it applies to every Captain). Tests 97a to 97b.

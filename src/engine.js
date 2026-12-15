@@ -2739,6 +2739,7 @@ const GQ = (() => {
           flipped: true,
           type: 'hire',
           name: f.cn + ' (Descended)',
+          used: false /* the flipped side is a new card: its once-per-turn ability is ready even if the front side used its own this turn */,
           rested: false,
           dmg: 0,
           dr: 0,

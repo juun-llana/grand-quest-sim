@@ -4830,5 +4830,42 @@ function runTests() {
       rs.winner === null && rs.reason === null && rs.first === 0
     );
   }
+  /* 97: a Captain's two sides each get their own once-per-turn ability */
+  {
+    let x = GQ.blank({ startCrystals: 9, threshold: 99 });
+    x.phase = 'main';
+    const k = GQ.mkCap(x, 0, {}),
+      h1 = GQ.mk(x, 0, 'Hire A', 1, 500, 'hire', 0);
+    x.players[0].capz.push(k);
+    x.players[0].bg.push(h1);
+    x = GQ.act(x, { t: 'capAbility', id: k.id, target: h1.id });
+    const front = x.players[0].bg.find(c => c.id === h1.id).bonus;
+    let twice = false;
+    try {
+      GQ.act(x, { t: 'capAbility', id: k.id, target: h1.id });
+      twice = true;
+    } catch (e) {}
+    x = GQ.act(x, { t: 'descend' });
+    const d = x.players[0].bg.find(c => c.cap);
+    x = GQ.act(x, { t: 'capAbility', id: d.id, target: h1.id });
+    const both = x.players[0].bg.find(c => c.id === h1.id).bonus;
+    let third = false;
+    try {
+      GQ.act(x, { t: 'capAbility', id: d.id, target: h1.id });
+      third = true;
+    } catch (e) {}
+    ok(
+      '97a A Captain uses its front ability once, Descends, and the flipped side (a new card) uses its own once in the same turn: +200 then +300, and no third use',
+      front === 200 && !twice && both === 500 && !third
+    );
+    x = GQ.act(x, { t: 'end' });
+    x = GQ.act(x, { t: 'end' });
+    x = GQ.act(x, { t: 'beginMain' });
+    const d2 = x.players[0].bg.find(c => c.cap);
+    ok(
+      '97b Both sides ready again next turn: the Descended Captain can use its ability once more',
+      d2 && !d2.used
+    );
+  }
   return R.join('\n');
 }
