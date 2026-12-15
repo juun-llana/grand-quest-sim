@@ -183,7 +183,7 @@ function render() {
     <div class="mc"><span class="banner" role="status" aria-live="polite">${turn}</span><span class="tn">T${S.turn}</span><ol class="steps" aria-label="Turn phases">${steps.map((t, k) => `<li ${S.winner === null && S.phase !== 'mull' && k === si ? 'aria-current="step"' : ''}>${t}</li>`).join('')}</ol>${canEnd ? '<button class="pri end" data-do="end">End turn</button>' : ''}</div>
     <div class="mr">${mstat}${fxPanel() ? `<div class="fxp" role="region" aria-label="Effect Stack" aria-live="polite">${fxPanel()}</div>` : ''}${anyAI() && !ui.start ? `<button data-g="pause" aria-pressed="${ui.paused}">${ui.paused ? '▶ Resume' : '⏸ Pause AI'}</button><button data-g="step">Step</button>` : ''}</div></div>
    ${side(bot, 'me')}</main>${bar}${menuHtml()}${swiftOn() ? swiftNote() : ''}</div>
-  ${ui.start ? setupDlg() : ''}${ui.net ? netDlg() : ''}${win ? winDlg() : ''}${mullBox ? mullDlg() : ''}${cfm ? confirmDlg() : ''}${pileDlg()}${drawerHtml()}`;
+  ${ui.start ? setupDlg() : ''}${ui.net ? netDlg() : ''}${win ? winDlg() : ''}${mullBox ? mullDlg() : ''}${cfm ? confirmDlg() : ''}${stackWin()}${pileDlg()}${drawerHtml()}`;
   placeBar();
   fit();
   placeMenu();
@@ -289,6 +289,75 @@ function fxTools(pi) {
     h += `<button class="pri" data-fxp="1">Pass</button>`;
   }
   return h;
+}
+/* The stack window: a small panel at the edge of the screen that shows the Effect Stack (top resolves first) and, under it, the effects that have just resolved in the order they resolved. It appears while effects are in play, lingers a few seconds after the last one resolves, and collapses to a small tab. */
+function stkTrack() {
+  const n = S.log.length;
+  if (ui.stkG !== S.gid || ui.stkI > n) {
+    ui.stkG = S.gid;
+    ui.stkI = n;
+    ui.stkRes = [];
+    ui.stkN = 0;
+  }
+  for (let i = ui.stkI; i < n; i++) {
+    const m = /\[resolve\] (.*)$/.exec(S.log[i]);
+    if (!m) continue;
+    const k = m[1].indexOf(': ');
+    ui.stkRes.push({
+      n: ++ui.stkN,
+      name: k < 0 ? m[1] : m[1].slice(0, k),
+      txt: k < 0 ? '' : m[1].slice(k + 2),
+    });
+    ui.stkAt = performance.now();
+  }
+  ui.stkI = n;
+  if (ui.stkRes.length > 8) ui.stkRes = ui.stkRes.slice(-8);
+}
+// True when the stack window is expanded (open by default on a computer, collapsed on a phone).
+const stkOpen = () =>
+  ui.stkOpen === undefined ? !document.body.classList.contains('mob') : ui.stkOpen;
+function stackWin() {
+  stkTrack();
+  const fx = S.fx,
+    live = fx.on && (fx.stack.length || fx.trig.length || fx.ask),
+    recent = ui.stkRes.length && performance.now() - (ui.stkAt || 0) < 6000;
+  if (!live && !recent) {
+    if (ui.stkRes.length && !live) {
+      ui.stkRes = [];
+      ui.stkN = 0;
+    }
+    return '';
+  }
+  if (!live) {
+    clearTimeout(ui.stkT);
+    ui.stkT = setTimeout(render, 6100 - (performance.now() - ui.stkAt));
+  }
+  const open = stkOpen(),
+    cnt = fx.stack.length,
+    head = `<button type="button" class="stkh" data-g="stk" aria-expanded="${open}" aria-controls="stkb"><b>Stack</b><span class="stkc">${cnt}</span><i aria-hidden="true">${open ? '▸' : '◂'}</i></button>`;
+  const top = fx.stack
+    .slice()
+    .reverse()
+    .map(
+      (e, i) =>
+        `<li class="${i === 0 ? 'next' : ''}"><b>${esc(e.name)}</b>${e.kind === 'trigger' ? ' <em>trigger</em>' : ''}${e.txt ? `<span>${esc(e.txt)}</span>` : ''}<i class="c${e.ctrl}">${esc(S.players[e.ctrl].name)}</i></li>`
+    )
+    .join('');
+  const done = ui.stkRes
+    .slice()
+    .reverse()
+    .map(r => `<li><b>${r.n}. ${esc(r.name)}</b>${r.txt ? `<span>${esc(r.txt)}</span>` : ''}</li>`)
+    .join('');
+  const note = fx.trig.length
+    ? `<p>${fx.trig.length} trigger${fx.trig.length > 1 ? 's' : ''} waiting to be placed</p>`
+    : fx.ask
+      ? `<p>Waiting for ${esc(S.players[fx.ask.pi].name)} to choose</p>`
+      : '';
+  return `<aside id="stk" class="${open ? 'open' : 'min'}" aria-label="Effect stack">${head}${
+    open
+      ? `<div id="stkb"><h4>Waiting (top resolves first)</h4>${top ? `<ol class="stkl">${top}</ol>` : '<p>Empty</p>'}${note}${done ? `<h4>Resolved (newest first)</h4><ol class="stkr">${done}</ol>` : ''}</div>`
+      : ''
+  }</aside>`;
 }
 // The Effect Stack panel: what is waiting to resolve.
 function fxPanel() {

@@ -4121,3 +4121,98 @@ body.mob .mctl .swt {
 #mull .slot.hasart .live {
   display: none;
 }
+
+/* Stack window: effects waiting to resolve and those just resolved, kept small at the screen edge */
+#stk {
+  position: fixed;
+  right: 6px;
+  top: 28%;
+  z-index: 40;
+  width: min(250px, 62vw);
+  max-height: 46vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+  font-size: 0.78rem;
+  overflow: hidden;
+}
+#stk.min {
+  width: auto;
+}
+#stk .stkh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  background: transparent;
+  border: 0;
+  color: var(--gold);
+  font: inherit;
+  cursor: pointer;
+}
+#stk .stkc {
+  min-width: 1.4em;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--gold);
+  color: #111;
+  text-align: center;
+  font-weight: 700;
+}
+#stk .stkh i {
+  margin-left: auto;
+  font-style: normal;
+}
+#stkb {
+  overflow: auto;
+  padding: 0 10px 8px;
+}
+#stkb h4 {
+  margin: 6px 0 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--mut);
+}
+#stkb p {
+  margin: 2px 0;
+  color: var(--mut);
+}
+#stkb ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#stkb li {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  margin-bottom: 3px;
+  border-left: 3px solid var(--mut);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+#stkb li.next {
+  border-left-color: var(--gold);
+  background: rgba(255, 210, 90, 0.12);
+}
+#stkb li span {
+  color: var(--mut);
+  font-size: 0.72rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+#stkb li em,
+#stkb li i {
+  font-size: 0.68rem;
+  font-style: normal;
+  color: var(--mut);
+}
+#stkb .stkr li {
+  opacity: 0.8;
+}

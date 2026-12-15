@@ -466,6 +466,10 @@ document.addEventListener('click', e => {
       ui.focusSel = 'input[name="mode"]:checked';
       return render();
     }
+    if (g === 'stk') {
+      ui.stkOpen = !stkOpen();
+      return render();
+    }
     if (g === 'rematch') return rematch();
     if (g === 'dllog') return downloadLog();
     if (g === 'cplog') return copyLog();

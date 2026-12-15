@@ -760,3 +760,12 @@ body.mob #mull .pvc {
 body.mob #mull .box {
   padding: 10px 10px 12px;
 }
+
+body.mob #stk {
+  top: 22%;
+  width: min(210px, 58vw);
+  max-height: 38vh;
+}
+body.mob #stk.min {
+  width: auto;
+}
