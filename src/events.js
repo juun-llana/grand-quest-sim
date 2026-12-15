@@ -632,7 +632,7 @@ document.addEventListener('change', e => {
 document.addEventListener('mouseover', e => {
   if (document.body.classList.contains('mob')) return;
   const t = e.target.closest && e.target.closest('.medal[data-pv],.slot[data-id],.gem[data-id]');
-  if (t) showPv(t.dataset.pv || t.dataset.id, e.clientX);
+  if (t && !t.closest('#mull')) showPv(t.dataset.pv || t.dataset.id, e.clientX);
   else hidePv();
 });
 document.addEventListener('focusin', e => {

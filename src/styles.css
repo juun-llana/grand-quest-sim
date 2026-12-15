@@ -4057,3 +4057,67 @@ body.mob .mctl .swt {
   background: rgba(200, 50, 50, 0.45);
   border-color: rgba(255, 120, 120, 0.7);
 }
+
+/* Opening-hand panel: the hand, large, in the middle of the screen while the player decides on a mulligan */
+#mull {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 12, 0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 56;
+  overflow: auto;
+}
+#mull .box {
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  padding: 12px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(1260px, 98vw);
+  max-height: 98vh;
+  overflow: auto;
+  margin: auto;
+  text-align: center;
+}
+#mull h2 {
+  font: 700 1.5rem var(--font);
+  margin: 0;
+  color: var(--gold);
+}
+#mull p {
+  margin: 0;
+  color: var(--mut);
+}
+#mull .mhand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+}
+#mull .pvc {
+  --cw: min(calc((98vw - 120px) / 5), calc(40vh * 0.714));
+  --ch: calc(var(--cw) / 0.714);
+  padding: 2px 0;
+}
+#mull .pvc .slot {
+  width: var(--cw);
+  height: var(--ch);
+  pointer-events: none;
+}
+#mull .bar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+#mull .bar button {
+  padding: 10px 26px;
+  font-size: 1.05rem;
+}
+/* the printed art already shows Strength, so the live-Strength pill would only cover the card text here */
+#mull .slot.hasart .live {
+  display: none;
+}

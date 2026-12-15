@@ -136,7 +136,14 @@ function render() {
     tx = ($('io') || {}).value,
     tk = ($('dk') || {}).value;
   const cfm = !!(S.fx.ask && S.fx.ask.k === 'confirm' && !isAI(S.fx.ask.pi));
-  const win = S.winner !== null && !ui.winDismissed && !ui.start,
+  const mullBox =
+      S.phase === 'mull' &&
+      S.winner === null &&
+      !ui.start &&
+      !isAI(S.cur) &&
+      (!NET.on || S.cur === NET.me) &&
+      !fxDealing(),
+    win = S.winner !== null && !ui.winDismissed && !ui.start,
     steps = ['Ready', 'Draw / resources', 'Main', 'End'],
     si = S.phase === 'draw' ? 1 : 2;
   if (S.winner === null) {
@@ -170,13 +177,13 @@ function render() {
       : ui.msg && !ui.err && !ctx
         ? `<span class="mstat" role="status" title="${esc(ui.msg)}">${esc(ui.msg)}</span>`
         : '';
-  $('app').innerHTML = `<div id="main" ${ui.start || win ? 'inert' : ''}>
+  $('app').innerHTML = `<div id="main" ${ui.start || win || mullBox ? 'inert' : ''}>
   <main id="board" tabindex="-1">${side(top, 'opp')}
    <div class="mid"><div class="mctl" role="toolbar" aria-label="Game controls"><button data-g="drawer" id="dtog" aria-expanded="${!!ui.drawer}" aria-controls="drawer">☰ Menu</button><button data-g="undo" ${hist.length ? '' : 'disabled'} aria-label="Undo">↶</button><button data-g="new" aria-label="New game">＋ New</button>${S.winner === null && localSeat() !== null ? `<button type="button" data-g="concede" class="${ui.cc ? 'danger' : ''}" aria-label="${ui.cc ? 'Press again to concede the game' : 'Concede the game'}">${ui.cc ? 'Sure?' : 'Concede'}</button>` : ''}<button type="button" class="swt ${ui.swp ? 'on' : ''}" role="switch" aria-checked="${!!ui.swp}" data-g="swp" title="Swift prompt: ${ui.swp ? 'On. You are asked whether to use a Swift effect or Counter Attack when you can.' : 'Off. You are not asked, so you cannot use Swift effects or Counter Attacks.'}"><i class="swk"></i><span>Swift<span class="swl"> prompt</span></span></button></div>
     <div class="mc"><span class="banner" role="status" aria-live="polite">${turn}</span><span class="tn">T${S.turn}</span><ol class="steps" aria-label="Turn phases">${steps.map((t, k) => `<li ${S.winner === null && S.phase !== 'mull' && k === si ? 'aria-current="step"' : ''}>${t}</li>`).join('')}</ol>${canEnd ? '<button class="pri end" data-do="end">End turn</button>' : ''}</div>
     <div class="mr">${mstat}${fxPanel() ? `<div class="fxp" role="region" aria-label="Effect Stack" aria-live="polite">${fxPanel()}</div>` : ''}${anyAI() && !ui.start ? `<button data-g="pause" aria-pressed="${ui.paused}">${ui.paused ? '▶ Resume' : '⏸ Pause AI'}</button><button data-g="step">Step</button>` : ''}</div></div>
    ${side(bot, 'me')}</main>${bar}${menuHtml()}${swiftOn() ? swiftNote() : ''}</div>
-  ${ui.start ? setupDlg() : ''}${ui.net ? netDlg() : ''}${win ? winDlg() : ''}${cfm ? confirmDlg() : ''}${pileDlg()}${drawerHtml()}`;
+  ${ui.start ? setupDlg() : ''}${ui.net ? netDlg() : ''}${win ? winDlg() : ''}${mullBox ? mullDlg() : ''}${cfm ? confirmDlg() : ''}${pileDlg()}${drawerHtml()}`;
   placeBar();
   fit();
   placeMenu();
@@ -207,6 +214,11 @@ function render() {
     ui.focusSel = '[data-fxc="1"]';
   }
   if (!cfm) ui.cfmShown = false;
+  if (mullBox && !ui.mullShown) {
+    ui.mullShown = true;
+    ui.focusSel = '#mull [data-take="0"]';
+  }
+  if (!mullBox) ui.mullShown = false;
   if (win && !ui.winShown) {
     ui.winShown = true;
     ui.focusSel = '[data-g="rematch"]';
@@ -535,6 +547,17 @@ function rematch() {
   Object.assign(ui, { aiStop: false, paused: false, err: false, cc: false, focusSel: '#board' });
   ui.msg = 'Rematch started. ' + S.log[0];
   render();
+}
+// The opening-hand panel: the hand shown large in the middle of the screen while the player decides to keep or mulligan.
+function mullDlg() {
+  const p = S.players[S.cur],
+    cards = p.hand
+      .map(
+        c =>
+          `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv').replace(/ data-id="[^"]*"/, '')}</div>`
+      )
+      .join('');
+  return `<div id="mull" role="dialog" aria-modal="true" aria-labelledby="mull-t"><div class="box"><h2 id="mull-t">${anyAI() ? 'Your opening hand' : 'Opening hand of ' + esc(p.name)}</h2><p>Keep it, or shuffle it back and draw ${S.cfg.handSize} new cards. You can do this once per game.</p><div class="mhand">${cards}</div><div class="bar"><button class="pri" data-g="mull" data-take="0">Keep this hand</button><button data-g="mull" data-take="1">Mulligan</button></div></div></div>`;
 }
 // The Game over dialog.
 function winDlg() {

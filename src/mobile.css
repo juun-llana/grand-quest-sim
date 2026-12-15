@@ -751,3 +751,12 @@ body.mob #drawer {
 body.mob #start .box {
   width: 96vw;
 }
+
+/* opening-hand panel on phones: three cards a row */
+body.mob #mull .pvc {
+  --cw: min(calc((94vw - 40px) / 3), calc(24vh * 0.714));
+  --ch: calc(var(--cw) / 0.714);
+}
+body.mob #mull .box {
+  padding: 10px 10px 12px;
+}
