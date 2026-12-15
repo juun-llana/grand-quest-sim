@@ -897,7 +897,7 @@ function fxDraws(prev) {
   }
   fxHideHand();
   const k = fxScale(),
-    ls = localSeat(),
+    ls = localSeat() === null ? 0 : localSeat(),
     order = [ls, 1 - ls],
     opening = newGame && S.turn === 1 && S.log.length <= 6;
   let seq = [],
