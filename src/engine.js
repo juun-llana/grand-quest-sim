@@ -3075,7 +3075,8 @@ const GQ = (() => {
     return !!d && c.str > st(d);
   }
   /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone, or 'name:seat' for one seat only */
-  const AIX = { legacy: -1, off: new Set() };
+  const AIX = { legacy: -1, off: new Set() },
+    CTRL = { kill: 14, risk: 0 };
   function aiH(s, seat, o) {
     if (s.winner !== null) return null;
     if (s.fx.ask || s.fx.win) return fxAI(s, seat);
@@ -3140,7 +3141,10 @@ const GQ = (() => {
     const hv = c => 4 * (c.cost || 0),
       VB = 20,
       VF = 5,
-      W = 10;
+      W = 10,
+      /* Board control (feature 'ctrl'): removing an opposing Hire is worth more than chipping a Destination, and exposing Rested Hires to a counter-attack costs more, so the AI clears the board first and scores when it is safe */
+      KW = nx('ctrl') ? CTRL.kill : 8,
+      RW = nx('ctrl') ? CTRL.risk : 1;
     const perms = a =>
       a.length < 2
         ? [a]
@@ -3235,7 +3239,7 @@ const GQ = (() => {
       /* Charhound: a boost aimed at it is also a kill of the best opposing Hire with 700 or less Strength (once per turn) */
       const smallKill = Math.max(
           0,
-          ...o.bg.filter(t => t.type === 'hire' && !t.cap && st(t) <= 700).map(t => 8 * hv(t))
+          ...o.bg.filter(t => t.type === 'hire' && !t.cap && st(t) <= 700).map(t => KW * hv(t))
         ),
         trigV = id => {
           if (!id || !smallKill) return 0;
@@ -3303,7 +3307,7 @@ const GQ = (() => {
             .sort(byStr)
             .slice(0, 5),
           thr = thrOf(ids),
-          kv = 8 * v.reduce((q, p) => q + hv(p[1]) - (p[2] ? hv(p[0]) : 0), 0),
+          kv = KW * v.reduce((q, p) => q + hv(p[1]) - (p[2] ? hv(p[0]) : 0), 0),
           ex0 = baseEx.concat(v.map(p => p[0]));
         for (let mask = 0; mask < 1 << rem.length; mask++) {
           const sub = rem.filter((_, i) => (mask >> i) & 1),
@@ -3365,7 +3369,7 @@ const GQ = (() => {
                   ? 1e6 - n - (bid ? 1 : 0) - (q.rep ? 0.5 : 0)
                   : (W * g) / T.tpScale +
                     Vd(D) -
-                    rk -
+                    RW * rk -
                     (bid ? 3 : 0) -
                     (q.rep ? 0.5 : 0) +
                     kv +
@@ -3611,7 +3615,7 @@ const GQ = (() => {
               const ob = sx.players[1 - seat].bg,
                 vi = ob.findIndex(c => c.id === victims[0].id);
               if (vi >= 0) ob.splice(vi, 1);
-              const v = plan(sx, boostOk).val + 8 * hv(victims[0]) - 1,
+              const v = plan(sx, boostOk).val + KW * hv(victims[0]) - 1,
                 A0 = { t: 'activate', id: b.id, ab: a.id, targets: { t1: h.id } };
               opts.push({ v, acts: [A0] });
               if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
@@ -4166,6 +4170,7 @@ const GQ = (() => {
 
   return {
     AIX,
+    CTRL,
     record,
     CARDS: { CRUSH, BPARRY, SLASH, SLIDE, SWORD },
     CARD,

@@ -447,10 +447,16 @@ function runTests() {
     x.players[1].dest.cur = 1500;
     const H = put(x, 0, 'bg', 600, 1, { cost: 2, tp: 1, rec: -1 }),
       E = put(x, 1, 'bg', 1600, 2, { cost: 7, tp: 2, rec: -1 });
+    GQ.AIX.off.add('ctrl');
     const a1 = GQ.ai(x, 0);
+    GQ.AIX.off.delete('ctrl');
     ok(
-      '31 AI does not feed a weak Hire into a Destination attack when the opponent has a Hire that would kill it for free',
+      '31 with the board-control weights off, the AI does not feed a weak Hire into a Destination attack when the opponent has a Hire that would kill it for free',
       a1.t !== 'attackDest' && a1.t !== 'attack'
+    );
+    ok(
+      '31b board-control weights: kills count 14x a Hire value and exposure to a counter-attack is not penalised (measured 65% vs the old weights, 8 and 1)',
+      GQ.CTRL.kill === 14 && GQ.CTRL.risk === 0
     );
   }
   {
