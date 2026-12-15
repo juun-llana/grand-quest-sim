@@ -256,6 +256,7 @@ function fxSnapState(B, a) {
 // Called for every action: remembers attacks and snapshots for the animation that follows the redraw.
 function fxNote(a, B) {
   fxSnapState(B, a);
+  FXQ.redeal = a.t === 'mulligan' && a.take ? { pi: a.pi } : null;
   try {
     if (a.t === 'attack') FXQ.atk = { id: String(a.id), target: String(a.target) };
     else if (a.t === 'attackDest') {
@@ -757,6 +758,7 @@ function fxAfter() {
   else FXQ.atk = null;
   if (!fxOn() || !prev) {
     FXQ.snap = null;
+    fxDraws(prev || new Map());
     return;
   }
   const k = fxScale();
@@ -782,6 +784,159 @@ function fxAfter() {
     if (d) fxFly(id, d, T, k);
   });
   fxFeedback(T, k, prev, dis);
+  fxDraws(prev);
+}
+/* ---------- drawing cards: the opening deal, mulligan redraws and every later draw fly from the Deck to the hand (cosmetic only) ---------- */
+FXQ.hands = null; // ids in each hand at the last redraw
+FXQ.gid = null; // the game those ids belong to
+FXQ.hideH = new Set(); // 'seat:id' of hand cards still in the air, kept hidden across redraws
+FXQ.dealEnd = 0; // when the opening deal lands (the Keep / Mulligan buttons wait for it)
+// Is the opening deal still in the air?
+const fxDealing = () => performance.now() < FXQ.dealEnd;
+// The slot of a card in a player's hand on screen (found by its place in the hand, so face-down hands work too).
+function fxHandEl(pi, id) {
+  const ix = S.players[pi].hand.findIndex(c => String(c.id) === String(id));
+  return ix < 0
+    ? null
+    : document.querySelectorAll('.side.p' + pi + ' .hand .cs > .slot')[ix] || null;
+}
+// Keeps cards that are still flying hidden after a redraw rebuilt the hand.
+function fxHideHand() {
+  FXQ.hideH.forEach(key => {
+    const [pi, id] = key.split(':'),
+      e = fxHandEl(+pi, id);
+    if (e) e.style.visibility = 'hidden';
+  });
+}
+// Flies one card from the Deck to its place in the hand, starting after delay ms.
+function fxDrawOne(pi, id, delay, k) {
+  const el = fxHandEl(pi, id),
+    dk = document.querySelector('.side.p' + pi + ' .deckp');
+  if (!el || !dk) return 0;
+  const key = pi + ':' + id,
+    r = el.getBoundingClientRect(),
+    dr = dk.getBoundingClientRect(),
+    cd = el.querySelector('.card'),
+    dur = 520 * k;
+  if (r.width < 4) return 0;
+  FXQ.hideH.add(key);
+  el.style.visibility = 'hidden';
+  const g = fxGhost({
+      r,
+      html: el.outerHTML,
+      w: el.offsetWidth,
+      h: el.offsetHeight,
+      cw: cd ? cd.offsetWidth : el.offsetWidth,
+      ch: cd ? cd.offsetHeight : el.offsetHeight,
+      fs: getComputedStyle(el).fontSize,
+      tf: '',
+    }),
+    c0 = fxC(dr),
+    c1 = fxC(r),
+    dx = c0.x - c1.x,
+    dy = c0.y - c1.y,
+    arc = Math.min(60, Math.abs(dy) * 0.25) * (dy < 0 ? 1 : -1);
+  g.style.visibility = 'hidden';
+  g.animate(
+    [
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.55) rotate(-10deg)', opacity: 0 },
+      {
+        transform:
+          'translate(' + dx * 0.55 + 'px,' + (dy * 0.55 + arc) + 'px) scale(.85) rotate(-4deg)',
+        opacity: 1,
+        offset: 0.5,
+      },
+      { transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 },
+    ],
+    { duration: dur, delay, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'both' }
+  ).onfinish = () => {
+    g.remove();
+    FXQ.hideH.delete(key);
+    const e = fxHandEl(pi, id);
+    if (e) {
+      e.style.visibility = '';
+      e.animate([{ filter: 'brightness(1.7)' }, { filter: 'brightness(1)' }], {
+        duration: 260 * k,
+      });
+    }
+  };
+  setTimeout(() => (g.style.visibility = ''), delay);
+  FXQ.until = Math.max(FXQ.until, performance.now() + delay + dur);
+  return delay + dur;
+}
+// Flies a card that was in the hand back into the Deck (a mulligan shuffles the hand back).
+function fxReturnOne(pi, id, delay, k) {
+  const o = FXQ.old.get(String(id)),
+    dk = document.querySelector('.side.p' + pi + ' .deckp');
+  if (!o || !dk) return 0;
+  const g = fxGhost(o),
+    c0 = fxC(o.r),
+    c1 = fxC(dk.getBoundingClientRect()),
+    dur = 380 * k;
+  g.animate(
+    [
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      {
+        transform:
+          'translate(' + (c1.x - c0.x) + 'px,' + (c1.y - c0.y) + 'px) scale(.5) rotate(8deg)',
+        opacity: 0.4,
+      },
+    ],
+    { duration: dur, delay, easing: 'ease-in', fill: 'both' }
+  ).onfinish = () => g.remove();
+  FXQ.until = Math.max(FXQ.until, performance.now() + delay + dur);
+  return delay + dur;
+}
+// Called after every redraw: works out which cards were just drawn (or dealt) and animates them.
+function fxDraws(prev) {
+  const ids = S.players.map(p => p.hand.map(c => String(c.id))),
+    before = FXQ.hands,
+    newGame = FXQ.gid !== S.gid,
+    redeal = FXQ.redeal;
+  FXQ.hands = ids.map(a => new Set(a));
+  FXQ.gid = S.gid;
+  FXQ.redeal = null;
+  if (!fxOn() || ui.start) {
+    FXQ.hideH.clear();
+    return;
+  }
+  fxHideHand();
+  const k = fxScale(),
+    ls = localSeat(),
+    order = [ls, 1 - ls],
+    opening = newGame && S.turn === 1 && S.log.length <= 6;
+  let seq = [],
+    t0 = Math.max(0, FXQ.until - performance.now()),
+    step = 190 * k;
+  if (opening) {
+    t0 = 250 * k;
+    step = 150 * k;
+    const most = Math.max(...ids.map(a => a.length));
+    for (let n = 0; n < most; n++) order.forEach(pi => ids[pi][n] && seq.push([pi, ids[pi][n]]));
+  } else if (before && !newGame) {
+    if (redeal) {
+      /* a mulligan: the old hand flies back into the Deck, then the new one is dealt */
+      let ret = 0,
+        n = 0;
+      (before[redeal.pi] ? [...before[redeal.pi]] : []).forEach(id => {
+        if (FXQ.old.has(id)) ret = Math.max(ret, fxReturnOne(redeal.pi, id, n++ * 70 * k, k));
+      });
+      t0 = Math.max(t0, ret + 80 * k);
+      step = 150 * k;
+      ids[redeal.pi].forEach(id => seq.push([redeal.pi, id]));
+    } else
+      order.forEach(pi =>
+        ids[pi].forEach(id => {
+          if (!before[pi].has(id) && !FXQ.old.has(id) && !prev.has(id)) seq.push([pi, id]);
+        })
+      );
+  }
+  let end = 0;
+  seq.forEach(([pi, id], i) => (end = Math.max(end, fxDrawOne(pi, id, t0 + i * step, k))));
+  if (opening || redeal) {
+    FXQ.dealEnd = performance.now() + end;
+    if (end) setTimeout(render, end + 30);
+  }
 }
 /* ---------- turn banner: a band that opens across the screen at the start of every turn (cosmetic, never blocks input) ---------- */
 // The 'Your turn' banner.
@@ -868,7 +1023,7 @@ function fxBanner(pi, k) {
 }
 // Notices when the turn changes so the banner can show.
 function fxTurnWatch() {
-  if (ui.start) {
+  if (ui.start || S.phase === 'mull') {
     FXQ.tk = null;
     return;
   }

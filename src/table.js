@@ -59,7 +59,7 @@ function side(i, pos) {
         : 'Unblocked attacks deal Strength; at 0 it breaches. Any damage to a breached one restores it';
   const capn = ((S.cfg.decks[p.dk] || []).find(e => e.cap) || { name: 'Captain' }).name,
     thr = S.cfg.threshold,
-    on = S.cur === i && S.winner === null;
+    on = S.cur === i && S.winner === null && S.phase !== 'mull';
   const sc = S.cfg.tpScale || 1,
     no = Math.ceil(thr / sc),
     full = Math.floor(p.treasure / sc),
