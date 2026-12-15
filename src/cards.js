@@ -9,6 +9,9 @@ const cardH = (c, key, big) => {
   const hire = c.type === 'hire',
     cap = key === 'cap',
     board = key === 'bg',
+    field =
+      key === 'bg' ||
+      key === 'camp' /* the Battleground and the Camp show a card the same way: Active or Rested */,
     st = GQ.st(c),
     live = st - c.dmg,
     pct = hire ? Math.max(0, Math.round((live / st) * 100)) : 0,
@@ -17,14 +20,14 @@ const cardH = (c, key, big) => {
     cls = [
       'slot',
       'p' + c.o,
-      board && c.rested ? 'rested' : '',
+      field && c.rested ? 'rested' : '',
       ui.sel === c.id ? 'sel' : '',
       cap ? 'cap' : '',
       art && art.ok ? 'hasart' : '',
       key === 'hand' && !isAI(c.o) && S.winner === null && !ui.start && !playWhy(c)
         ? 'playable'
         : '',
-      board && WINSET.has(c.id) ? 'swiftable' : '',
+      field && WINSET.has(c.id) ? 'swiftable' : '',
     ];
   if (board && hire) {
     const m = ui.mode,
@@ -43,7 +46,7 @@ const cardH = (c, key, big) => {
   if (ui.fxLegal && ui.fxLegal.includes(c.id) && !cls.includes('tgt')) cls.push('tgt');
   const pills = [],
     chips = [];
-  if (board)
+  if (field)
     pills.push(
       `<span class="pill ${c.rested ? 'r' : 'a'}">${c.rested ? 'RESTED' : 'ACTIVE'}</span>`
     );
