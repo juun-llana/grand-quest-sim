@@ -1,4 +1,4 @@
-# Grand Quest playtest simulator
+# Quest Fingering A (Grand Quest playtest simulator)
 
 A card-game playtest simulator: play against an AI, watch AI games, or play a friend online.
 Open `index.html` in a browser to play. It is one self-contained page and needs no server.
