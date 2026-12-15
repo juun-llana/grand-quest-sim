@@ -442,3 +442,9 @@ Measured (Standard AI, mirror, 1600 games, seats swapped): 51.5% for the AI with
 ## Captain: each side uses its own once-per-turn ability
 
 When a Captain Descends it flips into a new card, so its once-per-turn ability is ready again that turn even if the front side already used its own. Mordanis can give +200 from the Captain zone, Descend, then give +300 with the Descended side, all in one turn. Each side is still limited to once per turn, and both ready again on the next turn. Implemented by clearing `used` in the `descend` action (it applies to every Captain). Tests 97a to 97b.
+
+
+## Balance changes, 15 December
+
+- **Mordanis, Descended side: 2 TP became 1 TP** (1200 Strength unchanged). Captains cannot be targeted by effects, so the scoring power was lowered instead. Test 98a.
+- **Lavalin Castle (ST01-016): cost 2 became cost 3.** Its effect (rest: Recover damage equal to the Strength increase) is unchanged. Test 90a.

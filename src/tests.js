@@ -247,7 +247,7 @@ function runTests() {
   s = GQ.act(s, { t: 'end' });
   s = GQ.act(s, { t: 'beginMain' });
   ok(
-    '18 Captain: +200 tap 1 once/turn, expires at End; its ability cannot target the Captain itself (a Captain is not a Hire); Descend taps 5 -> 1200/2TP, attacks now; leaving field returns it and locks Descend',
+    '18 Captain: +200 tap 1 once/turn, expires at End; its ability cannot target the Captain itself (a Captain is not a Hire); Descend taps 5 -> 1200/1TP, attacks now; leaving field returns it and locks Descend',
     b1 && once && exp && desc && b3 && atkd && back && th(() => GQ.act(s, { t: 'descend' }))
   );
   {
@@ -4574,9 +4574,9 @@ function runTests() {
       const g = GQ.newGame({}),
         all = g.players[0].deck.concat(g.players[0].hand);
       ok(
-        '90a Deck data: Lavalin Castle ST01-016, red Sustainable, cost 2, 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
+        '90a Deck data: Lavalin Castle ST01-016, red Sustainable, cost 3, 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
         CE.type === 'sustainable' &&
-          CE.cost === 2 &&
+          CE.cost === 3 &&
           CE.col === 'red' &&
           CE.n === 2 &&
           all.filter(c => c.no === 'ST01-016').length === 2 &&
@@ -4865,6 +4865,15 @@ function runTests() {
     ok(
       '97b Both sides ready again next turn: the Descended Captain can use its ability once more',
       d2 && !d2.used
+    );
+  }
+  /* 98: Mordanis scores 1 TP; Lavalin Castle costs 3 */
+  {
+    const g = GQ.newGame({}),
+      cap = g.players[0].capz[0];
+    ok(
+      '98a The Descended Mordanis is worth 1 TP (5 Treasure at the default scale, where Salem and Burgin give 10); his Strength is still 1200',
+      GQ.CARD['ST01-001'].tp === 1 && cap.tp === 5 && cap.str === 1200
     );
   }
   return R.join('\n');

@@ -74,13 +74,13 @@ const GQ = (() => {
     ],
   };
   // The old placeholder action card (kept for the generic decks and older saved games).
-  // ST01-016 Lavalin Castle (red Sustainable, cost 2): lives in the Camp. When one of your cards gets +Strength from
+  // ST01-016 Lavalin Castle (red Sustainable, cost 3): lives in the Camp. When one of your cards gets +Strength from
   // one of your card effects, you may rest it to Recover that much damage on your Destination. It readies on your turn.
   const CASTLE = {
     name: 'Lavalin Castle',
     no: 'ST01-016',
     type: 'sustainable',
-    cost: 2,
+    cost: 3,
     col: 'red',
     n: 2,
     ab: [
@@ -456,7 +456,7 @@ const GQ = (() => {
         n: 1,
         cost: 6,
         str: 1200,
-        tp: 2,
+        tp: 1,
         front: 200,
         back: 300,
         descend: 5,
