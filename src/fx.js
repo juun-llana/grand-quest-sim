@@ -839,7 +839,7 @@ function fxDrawOne(pi, id, delay, k) {
   g.style.visibility = 'hidden';
   g.animate(
     [
-      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.55) rotate(-10deg)', opacity: 0 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.55) rotate(-10deg)', opacity: 1 },
       {
         transform:
           'translate(' + dx * 0.55 + 'px,' + (dy * 0.55 + arc) + 'px) scale(.85) rotate(-4deg)',
@@ -853,12 +853,7 @@ function fxDrawOne(pi, id, delay, k) {
     g.remove();
     FXQ.hideH.delete(key);
     const e = fxHandEl(pi, id);
-    if (e) {
-      e.style.visibility = '';
-      e.animate([{ filter: 'brightness(1.7)' }, { filter: 'brightness(1)' }], {
-        duration: 260 * k,
-      });
-    }
+    if (e) e.style.visibility = '';
   };
   setTimeout(() => (g.style.visibility = ''), delay);
   FXQ.until = Math.max(FXQ.until, performance.now() + delay + dur);
