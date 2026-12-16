@@ -1136,7 +1136,7 @@ function runTests() {
         y.players[1].bg.length === 2 &&
         y.players[0].discard.some(c => c.id === Z.id);
     ok(
-      '52 Crush the Weak (cost 5): the opposing Hire must have Strength less than or equal to your chosen Hire (1200 refused, 1000 and 800 allowed); the Captain never counts; the chosen Hire is destroyed',
+      '52 Crush the Weak (cost 3): the opposing Hire must have Strength less than or equal to your chosen Hire (1200 refused, 1000 and 800 allowed); the Captain never counts; the chosen Hire is destroyed',
       bad1 === 1 && bad2 === 1 && lg.length === 2 && lg.includes(W.id) && lg.includes(S2.id) && gone
     );
   }
@@ -1165,7 +1165,7 @@ function runTests() {
         bad === 1 &&
         !y.players[1].bg.some(c => c.id === A.id) &&
         y.players[1].bg.length === 2 &&
-        GQ.CARDS.CRUSH.cost === 5
+        GQ.CARDS.CRUSH.cost === 3
     );
   }
 
@@ -2945,10 +2945,10 @@ function runTests() {
         }
       };
       ok(
-        '78a Card data: Lava Slide ST01-015, red Flame Action, cost 7, Main, the printed text, 2 copies; Crush the Weak cut from 4 to 2 so the Mordanis deck stays at 50',
+        '78a Card data: Lava Slide ST01-015, red Flame Action, cost 5, Main, the printed text, 2 copies; Crush the Weak cut from 4 to 2 so the Mordanis deck stays at 50',
         !!LS &&
           LS.type === 'action' &&
-          LS.cost === 7 &&
+          LS.cost === 5 &&
           LS.timing === 'main' &&
           LS.no === 'ST01-015' &&
           LS.tribe === 'Flame' &&

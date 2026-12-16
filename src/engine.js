@@ -104,7 +104,7 @@ const GQ = (() => {
     name: 'Crush the Weak',
     no: 'TEMP-CRUSH', // TEMPORARY: replace with the real card number
     type: 'action',
-    cost: 5,
+    cost: 3,
     n: 2,
     col: 'red',
     timing: 'main',
@@ -372,7 +372,7 @@ const GQ = (() => {
   const SLIDE = {
     name: 'Lava Slide',
     type: 'action',
-    cost: 7,
+    cost: 5,
     n: 2,
     col: 'red',
     tribe: 'Flame',

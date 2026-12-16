@@ -13,6 +13,8 @@
 const ERRATA = {
   // Stat rule: Hires costing 5 or more are 100 Strength lower than the old curve (they already score 2 TP).
   'ST01-010': { str: 900 },
+  // Removal is cheaper: Lava Slide costs 5 (was 7). Crush the Weak has no real art yet.
+  'ST01-015': { cost: 5 },
   'ST01-011': { str: 1100 },
   'ST01-012': { str: 1000 },
 };

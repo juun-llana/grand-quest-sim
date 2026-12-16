@@ -5229,7 +5229,7 @@ const GQ = (() => {
     name: 'Crush the Weak',
     no: 'TEMP-CRUSH', // TEMPORARY: replace with the real card number
     type: 'action',
-    cost: 5,
+    cost: 3,
     n: 2,
     col: 'red',
     timing: 'main',
@@ -5497,7 +5497,7 @@ const GQ = (() => {
   const SLIDE = {
     name: 'Lava Slide',
     type: 'action',
-    cost: 7,
+    cost: 5,
     n: 2,
     col: 'red',
     tribe: 'Flame',
@@ -10608,7 +10608,7 @@ function runTests() {
         y.players[1].bg.length === 2 &&
         y.players[0].discard.some(c => c.id === Z.id);
     ok(
-      '52 Crush the Weak (cost 5): the opposing Hire must have Strength less than or equal to your chosen Hire (1200 refused, 1000 and 800 allowed); the Captain never counts; the chosen Hire is destroyed',
+      '52 Crush the Weak (cost 3): the opposing Hire must have Strength less than or equal to your chosen Hire (1200 refused, 1000 and 800 allowed); the Captain never counts; the chosen Hire is destroyed',
       bad1 === 1 && bad2 === 1 && lg.length === 2 && lg.includes(W.id) && lg.includes(S2.id) && gone
     );
   }
@@ -10637,7 +10637,7 @@ function runTests() {
         bad === 1 &&
         !y.players[1].bg.some(c => c.id === A.id) &&
         y.players[1].bg.length === 2 &&
-        GQ.CARDS.CRUSH.cost === 5
+        GQ.CARDS.CRUSH.cost === 3
     );
   }
 
@@ -12417,10 +12417,10 @@ function runTests() {
         }
       };
       ok(
-        '78a Card data: Lava Slide ST01-015, red Flame Action, cost 7, Main, the printed text, 2 copies; Crush the Weak cut from 4 to 2 so the Mordanis deck stays at 50',
+        '78a Card data: Lava Slide ST01-015, red Flame Action, cost 5, Main, the printed text, 2 copies; Crush the Weak cut from 4 to 2 so the Mordanis deck stays at 50',
         !!LS &&
           LS.type === 'action' &&
-          LS.cost === 7 &&
+          LS.cost === 5 &&
           LS.timing === 'main' &&
           LS.no === 'ST01-015' &&
           LS.tribe === 'Flame' &&
@@ -15571,6 +15571,8 @@ function artFor(keys) {
 const ERRATA = {
   // Stat rule: Hires costing 5 or more are 100 Strength lower than the old curve (they already score 2 TP).
   'ST01-010': { str: 900 },
+  // Removal is cheaper: Lava Slide costs 5 (was 7). Crush the Weak has no real art yet.
+  'ST01-015': { cost: 5 },
   'ST01-011': { str: 1100 },
   'ST01-012': { str: 1000 },
 };
