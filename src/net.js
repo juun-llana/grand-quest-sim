@@ -230,6 +230,14 @@ function rematchHost() {
 function netOpened() {
   if (ui.net) ui.net.state = 'open';
   if (NET.role === 'host') {
+    /* The game only starts now that both players are here: deal a fresh one (new shuffle, new opening hands) instead of the one made when the room opened, so nobody has seen cards or mulliganed early. */
+    if (!NET.on) {
+      hist = [];
+      FXQ.atk = null;
+      S = GQ.newGame(Object.assign({}, S.cfg));
+      S.players[0].name = 'You';
+      S.players[1].name = 'Friend';
+    }
     const st = JSON.parse(JSON.stringify(S));
     netSend({ k: 'init', state: st });
   }

@@ -140,6 +140,7 @@ function render() {
       S.phase === 'mull' &&
       S.winner === null &&
       !ui.start &&
+      !ui.net &&
       !isAI(S.cur) &&
       (!NET.on || S.cur === NET.me) &&
       !fxDealing(),
@@ -177,7 +178,7 @@ function render() {
       : ui.msg && !ui.err && !ctx
         ? `<span class="mstat" role="status" title="${esc(ui.msg)}">${esc(ui.msg)}</span>`
         : '';
-  $('app').innerHTML = `<div id="main" ${ui.start || win || mullBox ? 'inert' : ''}>
+  $('app').innerHTML = `<div id="main" ${ui.start || ui.net || win || mullBox ? 'inert' : ''}>
   <main id="board" tabindex="-1">${side(top, 'opp')}
    <div class="mid"><div class="mctl" role="toolbar" aria-label="Game controls"><button data-g="drawer" id="dtog" aria-expanded="${!!ui.drawer}" aria-controls="drawer">☰ Menu</button><button data-g="undo" ${hist.length ? '' : 'disabled'} aria-label="Undo">↶</button><button data-g="new" aria-label="New game">＋ New</button>${S.winner === null && localSeat() !== null ? `<button type="button" data-g="concede" class="${ui.cc ? 'danger' : ''}" aria-label="${ui.cc ? 'Press again to concede the game' : 'Concede the game'}">${ui.cc ? 'Sure?' : 'Concede'}</button>` : ''}<button type="button" class="swt ${ui.swp ? 'on' : ''}" role="switch" aria-checked="${!!ui.swp}" data-g="swp" title="Swift prompt: ${ui.swp ? 'On. You are asked whether to use a Swift effect or Counter Attack when you can.' : 'Off. You are not asked, so you cannot use Swift effects or Counter Attacks.'}"><i class="swk"></i><span>Swift<span class="swl"> prompt</span></span></button></div>
     <div class="mc"><span class="banner" role="status" aria-live="polite">${turn}</span><span class="tn">T${S.turn}</span><ol class="steps" aria-label="Turn phases">${steps.map((t, k) => `<li ${S.winner === null && S.phase !== 'mull' && k === si ? 'aria-current="step"' : ''}>${t}</li>`).join('')}</ol>${canEnd ? '<button class="pri end" data-do="end">End turn</button>' : ''}</div>

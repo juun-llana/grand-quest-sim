@@ -884,6 +884,7 @@ function fxReturnOne(pi, id, delay, k) {
 }
 // Called after every redraw: works out which cards were just drawn (or dealt) and animates them.
 function fxDraws(prev) {
+  if (ui.net && !NET.on) return; // an online room is still waiting for the other player: nothing is dealt yet
   const ids = S.players.map(p => p.hand.map(c => String(c.id))),
     before = FXQ.hands,
     newGame = FXQ.gid !== S.gid,

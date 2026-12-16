@@ -5,6 +5,7 @@
 // reason as a message instead. Refused while an online friend is away.
 function D(a) {
   ui.aiStop = false;
+  if (ui.net && !NET.on) return; // an online game does not start until both players are in
   if (relayAway()) {
     ui.msg =
       NET.away && relayUp()
