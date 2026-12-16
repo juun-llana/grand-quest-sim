@@ -11,6 +11,12 @@ for (const f of fs.readdirSync(src).filter(f => f.endsWith('.js'))) {
   catch (e) { console.error('Syntax error in src/' + f + ': ' + e.message); process.exit(1); }
 }
 
+// Every built-in card image must be a data: URL, or the card shows a broken picture.
+{
+  const bad = [...fs.readFileSync(path.join(src, 'art-data.js'), 'utf8').matchAll(/'(st\d+-[\w-]+)':\s*'(?!data:image\/)/g)].map(m => m[1]);
+  if (bad.length) { console.error('Card art without a data:image/ prefix: ' + bad.join(', ')); process.exit(1); }
+}
+
 // index.html is the page shell. Each {{file}} in it is replaced by that file from src/.
 const shell = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 const html = shell.replace(/\{\{([\w./-]+)\}\}/g, (m, f) => fs.readFileSync(path.join(src, f), 'utf8'));
