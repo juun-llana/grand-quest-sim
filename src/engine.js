@@ -353,7 +353,7 @@ const GQ = (() => {
     text: '[Counter Attack]: Your defending hire gains +500 strength until the end of this battle.',
     eff: [{ op: 'strength', n: 500, to: 'defender', until: 'battle' }],
   };
-  /* ST01-014 Fortification (red Action, Knight): [Main] choose 1 of your Hires: it gets +100 Strength and [Blocker] until the end of your opponent's next turn
+  /* ST01-014 Fortification (red Action, Knight): [Main] choose 1 of your RED Hires: it gets +100 Strength and [Blocker] until the end of your opponent's next turn
      (their next end phase). The +100 is a card effect raising Strength, so it fires Mage, Charhound, Castle, Salem and Karis. Replaces Laval Sword Slash. */
   const FORT = {
     name: 'Fortification',
@@ -364,8 +364,8 @@ const GQ = (() => {
     tribe: 'Knight',
     no: 'ST01-014',
     timing: 'main',
-    text: "[Main] Choose 1 hire in your battleground: The chosen hire gains +100 strength and [Blocker] until your opponent's next end phase.",
-    tg: { t1: { owner: 'you', zone: 'bg', type: 'hire' } },
+    text: "[Main] Choose 1 red hire in your battleground: The chosen hire gains +100 strength and [Blocker] until your opponent's next end phase.",
+    tg: { t1: { owner: 'you', zone: 'bg', type: 'hire', col: 'red' } },
     eff: [
       { op: 'strength', n: 100, to: 't1', until: 'oppEnd' },
       { op: 'keyword', kw: 'blocker', to: 't1', until: 'oppEnd' },

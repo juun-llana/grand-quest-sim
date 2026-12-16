@@ -3506,6 +3506,7 @@ function runTests() {
           x.players[0].charged = true;
           const M = GQ.mk(x, 0, 'Big', 2, 900, 'hire', 2);
           M.rec = -1;
+          M.col = 'red';
           x.players[0].bg.push(M);
           const E = GQ.mk(x, 1, 'Enemy', 2, 1000, 'hire', 1);
           E.rec = -1;
@@ -3528,6 +3529,7 @@ function runTests() {
           FT.timing === 'main' &&
           FT.no === 'ST01-014' &&
           FT.tribe === 'Knight' &&
+          /1 red hire/.test(FT.text) &&
           /\+100 strength and \[Blocker\] until your opponent's next end phase/.test(FT.text) &&
           (g => {
             const a = g.players[0].deck.concat(g.players[0].hand);
@@ -3580,6 +3582,23 @@ function runTests() {
         ok(
           "77d It ends at your opponent's end phase: back to 900 Strength with no Blocker",
           y.cur === 0 && GQ.st(m3) === 900 && !(m3.kwo || []).includes('blocker')
+        );
+      }
+      {
+        const { x, M, S } = mkF();
+        const G = GQ.mk(x, 0, 'Green', 2, 700, 'hire', 1);
+        G.rec = -1;
+        G.col = 'green';
+        x.players[0].bg.push(G);
+        let bad = 0;
+        try {
+          GQ.act(x, { t: 'activate', id: S.id, ab: 'play', targets: { t1: G.id } });
+        } catch (e) {
+          bad = 1;
+        }
+        ok(
+          '77f Fortification only targets RED Hires: a green Hire of yours is not a legal target, a red one is',
+          bad === 1 && GQ.legalIds(x, 0, S.id, S.tg.t1, {}).includes(M.id)
         );
       }
       {

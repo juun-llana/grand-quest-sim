@@ -17,7 +17,7 @@ const ERRATA = {
   'ST01-014': {
     name: 'Fortification',
     trait: 'Knight',
-    text: "[Main] Choose 1 hire in your battleground: The chosen hire gains +100 strength and [Blocker] until your opponent's next end phase.",
+    text: "[Main] Choose 1 red hire in your battleground: The chosen hire gains +100 strength and [Blocker] until your opponent's next end phase.",
   },
   // Removal is cheaper: Lava Slide costs 5 (was 7). Crush the Weak has no real art yet.
   'ST01-015': { cost: 5 },
