@@ -2842,6 +2842,36 @@ const GQ = (() => {
   const actor = s =>
     s.fx.ask ? s.fx.ask.pi : s.fx.win ? s.fx.win.pi : s.pending ? 1 - s.cur : s.cur;
   /* AI inside the effects system: orders its own triggers by emission order, picks the strongest enemy / ally target, and passes. (It does not yet ACTIVATE abilities: card AI comes with the cards.) */
+  /* Heal rule for the AI (any effect that restores its own Destination). Returns null when the effect does not heal it,
+     otherwise whether to use it. A breached (0) Destination is worth leaving breached unless the heal is big enough to hold:
+     the next attack that gets through scores and restores it to full, but a partial heal makes the opponent score a
+     breach AND then a follow-up before it refills. So from 0 a heal must reach full, or exceed every attacker's power. */
+  function healVerdict(s, seat, effects, ev) {
+    const d = s.players[seat].dest,
+      op = s.players[1 - seat];
+    let after = d.cur,
+      heals = false;
+    for (const e of effects || []) {
+      if (e.who && e.who !== 'you' && e.who !== 'self') continue;
+      if (e.op === 'recover') {
+        heals = true;
+        after = d.max;
+      } else if (e.op === 'destination') {
+        const n = e.n === 'ev' ? (ev && ev.n) || 0 : e.n || 0;
+        if (n > 0) {
+          heals = true;
+          after = Math.min(d.max, after + n);
+        }
+      }
+    }
+    if (!heals) return null;
+    if (after <= d.cur) return false; /* already full: using it only wastes its cost */
+    if (d.cur > 0 || after >= d.max) return true;
+    const oc = [...op.capz, ...op.bg].find(c => c.cap),
+      boost = oc && oc.fx === 'boost' ? Math.max(oc.b1 || 0, oc.b2 || 0) : 0,
+      threat = Math.max(0, ...op.bg.filter(c => c.type === 'hire').map(c => pw(c))) + boost;
+    return after > threat;
+  }
   function fxAI(s, seat) {
     const fx = s.fx;
     if (fx.ask) {
@@ -2866,6 +2896,8 @@ const GQ = (() => {
           ab = f && abilities(f.c).find(x => x.id === t.ab),
           me = s.players[seat],
           op = s.players[1 - seat];
+        const hv = ab && healVerdict(s, seat, ab.effect, t && t.ev);
+        if (hv !== null && hv !== undefined) return { t: 'fxConfirm', yes: hv };
         const sp = ab && Object.values(ab.targets || {}).find(z => z.zone === 'dest');
         if (sp && !(me.dest.cur === 0 || op.dest.cur > 0)) return { t: 'fxConfirm', yes: false };
         return { t: 'fxConfirm', yes: true };

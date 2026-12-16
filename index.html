@@ -7967,6 +7967,36 @@ const GQ = (() => {
   const actor = s =>
     s.fx.ask ? s.fx.ask.pi : s.fx.win ? s.fx.win.pi : s.pending ? 1 - s.cur : s.cur;
   /* AI inside the effects system: orders its own triggers by emission order, picks the strongest enemy / ally target, and passes. (It does not yet ACTIVATE abilities: card AI comes with the cards.) */
+  /* Heal rule for the AI (any effect that restores its own Destination). Returns null when the effect does not heal it,
+     otherwise whether to use it. A breached (0) Destination is worth leaving breached unless the heal is big enough to hold:
+     the next attack that gets through scores and restores it to full, but a partial heal makes the opponent score a
+     breach AND then a follow-up before it refills. So from 0 a heal must reach full, or exceed every attacker's power. */
+  function healVerdict(s, seat, effects, ev) {
+    const d = s.players[seat].dest,
+      op = s.players[1 - seat];
+    let after = d.cur,
+      heals = false;
+    for (const e of effects || []) {
+      if (e.who && e.who !== 'you' && e.who !== 'self') continue;
+      if (e.op === 'recover') {
+        heals = true;
+        after = d.max;
+      } else if (e.op === 'destination') {
+        const n = e.n === 'ev' ? (ev && ev.n) || 0 : e.n || 0;
+        if (n > 0) {
+          heals = true;
+          after = Math.min(d.max, after + n);
+        }
+      }
+    }
+    if (!heals) return null;
+    if (after <= d.cur) return false; /* already full: using it only wastes its cost */
+    if (d.cur > 0 || after >= d.max) return true;
+    const oc = [...op.capz, ...op.bg].find(c => c.cap),
+      boost = oc && oc.fx === 'boost' ? Math.max(oc.b1 || 0, oc.b2 || 0) : 0,
+      threat = Math.max(0, ...op.bg.filter(c => c.type === 'hire').map(c => pw(c))) + boost;
+    return after > threat;
+  }
   function fxAI(s, seat) {
     const fx = s.fx;
     if (fx.ask) {
@@ -7991,6 +8021,8 @@ const GQ = (() => {
           ab = f && abilities(f.c).find(x => x.id === t.ab),
           me = s.players[seat],
           op = s.players[1 - seat];
+        const hv = ab && healVerdict(s, seat, ab.effect, t && t.ev);
+        if (hv !== null && hv !== undefined) return { t: 'fxConfirm', yes: hv };
         const sp = ab && Object.values(ab.targets || {}).find(z => z.zone === 'dest');
         if (sp && !(me.dest.cur === 0 || op.dest.cur > 0)) return { t: 'fxConfirm', yes: false };
         return { t: 'fxConfirm', yes: true };
@@ -14016,6 +14048,31 @@ function runTests() {
         y = y.fx.ask ? GQ.act(y, { t: 'fxConfirm', yes }) : GQ.act(y, { t: 'fxPass' });
       return y;
     };
+    /* 90h-k: the AI's general heal rule: from a breached (0) Destination only a heal that reaches full, or out-sizes every attacker, is worth it */
+    {
+      const aiAns = (n, dcur, opp) => {
+        const { x, B, H } = setup(n, dcur);
+        if (opp) fxC(x, 1, 'bg', 'Raider', opp, null, { cost: 2, rec: -1 });
+        const y = boost(x, B, H);
+        return y.fx.ask && y.fx.ask.k === 'confirm' ? GQ.ai(y, 0).yes : 'noask';
+      };
+      ok(
+        '90h AI: a +100 heal on a breached Destination is declined when the opponent has a 900 attacker (it would just give them a second score)',
+        aiAns(100, 0, 900) === false
+      );
+      ok(
+        '90i AI: the same heal on a Destination that is only damaged (1000/2000) is used',
+        aiAns(100, 1000, 900) === true
+      );
+      ok(
+        '90j AI: a heal on a breached Destination that out-sizes every opposing attacker is used (3000 vs a 900 attacker needs full: 2000)',
+        aiAns(2000, 0, 900) === true
+      );
+      ok(
+        '90k AI: a heal that would change nothing (Destination already full) is declined, saving the Castle',
+        aiAns(300, 2000, 900) === false
+      );
+    }
     {
       const g = GQ.newGame({}),
         all = g.players[0].deck.concat(g.players[0].hand);

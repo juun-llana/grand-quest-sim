@@ -4576,6 +4576,31 @@ function runTests() {
         y = y.fx.ask ? GQ.act(y, { t: 'fxConfirm', yes }) : GQ.act(y, { t: 'fxPass' });
       return y;
     };
+    /* 90h-k: the AI's general heal rule: from a breached (0) Destination only a heal that reaches full, or out-sizes every attacker, is worth it */
+    {
+      const aiAns = (n, dcur, opp) => {
+        const { x, B, H } = setup(n, dcur);
+        if (opp) fxC(x, 1, 'bg', 'Raider', opp, null, { cost: 2, rec: -1 });
+        const y = boost(x, B, H);
+        return y.fx.ask && y.fx.ask.k === 'confirm' ? GQ.ai(y, 0).yes : 'noask';
+      };
+      ok(
+        '90h AI: a +100 heal on a breached Destination is declined when the opponent has a 900 attacker (it would just give them a second score)',
+        aiAns(100, 0, 900) === false
+      );
+      ok(
+        '90i AI: the same heal on a Destination that is only damaged (1000/2000) is used',
+        aiAns(100, 1000, 900) === true
+      );
+      ok(
+        '90j AI: a heal on a breached Destination that out-sizes every opposing attacker is used (3000 vs a 900 attacker needs full: 2000)',
+        aiAns(2000, 0, 900) === true
+      );
+      ok(
+        '90k AI: a heal that would change nothing (Destination already full) is declined, saving the Castle',
+        aiAns(300, 2000, 900) === false
+      );
+    }
     {
       const g = GQ.newGame({}),
         all = g.players[0].deck.concat(g.players[0].hand);
