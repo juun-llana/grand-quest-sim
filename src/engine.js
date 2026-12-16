@@ -1002,7 +1002,10 @@ const GQ = (() => {
     const skip = s.turn === 1 && !s.cfg.firstDraw;
     for (let i = 0; i < (skip ? 0 : s.cfg.draw); i++) {
       const c = p.deck.pop();
-      if (c) p.hand.push(c);
+      if (c) {
+        p.hand.push(c);
+        L(s, p.name + ' drew 1 (turn draw); deck ' + p.deck.length);
+      } else L(s, p.name + ' deck empty (turn draw)');
     }
     if (skip) L(s, p.name + ' skips the draw on the first turn');
     if (p.ae.deck > 0) {
