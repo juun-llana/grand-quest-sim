@@ -5267,7 +5267,7 @@ const GQ = (() => {
     name: 'Burgin the Brute',
     type: 'hire',
     cost: 6,
-    str: 1100,
+    str: 1000,
     tp: 2,
     col: 'red',
     tribe: 'Human/Knight',
@@ -5421,7 +5421,7 @@ const GQ = (() => {
     name: 'Goblin Brute',
     type: 'hire',
     cost: 5,
-    str: 1000,
+    str: 900,
     tp: 2,
     col: 'red',
     tribe: 'Goblin',
@@ -5445,7 +5445,7 @@ const GQ = (() => {
     name: 'Crimson Tactician, Salem',
     type: 'hire',
     cost: 6,
-    str: 1200,
+    str: 1100,
     tp: 2,
     col: 'red',
     tribe: 'Human',
@@ -11089,7 +11089,7 @@ function runTests() {
       const mkB = () => {
         const x = GQ.blank({ startCrystals: 6, threshold: 99999, destMax: 3000, tpScale: 1 });
         x.phase = 'main';
-        const B = GQ.fxAttach(x, GQ.mk(x, 0, 'Burgin the Brute', 6, 1100, 'hire', 2), BE);
+        const B = GQ.fxAttach(x, GQ.mk(x, 0, 'Burgin the Brute', 6, 1000, 'hire', 2), BE);
         B.rec = -1;
         x.players[0].bg.push(B);
         return { x, B };
@@ -11124,12 +11124,12 @@ function runTests() {
       const gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] }),
         ch6 = gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-6');
       ok(
-        '65 Burgin the Brute (ST01-012): in the Mordanis deck as a red Human/Knight Hire, cost 6, Strength 1100, 10 TP at the default scale (2 x 5), [Armor 200] + the On Attack text; replaces the placeholder Hire 6 (the deck is now 50); Ciradyn deck untouched',
+        '65 Burgin the Brute (ST01-012): in the Mordanis deck as a red Human/Knight Hire, cost 6, Strength 1000, 10 TP at the default scale (2 x 5), [Armor 200] + the On Attack text; replaces the placeholder Hire 6 (the deck is now 50); Ciradyn deck untouched',
         bg.length === 4 &&
           bg.every(
             c =>
               c.cost === 6 &&
-              c.str === 1100 &&
+              c.str === 1000 &&
               c.tp === 10 &&
               c.armor === 200 &&
               c.col === 'red' &&
@@ -11143,23 +11143,23 @@ function runTests() {
       );
       {
         const { x, B } = mkB();
-        const f = foe(x, 1250);
+        const f = foe(x, 1150);
         const z = fin(GQ.act(x, { t: 'attack', id: B.id, target: f.id }), B.id, false);
         ok(
-          '65b [Armor 200] while attacking: Burgin takes 1250 - 200 = 1050 combat damage and survives; the Foe takes 1100 (no Armor)',
-          dm(z, B.id) === 1050 && dm(z, f.id) === 1100
+          '65b [Armor 200] while attacking: Burgin takes 1150 - 200 = 950 combat damage and survives; the Foe takes 1000 (no Armor)',
+          dm(z, B.id) === 950 && dm(z, f.id) === 1000
         );
       }
       {
         const { x, B } = mkB();
         B.rested = true;
-        const A = foe(x, 1250, 1, { rested: false });
+        const A = foe(x, 1150, 1, { rested: false });
         A.rested = false;
         x.cur = 1;
         const z = fin(GQ.act(x, { t: 'attack', id: A.id, target: B.id }), A.id, false);
         ok(
-          '65c [Armor 200] while defending (Rested Burgin is attacked): takes 1250 - 200 = 1050 and survives; the attacker takes 1100',
-          dm(z, B.id) === 1050 && dm(z, A.id) === 1100
+          '65c [Armor 200] while defending (Rested Burgin is attacked): takes 1150 - 200 = 950 and survives; the attacker takes 1000',
+          dm(z, B.id) === 950 && dm(z, A.id) === 1000
         );
       }
       {
@@ -11226,12 +11226,12 @@ function runTests() {
         y = fin(y, B.id, false);
         ok(
           '65g On Attack: answering No skips the effect (no bonus) and the attack still resolves',
-          GQ.st(GQ.tryFind(y, B.id).c) === 1100 && GQ.tryFind(y, f.id).z === 'discard'
+          GQ.st(GQ.tryFind(y, B.id).c) === 1000 && GQ.tryFind(y, f.id).z === 'discard'
         );
       }
       {
         const { x, B } = mkB();
-        const A = GQ.fxAttach(x, GQ.mk(x, 1, 'Wall', 3, 1250, 'hire', 1), { kw: ['blocker'] });
+        const A = GQ.fxAttach(x, GQ.mk(x, 1, 'Wall', 3, 1150, 'hire', 1), { kw: ['blocker'] });
         A.rec = -1;
         x.players[1].bg.push(A);
         let y = GQ.act(x, { t: 'attackDest', id: B.id });
@@ -11239,8 +11239,8 @@ function runTests() {
         if (y.pending) y = GQ.act(y, { t: 'block', blocker: A.id });
         y = fin(y, B.id, false);
         ok(
-          '65h Armor applies in block resolution too: a 1250-Strength Blocker deals only 1050 to Burgin (1250 - 200)',
-          dm(y, B.id) === 1050
+          '65h Armor applies in block resolution too: a 1150-Strength Blocker deals only 950 to Burgin (1150 - 200)',
+          dm(y, B.id) === 950
         );
       }
     }
@@ -13418,10 +13418,10 @@ function runTests() {
         const g = GQ.newGame({}),
           all = g.players[0].deck.concat(g.players[0].hand);
         ok(
-          '75a Deck data: Salem ST01-011, red Human, cost 6, Strength 1200, TP 2, 2 copies (the boss) in the Mordanis deck (50 cards)',
+          '75a Deck data: Salem ST01-011, red Human, cost 6, Strength 1100, TP 2, 2 copies (the boss) in the Mordanis deck (50 cards)',
           !!SD &&
             SD.cost === 6 &&
-            SD.str === 1200 &&
+            SD.str === 1100 &&
             SD.tp === 2 &&
             SD.tribe === 'Human' &&
             SD.no === 'ST01-011' &&
@@ -13540,10 +13540,10 @@ function runTests() {
       {
         const e = GQ.DEF.decks.mordanis.find(d => d.no === 'ST01-010');
         ok(
-          '74a Goblin Brute: cost 5, 1000 Strength, 2 TP, Goblin, 4 copies in the Mordanis deck (deck is now 50 with Crush the Weak kept)',
+          '74a Goblin Brute: cost 5, 900 Strength, 2 TP, Goblin, 4 copies in the Mordanis deck (deck is now 50 with Crush the Weak kept)',
           e &&
             e.cost === 5 &&
-            e.str === 1000 &&
+            e.str === 900 &&
             e.tp === 2 &&
             e.tribe === 'Goblin' &&
             e.n === 4 &&
@@ -15568,7 +15568,12 @@ function artFor(keys) {
 // the build stops if an errata cost, str or tp disagrees with the engine, so the picture can never lie about the rules.
 // When the new image arrives, put it in art-data.js and DELETE that card's line: nothing else is needed.
 // Players can switch every patch off under Menu > Display > Errata overlay to see the original images.
-const ERRATA = {};
+const ERRATA = {
+  // Stat rule: Hires costing 5 or more are 100 Strength lower than the old curve (they already score 2 TP).
+  'ST01-010': { str: 900 },
+  'ST01-011': { str: 1100 },
+  'ST01-012': { str: 1000 },
+};
 
 // Where each printed field sits on the 450 x 629 image (left, top, width, height in %).
 const ERR_AT = {
