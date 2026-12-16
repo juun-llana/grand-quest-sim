@@ -254,8 +254,9 @@ function showPv(id, x) {
     return;
   }
   const c = f.z === 'capz' && ui.capFlip[f.pi] ? Object.assign({}, f.c, { flipped: true }) : f.c;
-  el.innerHTML = `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv')}</div><div class="pvt">${pvText(c, f)}</div>`;
-  el.className = 'on' + (x !== undefined && x < innerWidth / 2 ? ' r' : '');
+  el.innerHTML = `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv')}</div><div class="pvt">${pvText(c, f)}</div>${f.z === 'capz' ? `<button type="button" class="flipb pvf" data-g="capflip" data-pi="${f.pi}" data-cid="${f.c.id}" aria-pressed="${!!ui.capFlip[f.pi]}" title="Look at the other side of the Captain">Flip</button>` : ''}`;
+  el.className =
+    'on' + (f.z === 'capz' ? ' cap' : '') + (x !== undefined && x < innerWidth / 2 ? ' r' : '');
 }
 // Hides the hover preview.
 const hidePv = () => {

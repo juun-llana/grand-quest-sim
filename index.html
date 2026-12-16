@@ -4321,6 +4321,18 @@ body.mob .mctl .swt {
 #cardmenu .sq[aria-pressed='true'] {
   outline: 2px solid var(--gold);
 }
+#pv.cap {
+  pointer-events: auto;
+}
+#pv .pvf {
+  display: block;
+  margin: 6px auto 0;
+  padding: 6px 28px;
+  font-size: 0.85rem;
+}
+body.mob #pv .pvf {
+  display: none;
+}
 /* ====================================================================
    MOBILE LAYOUT (portrait phones). Every rule below starts with body.mob, so the desktop layout is untouched.
    Decluttered: no zone captions (counts are small badges, full names stay in the screen-reader labels), no panel boxes around
@@ -14242,6 +14254,7 @@ let S = GQ.newGame(),
   hist = [],
   ui = {
     capFlip: [false, false],
+    pvx: 0,
     sel: null,
     mode: null,
     msg: '',
@@ -15784,8 +15797,9 @@ function showPv(id, x) {
     return;
   }
   const c = f.z === 'capz' && ui.capFlip[f.pi] ? Object.assign({}, f.c, { flipped: true }) : f.c;
-  el.innerHTML = `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv')}</div><div class="pvt">${pvText(c, f)}</div>`;
-  el.className = 'on' + (x !== undefined && x < innerWidth / 2 ? ' r' : '');
+  el.innerHTML = `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv')}</div><div class="pvt">${pvText(c, f)}</div>${f.z === 'capz' ? `<button type="button" class="flipb pvf" data-g="capflip" data-pi="${f.pi}" data-cid="${f.c.id}" aria-pressed="${!!ui.capFlip[f.pi]}" title="Look at the other side of the Captain">Flip</button>` : ''}`;
+  el.className =
+    'on' + (f.z === 'capz' ? ' cap' : '') + (x !== undefined && x < innerWidth / 2 ? ' r' : '');
 }
 // Hides the hover preview.
 const hidePv = () => {
@@ -15875,8 +15889,7 @@ function side(i, pos) {
           'Captain',
           flip ? p.capz.map(c => Object.assign({}, c, { flipped: true })) : p.capz,
           'cap',
-          'cpz',
-          `<button type="button" class="flipb" data-g="capflip" data-pi="${i}" aria-pressed="${flip}" title="${flip ? 'Showing the Descended side. Press to see the front again.' : 'Look at the back (Descended) side of this Captain.'}">Flip</button>`
+          'cpz'
         )
       : `<div class="zone cpz"><div class="zl">Captain</div><div class="cs"><span class="empty">${p.locked ? 'left the field' : 'on the field'}</span></div></div>`;
   const right = `<div class="right"><div class="zone dz${(ui.mode === 'attack' && i !== S.cur && S.winner === null) || (ui.fxLegal && ui.fxLegal.includes('dest' + i)) ? ' tgt' : ''}" data-dest="${i}" role="group" aria-label="${nm} Destination, Strength ${d.cur} of ${d.max}${d.cur === 0 ? ', breached' : ''}"><div class="zl">Destination</div><div class="dest"><div class="dn"><span class="dv">${d.cur}</span><small>/${d.max}</small>${d.bb ? ` <span class="chip up">+${d.bb} this battle</span>` : ''} ${d.cur === 0 ? '<span class="tag st">Breached</span>' : ''}</div><div class="hp" role="meter" aria-label="Destination Strength" aria-valuemin="0" aria-valuemax="${d.max}" aria-valuenow="${d.cur}"><i class="gh"></i><i class="fl" style="width:${d.max ? Math.round((d.cur / d.max) * 100) : 0}%"></i></div><div class="nx">${nx}</div>${dbg ? `<div class="nx">Edit: current ${ab('dest.cur', -100, 'Destination current Strength')}${ab('dest.cur', 100, 'Destination current Strength')} max ${ab('dest.max', -100, 'Destination maximum Strength')}${ab('dest.max', 100, 'Destination maximum Strength')}</div>` : ''}</div></div>${pileZ(i)}</div>`;
@@ -17669,7 +17682,10 @@ function render() {
       !menuTarget()
     )
       showPv(ui.sel, innerWidth);
-    else hidePv();
+    else if ($('pv').classList.contains('cap') && !document.body.classList.contains('mob')) {
+      const b = $('pv').querySelector('[data-cid]'); // keep the Captain preview (and its Flip button) up
+      if (b) showPv(b.dataset.cid, ui.pvx);
+    } else hidePv();
   }
   if (tx) $('io').value = tx;
   if (tk && $('dk')) $('dk').value = tk;
@@ -18789,8 +18805,10 @@ document.addEventListener('click', e => {
       ui.capFlip[i] = !ui.capFlip[i];
       if (document.body.classList.contains('mob') && S.players[i].capz.length)
         ui.insp = S.players[i].capz[0].id; // on a phone, show the card itself
-      hidePv();
-      return render();
+      render();
+      if (d.cid && !document.body.classList.contains('mob')) showPv(d.cid, ui.pvx);
+      else hidePv();
+      return;
     }
     if (g === 'errata') {
       LS.set('gq.errata', !errataOn());
@@ -18999,14 +19017,45 @@ document.addEventListener('change', e => {
       v: t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' ? t.value : +t.value,
     });
 });
+// The Captain preview holds a Flip button, so it stays up while the mouse travels to it.
+let pvT = 0;
 document.addEventListener('mouseover', e => {
   if (document.body.classList.contains('mob')) return;
+  const pv = $('pv');
+  if (e.target.closest && e.target.closest('#pv')) {
+    clearTimeout(pvT);
+    return;
+  }
   const t = e.target.closest && e.target.closest('.medal[data-pv],.slot[data-id],.gem[data-id]');
-  if (t && !t.closest('#mull')) showPv(t.dataset.pv || t.dataset.id, e.clientX);
-  else hidePv();
+  const go = () => {
+    if (t && !t.closest('#mull')) {
+      ui.pvx = e.clientX;
+      showPv(t.dataset.pv || t.dataset.id, e.clientX);
+    } else hidePv();
+  };
+  clearTimeout(pvT);
+  if (
+    pv &&
+    pv.classList.contains('cap') &&
+    !(t && t.dataset.id === (pv.querySelector('[data-cid]') || {}).dataset?.cid)
+  ) {
+    pvT = setTimeout(go, 450);
+  } else go();
+});
+document.addEventListener('mouseout', e => {
+  const pv = $('pv');
+  if (
+    e.target.closest &&
+    e.target.closest('#pv') &&
+    !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#pv'))
+  ) {
+    clearTimeout(pvT);
+    hidePv();
+  }
 });
 document.addEventListener('focusin', e => {
   if (document.body.classList.contains('mob')) return;
+  if (e.target.closest && e.target.closest('#pv')) return;
   const t = e.target.closest && e.target.closest('.slot[data-id],.gem[data-id]');
   if (t) {
     const r = t.getBoundingClientRect();

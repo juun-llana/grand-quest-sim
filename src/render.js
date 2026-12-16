@@ -206,7 +206,10 @@ function render() {
       !menuTarget()
     )
       showPv(ui.sel, innerWidth);
-    else hidePv();
+    else if ($('pv').classList.contains('cap') && !document.body.classList.contains('mob')) {
+      const b = $('pv').querySelector('[data-cid]'); // keep the Captain preview (and its Flip button) up
+      if (b) showPv(b.dataset.cid, ui.pvx);
+    } else hidePv();
   }
   if (tx) $('io').value = tx;
   if (tk && $('dk')) $('dk').value = tk;

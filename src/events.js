@@ -435,8 +435,10 @@ document.addEventListener('click', e => {
       ui.capFlip[i] = !ui.capFlip[i];
       if (document.body.classList.contains('mob') && S.players[i].capz.length)
         ui.insp = S.players[i].capz[0].id; // on a phone, show the card itself
-      hidePv();
-      return render();
+      render();
+      if (d.cid && !document.body.classList.contains('mob')) showPv(d.cid, ui.pvx);
+      else hidePv();
+      return;
     }
     if (g === 'errata') {
       LS.set('gq.errata', !errataOn());
@@ -645,14 +647,45 @@ document.addEventListener('change', e => {
       v: t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' ? t.value : +t.value,
     });
 });
+// The Captain preview holds a Flip button, so it stays up while the mouse travels to it.
+let pvT = 0;
 document.addEventListener('mouseover', e => {
   if (document.body.classList.contains('mob')) return;
+  const pv = $('pv');
+  if (e.target.closest && e.target.closest('#pv')) {
+    clearTimeout(pvT);
+    return;
+  }
   const t = e.target.closest && e.target.closest('.medal[data-pv],.slot[data-id],.gem[data-id]');
-  if (t && !t.closest('#mull')) showPv(t.dataset.pv || t.dataset.id, e.clientX);
-  else hidePv();
+  const go = () => {
+    if (t && !t.closest('#mull')) {
+      ui.pvx = e.clientX;
+      showPv(t.dataset.pv || t.dataset.id, e.clientX);
+    } else hidePv();
+  };
+  clearTimeout(pvT);
+  if (
+    pv &&
+    pv.classList.contains('cap') &&
+    !(t && t.dataset.id === (pv.querySelector('[data-cid]') || {}).dataset?.cid)
+  ) {
+    pvT = setTimeout(go, 450);
+  } else go();
+});
+document.addEventListener('mouseout', e => {
+  const pv = $('pv');
+  if (
+    e.target.closest &&
+    e.target.closest('#pv') &&
+    !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#pv'))
+  ) {
+    clearTimeout(pvT);
+    hidePv();
+  }
 });
 document.addEventListener('focusin', e => {
   if (document.body.classList.contains('mob')) return;
+  if (e.target.closest && e.target.closest('#pv')) return;
   const t = e.target.closest && e.target.closest('.slot[data-id],.gem[data-id]');
   if (t) {
     const r = t.getBoundingClientRect();

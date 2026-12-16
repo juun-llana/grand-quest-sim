@@ -4316,3 +4316,15 @@ body.mob .mctl .swt {
 #cardmenu .sq[aria-pressed='true'] {
   outline: 2px solid var(--gold);
 }
+#pv.cap {
+  pointer-events: auto;
+}
+#pv .pvf {
+  display: block;
+  margin: 6px auto 0;
+  padding: 6px 28px;
+  font-size: 0.85rem;
+}
+body.mob #pv .pvf {
+  display: none;
+}

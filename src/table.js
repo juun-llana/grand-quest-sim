@@ -81,8 +81,7 @@ function side(i, pos) {
           'Captain',
           flip ? p.capz.map(c => Object.assign({}, c, { flipped: true })) : p.capz,
           'cap',
-          'cpz',
-          `<button type="button" class="flipb" data-g="capflip" data-pi="${i}" aria-pressed="${flip}" title="${flip ? 'Showing the Descended side. Press to see the front again.' : 'Look at the back (Descended) side of this Captain.'}">Flip</button>`
+          'cpz'
         )
       : `<div class="zone cpz"><div class="zl">Captain</div><div class="cs"><span class="empty">${p.locked ? 'left the field' : 'on the field'}</span></div></div>`;
   const right = `<div class="right"><div class="zone dz${(ui.mode === 'attack' && i !== S.cur && S.winner === null) || (ui.fxLegal && ui.fxLegal.includes('dest' + i)) ? ' tgt' : ''}" data-dest="${i}" role="group" aria-label="${nm} Destination, Strength ${d.cur} of ${d.max}${d.cur === 0 ? ', breached' : ''}"><div class="zl">Destination</div><div class="dest"><div class="dn"><span class="dv">${d.cur}</span><small>/${d.max}</small>${d.bb ? ` <span class="chip up">+${d.bb} this battle</span>` : ''} ${d.cur === 0 ? '<span class="tag st">Breached</span>' : ''}</div><div class="hp" role="meter" aria-label="Destination Strength" aria-valuemin="0" aria-valuemax="${d.max}" aria-valuenow="${d.cur}"><i class="gh"></i><i class="fl" style="width:${d.max ? Math.round((d.cur / d.max) * 100) : 0}%"></i></div><div class="nx">${nx}</div>${dbg ? `<div class="nx">Edit: current ${ab('dest.cur', -100, 'Destination current Strength')}${ab('dest.cur', 100, 'Destination current Strength')} max ${ab('dest.max', -100, 'Destination maximum Strength')}${ab('dest.max', 100, 'Destination maximum Strength')}</div>` : ''}</div></div>${pileZ(i)}</div>`;

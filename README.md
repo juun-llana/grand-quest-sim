@@ -71,7 +71,7 @@ Names can still be changed freely: they are only what the player reads.
 
 `src/errata.js` patches an old card image on screen when a card's cost, Strength, TP, name or rules text changed and the image has not been redrawn yet. Add one line keyed by card number (`'ST01-016': { cost: 4 }`; `'ST01-001-b'` is the Captain's flipped side). The numbers are the printed ones. The build stops if an errata cost, Strength or TP disagrees with `engine.js`, so change the card there too. When the new image arrives, put it in `art-data.js` and delete that line. Players can switch every patch off under Menu > Display > Errata overlay.
 
-The Captain zone has a Flip button (on a phone, in the Captain's tap menu) that shows the Descended side of the Captain, in the zone and in the preview. It is only a view: it changes nothing in the game.
+The Captain's hover preview has a Flip button (on a phone, it is in the Captain's tap menu) that shows the Descended side of the Captain, in the zone and in the preview. It is only a view: it changes nothing in the game.
 
 ## Game logs and analysis
 
