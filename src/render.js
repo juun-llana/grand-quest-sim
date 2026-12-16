@@ -488,7 +488,7 @@ function setupDlg() {
    ${MC('ai2', 'Watch AI vs AI', 'Two computer players play each other.', '')}
    ${MC('online', 'Online with a friend', 'Play over the internet with a room code.', `<div class="srow">${net}</div>`)}
   </div>
-  <div class="aisec ${aiOn ? '' : 'off'}" id="su-ai"><div class="mt2">AI strength</div><select id="su-lv" ${dis(aiOn)} aria-label="AI strength"><option value="smart" ${u.lv === 'smart' ? 'selected' : ''}>Smart: looks 3 turns ahead (about a second per turn)</option><option value="standard" ${u.lv !== 'smart' && u.lv !== 'aggro' ? 'selected' : ''}>Standard: fast one-turn planner</option><option value="aggro" ${u.lv === 'aggro' ? 'selected' : ''}>Aggressive: swings with every Hire, every turn</option></select><span class="hint">Smart plays the next turns out against guesses of your hidden hand (it does not see your hand). Aggressive attacks with every Hire that can, except Hires whose effect Rests itself, and does not weigh trades.</span></div>
+  <div class="aisec ${aiOn ? '' : 'off'}" id="su-ai"><div class="mt2">AI strength</div><select id="su-lv" ${dis(aiOn)} aria-label="AI strength"><option value="smart" ${u.lv === 'smart' ? 'selected' : ''}>Smart: plays each candidate move out to the end of the game and picks the best (strongest, a second or so per move)</option><option value="standard" ${u.lv !== 'smart' && u.lv !== 'aggro' ? 'selected' : ''}>Standard: fast one-turn planner</option><option value="aggro" ${u.lv === 'aggro' ? 'selected' : ''}>Aggressive: swings with every Hire, every turn</option></select><span class="hint">Smart plays the next turns out against guesses of your hidden hand (it does not see your hand). Aggressive attacks with every Hire that can, except Hires whose effect Rests itself, and does not weigh trades.</span></div>
  </div>
  <div class="supanel" data-supanel="rules" ${tab === 'rules' ? '' : 'hidden'}>
   <fieldset><legend>Winning and pacing</legend>
@@ -670,7 +670,7 @@ function aiNext() {
       ? undefined
       : S.ai.lvl === 'aggro'
         ? { aggro: true }
-        : { search: true, K: 8, depth: 3, N: 6 };
+        : { s2: true, K: 6, margin: 0, N: 4 };
   for (const sd of [0, 1])
     if (isAI(sd)) {
       const a = GQ.ai(S, sd, o);

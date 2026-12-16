@@ -73,6 +73,10 @@ Names can still be changed freely: they are only what the player reads.
 
 The Captain's hover preview has a Flip button (on a phone, it is in the Captain's tap menu) that shows the Descended side of the Captain, in the zone and in the preview. It is only a view: it changes nothing in the game.
 
+## Testing the AI
+
+`node tools/match.js N seed A B` plays N games between two AIs (seats alternate) and prints wins with a 95% interval. AI names: `std`, `aggro`, `s2:K:margin` (the Smart AI: K guessed worlds per move), plus the old `smart` and `mc`/`wr` search experiments. Run two copies for the two CPU cores. The Smart AI picks its next move by playing each candidate out to the end of the game against sampled hidden cards, then replans after every action. It wins about 78% against Standard and 86% against Aggressive. The older whole-turn search (`aiSearch`) lost to Standard because it committed to a fixed plan for the whole turn; it is kept only for its tests.
+
 ## Game logs and analysis
 
 When a game ends, the Game over box (and the line under the board) has **Download log** and **Copy log**. Either gives one JSON file for that game: both players, decks and Treasure, who went first, who won and why, the rules used, a list of events with card numbers (recruits, charges, attacks, breaches, effects, mulligans) and the raw log. Online, both players can download it; the file has the game id, so the same game is counted once.

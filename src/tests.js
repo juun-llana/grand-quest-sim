@@ -4882,5 +4882,27 @@ function runTests() {
       GQ.CARD['ST01-001'].tp === 1 && cap.tp === 5 && cap.str === 1200
     );
   }
+  /* 99: the rollout search AI plays only legal moves and finishes a game */
+  {
+    let g = GQ.newGame({ p2Energy: 1, mulligan: true }),
+      n = 0,
+      bad = 0;
+    const O = { s2: true, K: 2, margin: 0, N: 3 };
+    while (g.winner === null && n++ < 4000) {
+      const c = g.cur,
+        a = GQ.ai(g, c, g.phase === 'main' ? O : undefined) || GQ.ai(g, 1 - c);
+      if (!a) break;
+      try {
+        g = GQ.act(g, a);
+      } catch (e) {
+        bad++;
+        break;
+      }
+    }
+    ok(
+      '99a The rollout search AI (Smart) plays a whole game with only legal moves and reaches a winner',
+      bad === 0 && g.winner !== null
+    );
+  }
   return R.join('\n');
 }
