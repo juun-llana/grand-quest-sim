@@ -3495,177 +3495,129 @@ function runTests() {
         );
       }
     }
-    /* 77: Laval Sword Slash (ST01-014) */
+    /* 77: Fortification (ST01-014), replaces Laval Sword Slash */
     {
-      const SL = GQ.CARDS.SLASH,
-        mkS = (myStr, opt) => {
-          opt = opt || {};
+      const FT = GQ.CARDS.FORT,
+        mkF = () => {
           const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
           x.phase = 'main';
           x.turn = 7;
           x.cur = 0;
           x.players[0].charged = true;
-          const M = GQ.mk(x, 0, 'Big', 2, myStr, 'hire', 2);
+          const M = GQ.mk(x, 0, 'Big', 2, 900, 'hire', 2);
           M.rec = -1;
           x.players[0].bg.push(M);
-          const E = GQ.mk(x, 1, 'Enemy', 2, opt.e || 1000, 'hire', 1);
+          const E = GQ.mk(x, 1, 'Enemy', 2, 1000, 'hire', 1);
           E.rec = -1;
           x.players[1].bg.push(E);
-          const S = GQ.fxAttach(x, GQ.mk(x, 0, 'Laval Sword Slash', 2, 0, 'action'), SL);
+          const S = GQ.fxAttach(x, GQ.mk(x, 0, 'Fortification', 2, 0, 'action'), FT);
           x.players[0].hand.push(S);
           return { x, M, E, S };
-        };
-      const stOf = (y, id) => {
-        for (const q of y.players) {
-          const c = q.bg.find(e => e.id === id);
-          if (c) return GQ.st(c);
-        }
-        return null;
-      };
+        },
+        passAll = y => {
+          let n = 0;
+          while ((y.fx.win || y.fx.ask) && n++ < 20) y = GQ.act(y, { t: 'fxPass' });
+          return y;
+        },
+        bgC = (y, id) => y.players[0].bg.find(c => c.id === id);
       ok(
-        '77a Card data: Laval Sword Slash ST01-014, red Knight/Flame Action, cost 2, Swift, the printed text, 2 copies in the 50-card Mordanis deck (Karis cut to 2 to make room)',
-        !!SL &&
-          SL.type === 'action' &&
-          SL.cost === 2 &&
-          SL.timing === 'swift' &&
-          SL.no === 'ST01-014' &&
-          SL.tribe === 'Knight/Flame' &&
-          /1400 or more strength/.test(SL.text) &&
+        '77a Card data: Fortification ST01-014, red Knight Action, cost 2, Main, the printed text, 2 copies in the 50-card Mordanis deck',
+        !!FT &&
+          FT.type === 'action' &&
+          FT.cost === 2 &&
+          FT.timing === 'main' &&
+          FT.no === 'ST01-014' &&
+          FT.tribe === 'Knight' &&
+          /\+100 strength and \[Blocker\] until your opponent's next end phase/.test(FT.text) &&
           (g => {
             const a = g.players[0].deck.concat(g.players[0].hand);
-            return (
-              a.length === 50 &&
-              a.filter(c => c.no === 'ST01-014').length === 2 &&
-              a.filter(c => c.no === 'ST01-008').length === 2
-            );
+            return a.length === 50 && a.filter(c => c.no === 'ST01-014').length === 2;
           })(GQ.newGame({}))
       );
       {
-        const a = mkS(1400),
-          b = mkS(1399);
+        const { x, M, E, S } = mkF();
+        let bad = 0;
+        try {
+          GQ.act(x, { t: 'activate', id: S.id, ab: 'play', targets: { t1: E.id } });
+        } catch (e) {
+          bad = 1;
+        }
+        let y = passAll(GQ.act(x, { t: 'activate', id: S.id, ab: 'play', targets: { t1: M.id } }));
+        const m1 = bgC(y, M.id);
         ok(
-          '77b Only playable if you control a Hire with 1400 or more Strength (1400 yes, 1399 no)',
-          GQ.legalResp(a.x, 0).some(r => r.id === a.S.id) &&
-            !GQ.legalResp(b.x, 0).some(r => r.id === b.S.id)
-        );
-      }
-      {
-        const { x, M, E, S } = mkS(900);
-        x.players[0].bg[0].bonus = 500;
-        ok(
-          '77c Temporary Strength counts toward the 1400 (900 + 500)',
-          GQ.legalResp(x, 0).some(r => r.id === S.id)
-        );
-      }
-      {
-        const { x, M, E, S } = mkS(900);
-        const c = GQ.mk(x, 0, 'Capt', 6, 1500, 'hire', 2);
-        c.cap = true;
-        c.rec = -1;
-        x.players[0].bg.push(c);
-        ok(
-          '77d A Captain is not a Hire: a 1500 Descended Captain alone does not satisfy it',
-          !GQ.legalResp(x, 0).some(r => r.id === S.id)
-        );
-      }
-      {
-        const { x, M, E, S } = mkS(1400);
-        let y = GQ.act(x, { t: 'activate', id: S.id, ab: 'play', targets: { t1: E.id } });
-        y = y.fx.win ? GQ.act(GQ.act(y, { t: 'fxPass' }), { t: 'fxPass' }) : y;
-        ok(
-          '77e It gives the chosen opposing Hire -600 until end of turn (1000 -> 400), costs 2 Crystals, and goes to the Wayside',
-          stOf(y, E.id) === 400 &&
-            y.players[0].keep.filter(c => c.rested).length === 2 &&
+          '77b Fortification on your own Hire: +100 Strength (900 -> 1000) and it gains Blocker; an opposing Hire is not a legal target; the card goes to the Wayside',
+          bad === 1 &&
+            GQ.st(m1) === 1000 &&
+            (m1.kwo || []).includes('blocker') &&
             y.players[0].discard.some(c => c.id === S.id)
         );
-        const z = GQ.act(GQ.act(y, { t: 'end' }), { t: 'end' });
-        ok('77f The -600 ends at end of turn', stOf(z, E.id) === 1000);
+        y = passAll(GQ.act(y, { t: 'end' }));
+        const m2 = bgC(y, M.id);
+        ok(
+          "77c It lasts through your own end of turn (the opponent's turn is next): still 1000 Strength and a Blocker, and an opponent attack on your Destination can be blocked",
+          y.cur === 1 &&
+            GQ.st(m2) === 1000 &&
+            (m2.kwo || []).includes('blocker') &&
+            (() => {
+              try {
+                const E2 = y.players[1].bg.find(c => c.id === E.id);
+                E2.rested = false;
+                E2.rec = -1;
+                const z = GQ.act(y, { t: 'attackDest', id: E.id });
+                return !!(
+                  z.pending ||
+                  z.fx.ask ||
+                  z.fx.win ||
+                  (z.log || []).some(l => /BLOCK/.test(l))
+                );
+              } catch (e) {
+                return false;
+              }
+            })()
+        );
+        y = passAll(GQ.act(y, { t: 'end' }));
+        const m3 = bgC(y, M.id);
+        ok(
+          "77d It ends at your opponent's end phase: back to 900 Strength with no Blocker",
+          y.cur === 0 && GQ.st(m3) === 900 && !(m3.kwo || []).includes('blocker')
+        );
       }
       {
-        const { x, M, E, S } = mkS(1400);
-        const bad = (() => {
-          try {
-            GQ.act(x, { t: 'activate', id: S.id, ab: 'play', targets: { t1: M.id } });
-            return false;
-          } catch (e) {
-            return true;
-          }
-        })();
-        ok('77g It cannot target your own Hires (opposing Hire only)', bad);
-      }
-      {
-        const { x, M, E, S } = mkS(1400);
-        const K = GQ.fxAttach(x, GQ.mk(x, 1, 'Cut', 0, 0, 'action'), {
-          eff: [{ op: 'destroy', to: 't1' }],
-          tg: { t1: { owner: 'opp', zone: 'bg', type: 'hire' } },
-          timing: 'swift',
-        });
-        x.players[1].hand.push(K);
-        let y = GQ.act(x, { t: 'activate', id: S.id, ab: 'play', targets: { t1: E.id } });
-        if (y.fx.win && y.fx.win.pi === 1)
-          y = GQ.act(y, { t: 'activate', id: K.id, ab: 'play', targets: { t1: M.id } });
+        const { x, M, S } = mkF();
+        const H = GQ.fxAttach(x, GQ.mk(x, 0, 'Charhound', 4, 800, 'hire', 1), GQ.CARD['ST01-007']);
+        H.rec = -1;
+        x.players[0].bg.push(H);
+        const V = GQ.mk(x, 1, 'Small', 1, 600, 'hire', 1);
+        V.rec = -1;
+        x.players[1].bg.push(V);
+        let y = GQ.act(x, { t: 'activate', id: S.id, ab: 'play', targets: { t1: H.id } });
         let n = 0;
-        while (y.fx.win && n++ < 8) y = GQ.act(y, { t: 'fxPass' });
+        while ((y.fx.win || y.fx.ask) && n++ < 20)
+          y = GQ.act(y, y.fx.ask ? GQ.ai(y, 0) : { t: 'fxPass' });
         ok(
-          '77h Checked again on resolution: if your 1400 Hire is destroyed in response, the -600 does nothing (logged) and the enemy Hire is untouched',
-          stOf(y, M.id) === null &&
-            stOf(y, E.id) === 1000 &&
-            y.log.some(l => /no longer control a Hire with 1400/.test(l))
+          "77e Fortification is a card effect raising Strength, so it fires Charhound's trigger (destroys a 600 Hire)",
+          y.log.some(l => /\[resolve\] Charhound/.test(l)) &&
+            !y.players[1].bg.some(c => c.id === V.id)
         );
       }
       {
-        const { x, M, E, S } = mkS(1400, { e: 1100 });
-        const A = GQ.mk(x, 0, 'Atk', 2, 1000, 'hire', 1);
-        A.rec = -1;
-        x.players[0].bg.push(A);
-        E.rested = true;
-        let y = GQ.act(x, { t: 'attack', id: A.id, target: E.id });
-        const q = GQ.ai(y, 0);
-        ok(
-          '77i AI attacking a Rested 1100 Hire with a 1000 Hire: it plays the Slash on that Hire (1100 -> 500) so the attack kills it',
-          q.t === 'activate' && q.id === S.id && q.targets.t1 === E.id
-        );
-      }
-      {
-        const { x, M, E, S } = mkS(1400, { e: 1000 });
-        const D = GQ.mk(x, 1, 'Guard', 2, 900, 'hire', 1);
-        D.rec = -1;
-        D.rested = true;
-        x.players[1].bg.push(D);
-        const M1 = GQ.mk(x, 1, 'Big1', 2, 1400, 'hire', 2);
-        M1.rec = -1;
-        x.players[1].bg.push(M1);
-        const S1 = GQ.fxAttach(x, GQ.mk(x, 1, 'Laval Sword Slash', 2, 0, 'action'), SL);
-        x.players[1].hand.push(S1);
-        x.players[0].bg[0].rested = false;
-        const A = x.players[0].bg.find(c => c.id === M.id);
-        A.str = 1000;
-        let y = GQ.act(x, { t: 'attack', id: A.id, target: D.id });
-        if (y.fx.win && y.fx.win.pi === 0) y = GQ.act(y, { t: 'fxPass' });
-        const q = GQ.ai(y, 1);
-        ok(
-          '77j AI defending: it plays the Slash on the attacker (1000 -> 400) when that saves its Rested 900 Hire and kills the attacker',
-          q.t === 'activate' && q.id === S1.id && q.targets.t1 === A.id
-        );
-      }
-      {
-        let bad = 0,
-          fin = 0,
+        let fin = 0,
+          bad = 0,
           pl = 0;
-        for (let k = 0; k < 10; k++) {
-          let g = GQ.newGame({ p2Energy: 1 }),
+        for (let i = 0; i < 10; i++) {
+          let g = GQ.newGame({ mulligan: true }),
             n = 0;
           try {
-            while (g.winner === null && n < 6000) {
-              const a = GQ.ai(g, GQ.actor(g));
+            while (g.winner === null && n++ < 4000) {
+              const c = g.cur,
+                a = GQ.ai(g, c) || GQ.ai(g, 1 - c);
+              if (!a) break;
               if (
                 a.t === 'activate' &&
-                GQ.tryFind(g, a.id) &&
-                GQ.tryFind(g, a.id).c.no === 'ST01-014'
+                /Fortification/.test((GQ.tryFind(g, a.id) || { c: {} }).c.name || '')
               )
                 pl++;
               g = GQ.act(g, a);
-              n++;
             }
           } catch (e) {
             bad++;
@@ -3673,7 +3625,7 @@ function runTests() {
           if (g.winner !== null) fin++;
         }
         ok(
-          '77k AI vs AI with Laval Sword Slash in the deck: ' +
+          '77k AI vs AI with Fortification in the deck: ' +
             fin +
             '/10 games finish with no error or stuck window (' +
             pl +
@@ -4793,15 +4745,15 @@ function runTests() {
     {
       const x = fxG({ destMax: 2000 });
       x.players[1].dest.cur = 2000;
-      const big = put(x, 0, 'bg', 1500, 1, { name: 'Big', cost: 6, rec: -1 });
-      const att = put(x, 0, 'bg', 1000, 1, { name: 'Att', cost: 4, rec: -1 });
-      const T = put(x, 1, 'bg', 1800, 1, { name: 'Target', cost: 5, rec: -1, rested: true });
-      const sl = GQ.mk(x, 0, 'Laval Sword Slash', 2, 0, 'action', 0);
-      x.players[0].hand.push(GQ.fxAttach(x, sl, GQ.CARD['ST01-014']));
+      const H = put(x, 0, 'bg', 800, 4, { name: 'Charhound', cost: 4, rec: -1 });
+      GQ.fxAttach(x, H, GQ.CARD['ST01-007']);
+      const V = put(x, 1, 'bg', 600, 1, { name: 'Small', cost: 1, rec: -1 });
+      const f = GQ.mk(x, 0, 'Fortification', 2, 0, 'action', 0);
+      x.players[0].hand.push(GQ.fxAttach(x, f, GQ.CARD['ST01-014']));
       const a = GQ.ai(x, 0);
       ok(
-        '95e With a 1400+ Hire out, the AI plays Laval Sword Slash in the Main phase on a Rested Hire so its attacker can kill it',
-        a.t === 'activate' && a.id === sl.id && a.targets.t1 === T.id
+        '95e The AI plays Fortification on an unused Charhound in the Main phase: +100 fires the trigger and kills the small Hire',
+        a.t === 'activate' && a.id === f.id && a.targets.t1 === H.id
       );
     }
   }

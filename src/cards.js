@@ -205,7 +205,7 @@ const pvText = (c, f) => {
     B.push(
       `<li class="sh"><b>⛨</b><span>${c.dr >= 1e6 ? 'Takes no combat damage' : 'Takes ' + c.dr + ' less damage'}<em>until the end of this turn</em></span></li>`
     );
-  [...new Set(c.kwx || [])].forEach(k =>
+  [...new Set([...(c.kwx || []), ...(c.kwo || [])])].forEach(k =>
     B.push(
       `<li class="up"><b>★</b><span>Gains ${esc(k)}<em>until the end of this turn</em></span></li>`
     )

@@ -13,6 +13,12 @@
 const ERRATA = {
   // Stat rule: Hires costing 5 or more are 100 Strength lower than the old curve (they already score 2 TP).
   'ST01-010': { str: 900 },
+  // Laval Sword Slash was redesigned into Fortification (same number ST01-014); the art still shows the old card.
+  'ST01-014': {
+    name: 'Fortification',
+    trait: 'Knight',
+    text: "[Main] Choose 1 hire in your battleground: The chosen hire gains +100 strength and [Blocker] until your opponent's next end phase.",
+  },
   // Removal is cheaper: Lava Slide costs 5 (was 7). Crush the Weak has no real art yet.
   'ST01-015': { cost: 5 },
   'ST01-011': { str: 1100 },
@@ -25,6 +31,7 @@ const ERR_AT = {
   str: [74.4, 4.3, 20, 5.6],
   tp: [49.3, 93, 6.7, 4.8],
   name: [10.4, 59.6, 70, 5.2],
+  trait: [4, 64.9, 72, 3.5],
   text: [6, 68.7, 88, 22.2],
 };
 const errataOn = () => LS.get('gq.errata', true) !== false;
@@ -42,5 +49,5 @@ function errataH(c) {
           return `<b class="${l === 'once per turn' ? 'r' : /counter attack|auto/.test(l) ? 'g' : 'b'}">[${k}]</b>`;
         })
         .replace(/\n/g, '<br>');
-  return `<div class="erx" aria-hidden="true">${num('cost')}${num('str')}${num('tp')}${e.name !== undefined ? `<i class="ex ex-name" ${box('name')}>${esc(e.name)}</i>` : ''}${e.text !== undefined ? `<i class="ex ex-text" ${box('text')}><span>${kw(e.text)}</span></i>` : ''}</div>`;
+  return `<div class="erx" aria-hidden="true">${num('cost')}${num('str')}${num('tp')}${e.trait !== undefined ? `<i class="ex ex-trait" ${box('trait')}>${esc(e.trait)}</i>` : ''}${e.name !== undefined ? `<i class="ex ex-name" ${box('name')}>${esc(e.name)}</i>` : ''}${e.text !== undefined ? `<i class="ex ex-text" ${box('text')}><span>${kw(e.text)}</span></i>` : ''}</div>`;
 }

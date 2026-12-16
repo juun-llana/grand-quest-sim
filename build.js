@@ -22,7 +22,7 @@ for (const f of fs.readdirSync(src).filter(f => f.endsWith('.js'))) {
   const ctx = {};
   vm.runInNewContext(fs.readFileSync(path.join(src, 'engine.js'), 'utf8') + ';this.GQ=GQ', ctx);
   vm.runInNewContext(fs.readFileSync(path.join(src, 'errata.js'), 'utf8') + ';this.E=ERRATA', ctx, { filename: 'errata.js' });
-  const FIELDS = ['cost', 'str', 'tp', 'name', 'text'], problems = [];
+  const FIELDS = ['cost', 'str', 'tp', 'name', 'trait', 'text'], problems = [];
   for (const [key, e] of Object.entries(ctx.E)) {
     const m = /^(.+?)(-b)?$/.exec(key), card = ctx.GQ.CARD[m[1]];
     if (!card) { problems.push(key + ': no card with that number'); continue; }

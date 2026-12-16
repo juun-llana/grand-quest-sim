@@ -4285,6 +4285,13 @@ body.mob .mctl .swt {
   text-transform: uppercase;
   text-shadow: 0 0.2cqw 0 rgba(0, 0, 0, 0.45);
 }
+.erx .ex-trait {
+  justify-content: flex-start;
+  padding-left: 1.2cqw;
+  background: linear-gradient(#a30e0e, #990d0d 50%, #8e0a0a);
+  color: #f4efe0;
+  font: 700 2.7cqw/1 'Arial Narrow', Arial, sans-serif;
+}
 .erx .ex-text {
   align-items: flex-start;
   justify-content: flex-start;

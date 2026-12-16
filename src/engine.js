@@ -15,7 +15,7 @@ const GQ = (() => {
   const clone = s => JSON.parse(JSON.stringify(s));
   // A card's current Strength: printed Strength plus every kind of bonus
   // (until end of turn, passive, permanent counter, until end of battle).
-  const st = c => c.str + (c.bonus || 0) + (c.pb || 0) + (c.pc || 0) + (c.bb || 0);
+  const st = c => c.str + (c.bonus || 0) + (c.pb || 0) + (c.pc || 0) + (c.bb || 0) + (c.bo || 0);
   // Damage a card deals in combat: Strength plus [Permanent] damage bonuses (Laval Sword).
   const pw = c => st(c) + (c.dp || 0);
   // The eight plain test Hires (cost 1 to 8, Strength 200 + 200 per cost) used by the generic decks.
@@ -353,20 +353,23 @@ const GQ = (() => {
     text: '[Counter Attack]: Your defending hire gains +500 strength until the end of this battle.',
     eff: [{ op: 'strength', n: 500, to: 'defender', until: 'battle' }],
   };
-  /* ST01-014 Laval Sword Slash (red Action, Knight/Flame): [Swift] If you control a Hire with 1400 or more Strength (a Captain is not a Hire), choose 1 opposing Hire: -600 Strength until end of turn. The condition is needed to play it and is checked again on resolution. 2 copies; Karis went from 4 to 2 to keep the deck at 50. */
-  const SLASH = {
-    name: 'Laval Sword Slash',
+  /* ST01-014 Fortification (red Action, Knight): [Main] choose 1 of your Hires: it gets +100 Strength and [Blocker] until the end of your opponent's next turn
+     (their next end phase). The +100 is a card effect raising Strength, so it fires Mage, Charhound, Castle, Salem and Karis. Replaces Laval Sword Slash. */
+  const FORT = {
+    name: 'Fortification',
     type: 'action',
     cost: 2,
     n: 2,
     col: 'red',
-    tribe: 'Knight/Flame',
+    tribe: 'Knight',
     no: 'ST01-014',
-    timing: 'swift',
-    text: "[Swift] If you control a hire with 1400 or more strength, choose 1 hire in your opponent's Battleground: Give the chosen hire -600 strength until the end of this turn.",
-    cond: [{ c: 'ctrlStr', n: 1400 }],
-    tg: { t1: { owner: 'opp', zone: 'bg', type: 'hire' } },
-    eff: [{ op: 'strength', n: -600, to: 't1', ifCtrlStr: 1400 }],
+    timing: 'main',
+    text: "[Main] Choose 1 hire in your battleground: The chosen hire gains +100 strength and [Blocker] until your opponent's next end phase.",
+    tg: { t1: { owner: 'you', zone: 'bg', type: 'hire' } },
+    eff: [
+      { op: 'strength', n: 100, to: 't1', until: 'oppEnd' },
+      { op: 'keyword', kw: 'blocker', to: 't1', until: 'oppEnd' },
+    ],
   };
   /* ST01-015 Lava Slide (red Action, Flame): [Main] choose up to 2 Hires on your opponent's field with 1100 or less Strength: destroy them. "Up to 2" is modelled as one required target plus one optional, different second target. 2 copies; Crush the Weak was cut from 4 to 2 to keep the deck at 50. */
   const SLIDE = {
@@ -440,7 +443,7 @@ const GQ = (() => {
       BRUTE,
       SALEM,
       BPARRY,
-      SLASH,
+      FORT,
       SLIDE,
       SWORD,
     ])
@@ -903,6 +906,8 @@ const GQ = (() => {
     c.bb = 0;
     c.pc = 0;
     c.kwx = [];
+    c.bo = 0;
+    c.kwo = [];
     if (c.cap) {
       Object.assign(c, { flipped: false, type: 'cap', name: c.cn || 'Captain', dr: 0 });
       s.players[c.o].capz.push(c);
@@ -1209,6 +1214,7 @@ const GQ = (() => {
     !!c &&
     ((c.kw || []).includes(k) ||
       (c.kwx || []).includes(k) ||
+      (c.kwo || []).includes(k) ||
       (c.kwp || []).includes(k) ||
       (k === 'blocker' && !!c.blk));
   // A fresh effects-engine state (stack, triggers, window and prompts). The engine stays off
@@ -1960,6 +1966,7 @@ const GQ = (() => {
         }
         if (i.until === 'perm') c.pc = (c.pc || 0) + i.n;
         else if (i.until === 'battle') c.bb = (c.bb || 0) + i.n;
+        else if (i.until === 'oppEnd') c.bo = (c.bo || 0) + i.n;
         else c.bonus = (c.bonus || 0) + i.n;
         FL(
           x,
@@ -1972,7 +1979,9 @@ const GQ = (() => {
               ? ' (permanent counter)'
               : i.until === 'battle'
                 ? ' until the end of this battle'
-                : ' until end of turn')
+                : i.until === 'oppEnd'
+                  ? " until the end of your opponent's next turn"
+                  : ' until end of turn')
         );
         if (i.n > 0) emit(x.s, 'strength', { src: x.src, tgt: c.id, pi: x.ctrl, n: i.n });
       }),
@@ -2075,8 +2084,17 @@ const GQ = (() => {
       }),
     keyword: (x, i) =>
       eachTgt(x, i, c => {
-        (c.kwx = c.kwx || []).push(i.kw);
-        FL(x, c.name + ' gains ' + i.kw + ' until end of turn');
+        if (i.until === 'oppEnd') (c.kwo = c.kwo || []).push(i.kw);
+        else (c.kwx = c.kwx || []).push(i.kw);
+        FL(
+          x,
+          c.name +
+            ' gains ' +
+            i.kw +
+            (i.until === 'oppEnd'
+              ? " until the end of your opponent's next turn"
+              : ' until end of turn')
+        );
       }),
     attach: (x, i) => {
       const q = selfF(x);
@@ -2382,6 +2400,10 @@ const GQ = (() => {
           c.nd = false;
           c.used = false;
           c.kwx = [];
+          if (c.o !== s.cur) {
+            c.bo = 0;
+            c.kwo = [];
+          }
         });
         q.capz.forEach(c => (c.used = false));
       });
@@ -2469,6 +2491,7 @@ const GQ = (() => {
   // capAbility, activate, fxPass, fxOrder, fxTarget, fxConfirm, concede, mulligan, plus manual tools: crystal, lock, adj,
   // card, move, cfg, phase, draw, ready, beginMain.
   // ip = true: change s0 itself instead of a copy (only for a private scratch state the AI owns; if it throws, drop that state).
+  const doAct = (s0, a, ip) => act(s0, a, ip); // alias: the AI has its own local `act` (available Crystals)
   function act(s0, a, ip) {
     const s = ip ? s0 : clone(s0),
       p = s.players[s.cur],
@@ -2961,7 +2984,7 @@ const GQ = (() => {
       return { t: 'fxTarget', id: pick.c.id };
     }
     if (fx.win && fx.win.pi === seat)
-      return aiCounter(s, seat) || aiSlash(s, seat) || aiSwift(s, seat) || { t: 'fxPass' };
+      return aiCounter(s, seat) || aiSwift(s, seat) || { t: 'fxPass' };
     return null;
   }
   /* AI use of a [Counter Attack] card, only right after an attack is declared. Hire attack: only when the extra Strength makes the defending Hire destroy an attacker it would not otherwise destroy. Destination attack (when it has no Blocker to use for free): only when the extra Strength stops a breach, or cancels a follow-up hit. */
@@ -2986,53 +3009,6 @@ const GQ = (() => {
         const kills = b => b - (X.c.armor || 0) >= st(X.c) - X.c.dmg;
         if (kills(D.c.nd ? 0 : st(D.c))) return null;
         if (kills(st(D.c) + e.n)) return go;
-      }
-    }
-    return null;
-  }
-  /* AI use of a Swift -Strength action (Laval Sword Slash) inside the window of a Hire attack, when the shrink flips the combat in its favour (its Hire survives or kills when it would not), and against a Destination attack it cannot Block, when it stops a breach. */
-  function aiSlash(s, seat) {
-    const fx = s.fx,
-      w = fx.win,
-      af = w && w.after;
-    if (!af || fx.stack.length || fx.ask) return null;
-    for (const r of legalResp(s, seat)) {
-      const f = tryFind(s, r.id),
-        ab = f && abilities(f.c).find(x => x.id === r.ab);
-      if (!ab || f.z !== 'hand' || ab.timing !== 'swift') continue;
-      const e = (ab.effect || []).find(q => q.op === 'strength' && q.n < 0 && q.to === 't1');
-      if (!e) continue;
-      const go = id => {
-        const lg = legalIds(s, seat, r.id, ab.targets.t1, {});
-        return lg.includes(id) ? { t: 'activate', id: r.id, ab: r.ab, targets: { t1: id } } : null;
-      };
-      if (af.k === 'attackHire') {
-        const fa = tryFind(s, af.id),
-          ft = tryFind(s, af.target);
-        if (!fa || !ft || fa.z !== 'bg' || ft.z !== 'bg') continue;
-        const mineA = fa.pi === seat,
-          opp = mineA ? ft : fa;
-        const val = (da, dt) => {
-          const a = st(fa.c) + da,
-            t = ft.c.nd ? 0 : st(ft.c) + dt,
-            kT = a - (ft.c.armor || 0) >= st(ft.c) + dt - ft.c.dmg,
-            kA = !s.cfg.atkSafe && t - (fa.c.armor || 0) >= st(fa.c) + da - fa.c.dmg,
-            v = (kT ? 1 : 0) - (kA ? 1 : 0);
-          return mineA ? v : -v;
-        };
-        if ((mineA ? val(0, e.n) : val(e.n, 0)) > val(0, 0)) {
-          const a = go(opp.c.id);
-          if (a) return a;
-        }
-      } else if (af.k === 'attackDest' && seat !== s.cur) {
-        const me = s.players[seat],
-          X = tryFind(s, af.id);
-        if (!X || blockers(me).length) continue;
-        const A = st(X.c);
-        if (me.dest.cur > 0 && A >= me.dest.cur && Math.max(0, A + e.n) < me.dest.cur) {
-          const a = go(X.c.id);
-          if (a) return a;
-        }
       }
     }
     return null;
@@ -3499,7 +3475,16 @@ const GQ = (() => {
       }
     }
     for (const ac of me.hand.filter(
-      c => c.type === 'action' && c.cost <= act() && (!c.timing || c.timing === 'main')
+      c =>
+        c.type === 'action' &&
+        c.cost <= act() &&
+        (!c.timing || c.timing === 'main') &&
+        !(
+          c.tg &&
+          c.tg.t1 &&
+          c.tg.t1.owner === 'you' &&
+          !c.tg.t2
+        ) /* a buff on your own Hire is not a removal spell */
     )) {
       const hh = me.hand.filter(c => c.type === 'hire'),
         lost = 4 * (knap(hh, act()).sum - knap(hh, act() - ac.cost).sum),
@@ -3581,40 +3566,6 @@ const GQ = (() => {
       opts.push({ v, acts: [A0] });
       if (v > pick.val + (me.dest.cur === 0 ? 1e-9 : 15)) pick = { val: v, a: A0 };
     }
-    /* Trick: Laval Sword Slash in the Main phase (feature 'slashMain'). With a 1400+ Strength Hire out, shrink an opposing Hire by 600 BEFORE attacking when the re-planned attacks come out clearly better: a Rested Hire the attackers can now kill, or an Active Blocker that no longer stops them. Judged like the other pre-attack plays, by re-planning on a copy with the shrink applied. */
-    if (nx('slashMain')) {
-      const sl = me.hand.find(
-        c =>
-          c.type === 'action' &&
-          c.timing === 'swift' &&
-          c.cost <= act() &&
-          (c.eff || []).some(e => e.op === 'strength' && e.n < 0 && e.to === 't1')
-      );
-      const slAb = sl && abilities(sl).find(a => a.timing === 'swift');
-      if (slAb && me.bg.some(h => h.type === 'hire' && !h.cap && st(h) >= 1400)) {
-        const lost =
-          4 *
-          (knap(
-            me.hand.filter(c => c.type === 'hire'),
-            act()
-          ).sum -
-            knap(
-              me.hand.filter(c => c.type === 'hire'),
-              act() - sl.cost
-            ).sum);
-        const lg = legalIds(s, seat, sl.id, slAb.targets.t1, {});
-        for (const t of op.bg.filter(c => c.type === 'hire' && !c.cap && lg.includes(c.id))) {
-          const sx = clone(s);
-          const tx = find(sx, t.id).c;
-          tx.bonus = (tx.bonus || 0) - 600;
-          spendCry(sx, sx.players[seat], sl.cost);
-          const v = plan(sx, boostOk && act() - sl.cost >= 1).val - lost - 1,
-            A0 = { t: 'activate', id: sl.id, ab: slAb.id, targets: { t1: t.id } };
-          opts.push({ v, acts: [A0] });
-          if (v > pick.val + 4) pick = { val: v, a: A0 };
-        }
-      }
-    }
     /* Trick: Lava Bat on Charhound (feature 'batHound'). The Bat's Swift +100 on an unused Charhound is a card effect raising its Strength, so Charhound's trigger destroys an opposing Hire with 700 or less Strength. Worth the Bat resting (it then cannot attack) when the Hire it kills is worth more than the Bat's own attack; judged by re-planning on a copy with the Hire gone and the Bat Rested. */
     if (nx('batHound')) {
       const hounds = me.bg.filter(
@@ -3653,6 +3604,51 @@ const GQ = (() => {
               opts.push({ v, acts: [A0] });
               if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
             }
+    }
+    /* Trick: Fortification in the Main phase (feature 'fort'). +100 Strength is a card effect, so it fires Mage, Charhound, Castle, Salem and Karis,
+       and the Hire becomes a Blocker through the opponent's next turn (worth most when the Destination is low and nothing else can block).
+       The play is tried on a copy with its triggers settled, so whatever it sets off is counted by the plan. */
+    if (nx('fort') && !(o && o.noTrick)) {
+      const fc = me.hand.find(
+        c =>
+          c.type === 'action' &&
+          c.timing === 'main' &&
+          (c.eff || []).some(e => e.kw === 'blocker') &&
+          c.cost <= act()
+      );
+      const fAb = fc && abilities(fc).find(a => a.timing === 'main');
+      if (fAb) {
+        const lost =
+          4 *
+          (knap(
+            me.hand.filter(c => c.type === 'hire'),
+            act()
+          ).sum -
+            knap(
+              me.hand.filter(c => c.type === 'hire'),
+              act() - fc.cost
+            ).sum);
+        const lone = !blockers(me).length && me.dest.cur <= 1200 ? 2 : 0;
+        const lg = legalIds(s, seat, fc.id, fAb.targets.t1, {});
+        for (const t of me.bg.filter(c => c.type === 'hire' && !c.cap && lg.includes(c.id))) {
+          const A0 = { t: 'activate', id: fc.id, ab: fAb.id, targets: { t1: t.id } };
+          let sy;
+          try {
+            sy = settleFx(doAct(clone(s), A0, true));
+          } catch (e) {
+            continue;
+          }
+          const gone = op.bg.filter(c => !sy.players[1 - seat].bg.some(d => d.id === c.id)),
+            v =
+              plan(sy, boostOk && act() - fc.cost >= 1).val -
+              lost -
+              1 +
+              lone +
+              KW * gone.reduce((n, c) => n + hv(c), 0);
+          opts.push({ v, acts: [A0] });
+          if (v > pick.val + 1) pick = { val: v, a: A0 };
+        }
+      }
     }
     if (o && o.cands) {
       const L = opts
@@ -4300,7 +4296,7 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, SLASH, SLIDE, SWORD },
+    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD },
     CARD,
     DEF,
     CFGNOTE,
