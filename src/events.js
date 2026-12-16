@@ -430,6 +430,18 @@ document.addEventListener('click', e => {
         LS.set('gq.hc', ui.hc);
         render();
       };
+    if (g === 'capflip') {
+      const i = +d.pi;
+      ui.capFlip[i] = !ui.capFlip[i];
+      if (document.body.classList.contains('mob') && S.players[i].capz.length)
+        ui.insp = S.players[i].capz[0].id; // on a phone, show the card itself
+      hidePv();
+      return render();
+    }
+    if (g === 'errata') {
+      LS.set('gq.errata', !errataOn());
+      return render();
+    }
     if (g === 'swp') {
       ui.swp = !ui.swp;
       LS.set('gq.swp', ui.swp);

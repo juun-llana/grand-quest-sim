@@ -4104,7 +4104,7 @@ body.mob .mctl .swt {
   gap: 4px 14px;
 }
 #mull .pvc {
-  --cw: min(calc((98vw - 120px) / 5), calc(40vh * 0.714));
+  --cw: min(calc((98vw - 190px) / 5), calc(40vh * 0.714));
   --ch: calc(var(--cw) / 0.714);
   padding: 2px 0;
 }
@@ -4220,6 +4220,106 @@ body.mob .mctl .swt {
 }
 #stkb .stkr li {
   opacity: 0.8;
+}
+
+/* Flip button: look at the back side of a Captain */
+.flipb {
+  margin-left: auto;
+  padding: 1px 9px;
+  font: 700 0.62rem var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  cursor: pointer;
+}
+.flipb[aria-pressed='true'] {
+  background: var(--gold);
+  color: #111;
+}
+/* Errata overlay: corrected values drawn over the printed ones; sizes follow the card width (cqw) */
+.erx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  container-type: size;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.slot:not(.hasart) .erx {
+  display: none;
+}
+.erx .ex {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  color: #000;
+  font-family: Impact, 'Arial Narrow Bold', 'Oswald', sans-serif;
+  font-weight: 900;
+  line-height: 1;
+}
+.erx .ex-cost {
+  border-radius: 50%;
+  font-size: 11.5cqw;
+  background: radial-gradient(circle at 50% 40%, #fff, #dedede);
+}
+.erx .ex-str,
+.erx .ex-tp {
+  background: linear-gradient(#fff, #f2f2f2 45%, #c3c6c5);
+}
+.erx .ex-str {
+  justify-content: flex-end;
+  padding-right: 1.6cqw;
+  font-size: 8.5cqw;
+}
+.erx .ex-tp {
+  font-size: 7.4cqw;
+}
+.erx .ex-name {
+  justify-content: flex-start;
+  padding-left: 1.6cqw;
+  background: linear-gradient(#b6aa91, #b2a98f 50%, #afa58a);
+  color: #f4efe0;
+  font: 800 3.9cqw/1 'Arial Narrow', 'Trebuchet MS', Arial, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 0.2cqw 0 rgba(0, 0, 0, 0.45);
+}
+.erx .ex-text {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 1.4cqw 2cqw;
+  box-sizing: border-box;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.17) 100%),
+    linear-gradient(#e2e1e1, #f4f4f4 22%, #fefefe 48%, #f1f1f1 74%, #d8d8d8);
+  font: 700 2.95cqw/1.28 'Arial Narrow', Arial, Helvetica, sans-serif;
+  text-align: left;
+}
+.erx .ex-text b {
+  font-weight: 700;
+}
+.erx .ex-text b.b {
+  color: #1327d4;
+}
+.erx .ex-text b.r {
+  color: #d3191c;
+}
+.erx .ex-text b.g {
+  color: #14902a;
+}
+
+#cardmenu .flipi {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+#cardmenu .sq[aria-pressed='true'] {
+  outline: 2px solid var(--gold);
 }
 /* ====================================================================
    MOBILE LAYOUT (portrait phones). Every rule below starts with body.mob, so the desktop layout is untouched.
@@ -14141,6 +14241,7 @@ const LS = {
 let S = GQ.newGame(),
   hist = [],
   ui = {
+    capFlip: [false, false],
     sel: null,
     mode: null,
     msg: '',
@@ -15265,6 +15366,45 @@ function artFor(keys) {
     if (!ART.miss.has(k)) return { k, src: 'art/' + k + '.png', ok: ART.ok.has(k) };
   return null;
 }
+// ERRATA OVERLAY. When a card's numbers or rules text change and the official image has not been redrawn yet, the
+// old image can be patched on screen instead: the new value is drawn right over the printed one.
+//
+// To patch a card, add one line below, keyed by the card number ('-b' after the number is the Captain's flipped side):
+//     'ST01-016': { cost: 4 },
+//     'ST01-001-b': { str: 1300, tp: 2 },
+//     'ST01-010': { cost: 5, text: '[Optional] [On Recruit] Choose 1 hire ... Destroy the chosen hire.' },
+// Fields (all optional):  cost, str (Strength), tp (the printed TP), name, text (rules text; [Keywords] are coloured).
+// Use the numbers as printed on a card (TP 1, not the scaled Treasure), and change the card itself in engine.js too:
+// the build stops if an errata cost, str or tp disagrees with the engine, so the picture can never lie about the rules.
+// When the new image arrives, put it in art-data.js and DELETE that card's line: nothing else is needed.
+// Players can switch every patch off under Menu > Display > Errata overlay to see the original images.
+const ERRATA = {};
+
+// Where each printed field sits on the 450 x 629 image (left, top, width, height in %).
+const ERR_AT = {
+  cost: [3, 2, 12.9, 9.2],
+  str: [74.4, 4.3, 20, 5.6],
+  tp: [49.3, 93, 6.7, 4.8],
+  name: [10.4, 59.6, 70, 5.2],
+  text: [6, 68.7, 88, 22.2],
+};
+const errataOn = () => LS.get('gq.errata', true) !== false;
+// The overlay for card c, or '' when it has none (or the image is not showing).
+function errataH(c) {
+  const e = ERRATA[c.no + (c.flipped ? '-b' : '')];
+  if (!e || !errataOn()) return '';
+  const box = k =>
+      `style="left:${ERR_AT[k][0]}%;top:${ERR_AT[k][1]}%;width:${ERR_AT[k][2]}%;height:${ERR_AT[k][3]}%"`,
+    num = k => (e[k] !== undefined ? `<i class="ex ex-${k}" ${box(k)}>${esc(e[k])}</i>` : ''),
+    kw = t =>
+      esc(t)
+        .replace(/\[([^\]]+)\]/g, (m, k) => {
+          const l = k.toLowerCase();
+          return `<b class="${l === 'once per turn' ? 'r' : /counter attack|auto/.test(l) ? 'g' : 'b'}">[${k}]</b>`;
+        })
+        .replace(/\n/g, '<br>');
+  return `<div class="erx" aria-hidden="true">${num('cost')}${num('str')}${num('tp')}${e.name !== undefined ? `<i class="ex ex-name" ${box('name')}>${esc(e.name)}</i>` : ''}${e.text !== undefined ? `<i class="ex ex-text" ${box('text')}><span>${kw(e.text)}</span></i>` : ''}</div>`;
+}
 // CARD ART. Built-in art lives in art-data.js (base64). Art you add yourself is stored in this browser (IndexedDB).
 // An image whose file name matches a card name (lava-bat.png) is used for that card.
 
@@ -15465,7 +15605,7 @@ const cardH = (c, key, big) => {
     meds = eqs.length
       ? `<div class="meds">${eqs.map(q => `<span class="medal" data-pv="${q.id}" title="Equipped: ${esc(q.name)}" aria-label="Equipped: ${esc(q.name)}">⚒</span>`).join('')}</div>`
       : '';
-  return `<div class="${cls.join(' ')}" ${A(c, key)} title="${esc(c.name)} · ${c.id}">${peeks}<div class="card ${colc} t-${cap ? 'cap' : c.type}">${art ? `<img class="art" alt="" draggable="false" src="${art.src}" onload="ARTOK('${art.k}',this)" onerror="ARTMISS('${art.k}',this)">` : ''}${frame}</div>${ov}${meds}</div>`;
+  return `<div class="${cls.join(' ')}" ${A(c, key)} title="${esc(c.name)} · ${c.id}">${peeks}<div class="card ${colc} t-${cap ? 'cap' : c.type}">${art ? `<img class="art" alt="" draggable="false" src="${art.src}" onload="ARTOK('${art.k}',this)" onerror="ARTMISS('${art.k}',this)">${errataH(c)}` : ''}${frame}</div>${ov}${meds}</div>`;
 };
 // A pile of face-down cards with a count (deck, Wayside).
 const pileH = n => {
@@ -15478,9 +15618,9 @@ const backH = () => {
   return `<div class="slot back${a && a.ok ? ' hasart' : ''}" aria-hidden="true"><div class="card back">${a ? `<img class="art" alt="" src="${a.src}" onload="ARTOK('${a.k}',this)" onerror="ARTMISS('${a.k}',this)">` : ''}<div class="frame"><div class="fa">?</div></div></div></div>`;
 };
 // A labelled zone (name + count + its cards). Equipment already attached to a Hire is not listed twice.
-const zone = (n, l0, key, cls) => {
+const zone = (n, l0, key, cls, extra) => {
   const l = key === 'camp' ? l0.filter(c => !(c.type === 'equipment' && c.on)) : l0;
-  return `<div class="zone ${cls || ''}${l.length ? '' : ' zempty'}" role="group" aria-label="${esc(ui.zp)} ${esc(n)}, ${l.length} card${l.length === 1 ? '' : 's'}"><div class="zl">${n}<em>${l.length}</em></div><div class="cs">${l.length ? l.map(c => cardH(c, key)).join('') : '<span class="empty">empty</span>'}</div></div>`;
+  return `<div class="zone ${cls || ''}${l.length ? '' : ' zempty'}" role="group" aria-label="${esc(ui.zp)} ${esc(n)}, ${l.length} card${l.length === 1 ? '' : 's'}"><div class="zl">${n}<em>${l.length}</em>${extra || ''}</div><div class="cs">${l.length ? l.map(c => cardH(c, key)).join('') : '<span class="empty">empty</span>'}</div></div>`;
 };
 /* ---------- hover preview ---------- */
 // Colour group for each keyword tag in card text (o = once / optional, p = passive, m = moment).
@@ -15643,7 +15783,7 @@ function showPv(id, x) {
     el.className = '';
     return;
   }
-  const c = f.c;
+  const c = f.z === 'capz' && ui.capFlip[f.pi] ? Object.assign({}, f.c, { flipped: true }) : f.c;
   el.innerHTML = `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv')}</div><div class="pvt">${pvText(c, f)}</div>`;
   el.className = 'on' + (x !== undefined && x < innerWidth / 2 ? ' r' : '');
 }
@@ -15729,9 +15869,16 @@ function side(i, pos) {
   const hand = hid
     ? `<div class="zone hand" role="group" aria-label="${nm} hand, hidden, ${p.hand.length} cards"><div class="zl">Hand<em>${p.hand.length}</em></div><div class="cs">${p.hand.map(backH).join('')}</div></div>`
     : zone('Hand', p.hand, 'hand', 'hand');
-  const capz = p.capz.length
-    ? zone('Captain', p.capz, 'cap', 'cpz')
-    : `<div class="zone cpz"><div class="zl">Captain</div><div class="cs"><span class="empty">${p.locked ? 'left the field' : 'on the field'}</span></div></div>`;
+  const flip = !!ui.capFlip[i],
+    capz = p.capz.length
+      ? zone(
+          'Captain',
+          flip ? p.capz.map(c => Object.assign({}, c, { flipped: true })) : p.capz,
+          'cap',
+          'cpz',
+          `<button type="button" class="flipb" data-g="capflip" data-pi="${i}" aria-pressed="${flip}" title="${flip ? 'Showing the Descended side. Press to see the front again.' : 'Look at the back (Descended) side of this Captain.'}">Flip</button>`
+        )
+      : `<div class="zone cpz"><div class="zl">Captain</div><div class="cs"><span class="empty">${p.locked ? 'left the field' : 'on the field'}</span></div></div>`;
   const right = `<div class="right"><div class="zone dz${(ui.mode === 'attack' && i !== S.cur && S.winner === null) || (ui.fxLegal && ui.fxLegal.includes('dest' + i)) ? ' tgt' : ''}" data-dest="${i}" role="group" aria-label="${nm} Destination, Strength ${d.cur} of ${d.max}${d.cur === 0 ? ', breached' : ''}"><div class="zl">Destination</div><div class="dest"><div class="dn"><span class="dv">${d.cur}</span><small>/${d.max}</small>${d.bb ? ` <span class="chip up">+${d.bb} this battle</span>` : ''} ${d.cur === 0 ? '<span class="tag st">Breached</span>' : ''}</div><div class="hp" role="meter" aria-label="Destination Strength" aria-valuemin="0" aria-valuemax="${d.max}" aria-valuenow="${d.cur}"><i class="gh"></i><i class="fl" style="width:${d.max ? Math.round((d.cur / d.max) * 100) : 0}%"></i></div><div class="nx">${nx}</div>${dbg ? `<div class="nx">Edit: current ${ab('dest.cur', -100, 'Destination current Strength')}${ab('dest.cur', 100, 'Destination current Strength')} max ${ab('dest.max', -100, 'Destination maximum Strength')}${ab('dest.max', 100, 'Destination maximum Strength')}</div>` : ''}</div></div>${pileZ(i)}</div>`;
   return `<section class="side ${pos} p${i} ${on ? 'cur' : ''}" aria-label="${nm}${isAI(i) ? AIT() : ''} board"><div class="capcol">${capz}${plate}</div>${zone('Camp', p.camp, 'camp', 'camp')}${zone('Battleground', p.bg, 'bg', 'field')}${right}${orbz}${keepH(i)}${hand}${deckZ(i)}</section>`;
 }
@@ -15811,6 +15958,7 @@ function displayHtml() {
         `<option value="${o[0]}" ${LS.get('gq.layout', 'auto') === o[0] ? 'selected' : ''}>${o[1]}</option>`
     )
     .join('')}</select></label></div>
+ <h4>Card art</h4><div class="bar"><button data-g="errata" aria-pressed="${errataOn()}" title="Draws corrected numbers or text over card images that have not been redrawn yet">Errata overlay: ${errataOn() ? 'On' : 'Off'}</button></div>
  ${anyAI() ? `<h4>AI</h4><div class="bar"><label>AI speed <select id="spd">${sp}</select></label><button data-g="pause" aria-pressed="${ui.paused}">${ui.paused ? 'Resume AI' : 'Pause AI'}</button><button data-g="step">Step AI</button></div>` : ''}`;
 }
 // The Debug tab: manual edits and Config switches (see CFGNOTE in engine.js).
@@ -16144,7 +16292,7 @@ function capMenuHtml(f) {
     nm = esc(c.cn || c.name),
     dw = descendWhy(c),
     so = starOpts(c);
-  return `<div id="cardmenu" role="toolbar" aria-label="Actions for ${nm}" data-for="${c.id}"><button type="button" class="sq lbl desc" data-do="descend" aria-label="Descend ${nm}: tap ${c.dc} Crystals" ${dw ? `aria-disabled="true" data-why="${esc(dw)}"` : ''} title="${esc(dw || 'Descend: tap ' + c.dc + ' Crystals')}">${ICON_DESCEND}<span>Descend</span><small>${c.dc} Crystals</small></button><button type="button" class="sq lbl" data-star="${c.id}" aria-label="Use the effect of ${nm}" ${so.length ? '' : 'aria-disabled="true" data-why="This ability cannot be used right now"'} title="${so.length ? 'Activate the Captain ability' : 'No effect to activate'}">${ICON_STAR}<span>Activate</span></button>${INSP(c)}</div>`;
+  return `<div id="cardmenu" role="toolbar" aria-label="Actions for ${nm}" data-for="${c.id}"><button type="button" class="sq lbl desc" data-do="descend" aria-label="Descend ${nm}: tap ${c.dc} Crystals" ${dw ? `aria-disabled="true" data-why="${esc(dw)}"` : ''} title="${esc(dw || 'Descend: tap ' + c.dc + ' Crystals')}">${ICON_DESCEND}<span>Descend</span><small>${c.dc} Crystals</small></button><button type="button" class="sq lbl" data-star="${c.id}" aria-label="Use the effect of ${nm}" ${so.length ? '' : 'aria-disabled="true" data-why="This ability cannot be used right now"'} title="${so.length ? 'Activate the Captain ability' : 'No effect to activate'}">${ICON_STAR}<span>Activate</span></button><button type="button" class="sq lbl" data-g="capflip" data-pi="${c.o}" aria-pressed="${!!ui.capFlip[c.o]}" aria-label="Flip: look at the other side of ${nm}" title="Look at the back (Descended) side"><span aria-hidden="true" class="flipi">↻</span><span>Flip</span></button>${INSP(c)}</div>`;
 }
 // Why can't this Equipment be attached right now?
 function equipWhy(c) {
@@ -18636,6 +18784,18 @@ document.addEventListener('click', e => {
         LS.set('gq.hc', ui.hc);
         render();
       };
+    if (g === 'capflip') {
+      const i = +d.pi;
+      ui.capFlip[i] = !ui.capFlip[i];
+      if (document.body.classList.contains('mob') && S.players[i].capz.length)
+        ui.insp = S.players[i].capz[0].id; // on a phone, show the card itself
+      hidePv();
+      return render();
+    }
+    if (g === 'errata') {
+      LS.set('gq.errata', !errataOn());
+      return render();
+    }
     if (g === 'swp') {
       ui.swp = !ui.swp;
       LS.set('gq.swp', ui.swp);

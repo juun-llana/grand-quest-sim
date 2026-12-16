@@ -67,6 +67,12 @@ exist yet, and `TEMP-` marks a number that still has to be filled in (Crush the 
 Names can still be changed freely: they are only what the player reads.
 
 
+## Errata overlay and Flip
+
+`src/errata.js` patches an old card image on screen when a card's cost, Strength, TP, name or rules text changed and the image has not been redrawn yet. Add one line keyed by card number (`'ST01-016': { cost: 4 }`; `'ST01-001-b'` is the Captain's flipped side). The numbers are the printed ones. The build stops if an errata cost, Strength or TP disagrees with `engine.js`, so change the card there too. When the new image arrives, put it in `art-data.js` and delete that line. Players can switch every patch off under Menu > Display > Errata overlay.
+
+The Captain zone has a Flip button (on a phone, in the Captain's tap menu) that shows the Descended side of the Captain, in the zone and in the preview. It is only a view: it changes nothing in the game.
+
 ## Game logs and analysis
 
 When a game ends, the Game over box (and the line under the board) has **Download log** and **Copy log**. Either gives one JSON file for that game: both players, decks and Treasure, who went first, who won and why, the rules used, a list of events with card numbers (recruits, charges, attacks, breaches, effects, mulligans) and the raw log. Online, both players can download it; the file has the game id, so the same game is counted once.

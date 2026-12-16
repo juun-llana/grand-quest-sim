@@ -17,6 +17,21 @@ for (const f of fs.readdirSync(src).filter(f => f.endsWith('.js'))) {
   if (bad.length) { console.error('Card art without a data:image/ prefix: ' + bad.join(', ')); process.exit(1); }
 }
 
+// Errata overlay entries (src/errata.js) must agree with the engine on cost, Strength and TP, so a picture can never contradict the rules.
+{
+  const ctx = {};
+  vm.runInNewContext(fs.readFileSync(path.join(src, 'engine.js'), 'utf8') + ';this.GQ=GQ', ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(src, 'errata.js'), 'utf8') + ';this.E=ERRATA', ctx, { filename: 'errata.js' });
+  const FIELDS = ['cost', 'str', 'tp', 'name', 'text'], problems = [];
+  for (const [key, e] of Object.entries(ctx.E)) {
+    const m = /^(.+?)(-b)?$/.exec(key), card = ctx.GQ.CARD[m[1]];
+    if (!card) { problems.push(key + ': no card with that number'); continue; }
+    for (const f of Object.keys(e)) if (!FIELDS.includes(f)) problems.push(key + ': unknown field ' + f);
+    for (const f of ['cost', 'str', 'tp']) if (e[f] !== undefined && e[f] !== card[f]) problems.push(key + ': errata ' + f + ' ' + e[f] + ' but the engine has ' + card[f]);
+  }
+  if (problems.length) { console.error('Errata problems:\n  ' + problems.join('\n  ')); process.exit(1); }
+}
+
 // index.html is the page shell. Each {{file}} in it is replaced by that file from src/.
 const shell = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 const html = shell.replace(/\{\{([\w./-]+)\}\}/g, (m, f) => fs.readFileSync(path.join(src, f), 'utf8'));

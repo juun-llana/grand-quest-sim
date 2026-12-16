@@ -74,6 +74,7 @@ function displayHtml() {
         `<option value="${o[0]}" ${LS.get('gq.layout', 'auto') === o[0] ? 'selected' : ''}>${o[1]}</option>`
     )
     .join('')}</select></label></div>
+ <h4>Card art</h4><div class="bar"><button data-g="errata" aria-pressed="${errataOn()}" title="Draws corrected numbers or text over card images that have not been redrawn yet">Errata overlay: ${errataOn() ? 'On' : 'Off'}</button></div>
  ${anyAI() ? `<h4>AI</h4><div class="bar"><label>AI speed <select id="spd">${sp}</select></label><button data-g="pause" aria-pressed="${ui.paused}">${ui.paused ? 'Resume AI' : 'Pause AI'}</button><button data-g="step">Step AI</button></div>` : ''}`;
 }
 // The Debug tab: manual edits and Config switches (see CFGNOTE in engine.js).

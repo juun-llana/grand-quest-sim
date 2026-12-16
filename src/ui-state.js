@@ -25,6 +25,7 @@ const LS = {
 let S = GQ.newGame(),
   hist = [],
   ui = {
+    capFlip: [false, false],
     sel: null,
     mode: null,
     msg: '',

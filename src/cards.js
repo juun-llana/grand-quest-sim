@@ -75,7 +75,7 @@ const cardH = (c, key, big) => {
     meds = eqs.length
       ? `<div class="meds">${eqs.map(q => `<span class="medal" data-pv="${q.id}" title="Equipped: ${esc(q.name)}" aria-label="Equipped: ${esc(q.name)}">⚒</span>`).join('')}</div>`
       : '';
-  return `<div class="${cls.join(' ')}" ${A(c, key)} title="${esc(c.name)} · ${c.id}">${peeks}<div class="card ${colc} t-${cap ? 'cap' : c.type}">${art ? `<img class="art" alt="" draggable="false" src="${art.src}" onload="ARTOK('${art.k}',this)" onerror="ARTMISS('${art.k}',this)">` : ''}${frame}</div>${ov}${meds}</div>`;
+  return `<div class="${cls.join(' ')}" ${A(c, key)} title="${esc(c.name)} · ${c.id}">${peeks}<div class="card ${colc} t-${cap ? 'cap' : c.type}">${art ? `<img class="art" alt="" draggable="false" src="${art.src}" onload="ARTOK('${art.k}',this)" onerror="ARTMISS('${art.k}',this)">${errataH(c)}` : ''}${frame}</div>${ov}${meds}</div>`;
 };
 // A pile of face-down cards with a count (deck, Wayside).
 const pileH = n => {
@@ -88,9 +88,9 @@ const backH = () => {
   return `<div class="slot back${a && a.ok ? ' hasart' : ''}" aria-hidden="true"><div class="card back">${a ? `<img class="art" alt="" src="${a.src}" onload="ARTOK('${a.k}',this)" onerror="ARTMISS('${a.k}',this)">` : ''}<div class="frame"><div class="fa">?</div></div></div></div>`;
 };
 // A labelled zone (name + count + its cards). Equipment already attached to a Hire is not listed twice.
-const zone = (n, l0, key, cls) => {
+const zone = (n, l0, key, cls, extra) => {
   const l = key === 'camp' ? l0.filter(c => !(c.type === 'equipment' && c.on)) : l0;
-  return `<div class="zone ${cls || ''}${l.length ? '' : ' zempty'}" role="group" aria-label="${esc(ui.zp)} ${esc(n)}, ${l.length} card${l.length === 1 ? '' : 's'}"><div class="zl">${n}<em>${l.length}</em></div><div class="cs">${l.length ? l.map(c => cardH(c, key)).join('') : '<span class="empty">empty</span>'}</div></div>`;
+  return `<div class="zone ${cls || ''}${l.length ? '' : ' zempty'}" role="group" aria-label="${esc(ui.zp)} ${esc(n)}, ${l.length} card${l.length === 1 ? '' : 's'}"><div class="zl">${n}<em>${l.length}</em>${extra || ''}</div><div class="cs">${l.length ? l.map(c => cardH(c, key)).join('') : '<span class="empty">empty</span>'}</div></div>`;
 };
 /* ---------- hover preview ---------- */
 // Colour group for each keyword tag in card text (o = once / optional, p = passive, m = moment).
@@ -253,7 +253,7 @@ function showPv(id, x) {
     el.className = '';
     return;
   }
-  const c = f.c;
+  const c = f.z === 'capz' && ui.capFlip[f.pi] ? Object.assign({}, f.c, { flipped: true }) : f.c;
   el.innerHTML = `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv')}</div><div class="pvt">${pvText(c, f)}</div>`;
   el.className = 'on' + (x !== undefined && x < innerWidth / 2 ? ' r' : '');
 }
