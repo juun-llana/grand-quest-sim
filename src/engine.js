@@ -2468,8 +2468,9 @@ const GQ = (() => {
   // Action types (a.t): recruit, action, attack, attackDest, block, decline, charge, end, descend,
   // capAbility, activate, fxPass, fxOrder, fxTarget, fxConfirm, concede, mulligan, plus manual tools: crystal, lock, adj,
   // card, move, cfg, phase, draw, ready, beginMain.
-  function act(s0, a) {
-    const s = clone(s0),
+  // ip = true: change s0 itself instead of a copy (only for a private scratch state the AI owns; if it throws, drop that state).
+  function act(s0, a, ip) {
+    const s = ip ? s0 : clone(s0),
       p = s.players[s.cur],
       o = s.players[1 - s.cur];
     recalc(s);
@@ -3723,7 +3724,7 @@ const GQ = (() => {
         a = aiH(st, sd, o && !st.pending ? o : undefined);
       if (!a) break;
       try {
-        st = act(st, a);
+        st = act(st, a, true);
       } catch (e) {
         break;
       }
@@ -3776,7 +3777,7 @@ const GQ = (() => {
       const sd = actor(x),
         a = aiH(x, sd);
       if (!a) break;
-      x = act(x, a);
+      x = act(x, a, true);
     }
     return x;
   }
@@ -4021,7 +4022,7 @@ const GQ = (() => {
           let st = clone(base),
             ok = true;
           try {
-            for (const a of c.acts) st = act(st, a);
+            for (const a of c.acts) st = act(st, a, true);
           } catch (e) {
             ok = false;
           }
@@ -4032,10 +4033,16 @@ const GQ = (() => {
           st = runTurn(st, seat, 60, { skip: true });
           for (let d = 1; d <= depth && st.winner === null; d++)
             st = runTurn(st, d % 2 ? 1 - seat : seat, 90);
-          sc[ci] += evalS(st, seat);
+          sc[ci] += o.term
+            ? st.winner === null
+              ? 0.5
+              : st.winner === seat
+                ? 1
+                : 0
+            : evalS(st, seat);
         });
       }
-      sc[0] += K * (o.bias === undefined ? 1 : o.bias);
+      sc[0] += o.term ? o.margin || 0 : K * (o.bias === undefined ? 1 : o.bias);
       let b = 0;
       sc.forEach((v, i) => {
         if (v > sc[b]) b = i;
@@ -4061,6 +4068,95 @@ const GQ = (() => {
     memo.i = 1;
     memo.la = ch.acts[0];
     return memo.la;
+  }
+
+  /* ---- Search AI v2: picks the NEXT action by rollouts, then replans after every action like the Standard AI does.
+     Candidates = first actions of the Standard AI's best plans. Each is tried on K guessed worlds (opponent hand and both
+     decks reshuffled), the game is then played out with the Standard AI on both sides, and the win rate decides.
+     The Standard AI's own pick is kept unless another action wins clearly more often (o.margin wins out of K). ---- */
+  function rollout(st, seat, cap) {
+    let n = 0;
+    while (st.winner === null && n++ < cap) {
+      const sd = actor(st);
+      let a;
+      try {
+        a = st.fx.ask || st.fx.win ? fxAI(st, sd) : aiH(st, sd);
+        if (!a) break;
+        st = act(st, a, true);
+      } catch (e) {
+        break;
+      }
+    }
+    return st;
+  }
+  function aiSearch2(s, seat, o) {
+    o = o || {};
+    if (
+      s.winner !== null ||
+      s.pending ||
+      s.fx.ask ||
+      s.fx.win ||
+      s.cur !== seat ||
+      s.phase !== 'main'
+    )
+      return null;
+    const K = o.K || 8,
+      cap = o.cap || 700;
+    if (memo && memo.lethal && memo.gid === s.gid && memo.turn === s.turn && memo.seat === seat) {
+      const a = memo.acts[memo.i];
+      if (a && memo.ll <= s.log.length) {
+        try {
+          act(s, a);
+          memo.i++;
+          memo.ll = s.log.length;
+          return a;
+        } catch (e) {}
+      }
+      memo = null;
+    }
+    const r = aiH(s, seat, { cands: true, N: o.N || 4, guard: true });
+    if (!r || !r.cands) return r;
+    if (!o.nolethal) {
+      const L = lethal(s, seat);
+      if (L && L.length) {
+        memo = { gid: s.gid, turn: s.turn, seat, acts: L, i: 1, ll: s.log.length, lethal: true };
+        return L[0];
+      }
+    }
+    const best = aiH(s, seat); // the Standard AI's own next action
+    const seen = new Set(),
+      A = [];
+    const add = a => {
+      const k = JSON.stringify(a);
+      if (a && !seen.has(k)) {
+        seen.add(k);
+        A.push(a);
+      }
+    };
+    add(best);
+    for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
+    if (A.length < 2) return best;
+    const sc = A.map(() => 0);
+    for (let k = 0; k < K; k++) {
+      const base = determ(s, seat);
+      A.forEach((a, i) => {
+        let st = clone(base);
+        try {
+          st = act(st, a, true);
+        } catch (e) {
+          sc[i] -= 1e3;
+          return;
+        }
+        st = rollout(st, seat, cap);
+        sc[i] += st.winner === null ? 0.5 : st.winner === seat ? 1 : 0;
+      });
+    }
+    sc[0] += o.margin === undefined ? 1 : o.margin;
+    let b = 0;
+    sc.forEach((v, i) => {
+      if (v > sc[b]) b = i;
+    });
+    return A[b];
   }
 
   /* ===== 8. GAME RECORD (for the log download and the analysis script) ===== */
@@ -4206,11 +4302,13 @@ const GQ = (() => {
           : null
         : s.fx.ask || s.fx.win
           ? fxAI(s, seat)
-          : o && o.search
-            ? aiSearch(s, seat, o)
-            : o && o.aggro
-              ? aiAggro(s, seat)
-              : aiH(s, seat),
+          : o && o.s2
+            ? aiSearch2(s, seat, o) || aiH(s, seat)
+            : o && o.search
+              ? aiSearch(s, seat, o)
+              : o && o.aggro
+                ? aiAggro(s, seat)
+                : aiH(s, seat),
     aiSearch,
     aiAggro,
   };
