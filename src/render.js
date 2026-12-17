@@ -78,6 +78,7 @@ addEventListener('resize', () => {
 // restores focus, runs the animations (fx.js), auto-passes Effect Windows when Swift prompt is off,
 // and lets the AI take its turn.
 function render() {
+  document.body.classList.toggle('landv', ui.view !== 'game');
   if (ui.view !== 'game') return landingRender();
   fxSnap();
   PLAYSET = new Set();
