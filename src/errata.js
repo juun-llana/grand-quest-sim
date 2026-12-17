@@ -29,6 +29,8 @@ const ERRATA = {
     text: "[Main] Choose up to 2 hires on your opponent's field with 1000 or less strength: Destroy the chosen hires.",
   },
   'ST01-011': { str: 1100 },
+  // Laval Sword gives +300 Strength (the official list says +500). No art yet.
+  'ST01-017': { text: '[Equip 2] - Red hire.\n\n[Permanent] The equipped card has +300 strength.' },
   'ST01-012': { str: 1000 },
 };
 

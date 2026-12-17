@@ -63,7 +63,7 @@ All cards are red. Stat rule: a vanilla Hire is cost x 200 + 200 Strength; decen
 | 2 | Dynamite Goblin | ST01-003 | Hire | 500 | 1 | 4 |
 | 2 | Lava Bat | ST01-004 | Hire | 500 | 1 | 4 |
 | 2 | Fortification | ST01-014 | Action |  |  | 2 | errata
-| 2 | Laval Sword | ST01-017 | Equipment |  |  | 2 | no art
+| 2 | Laval Sword | ST01-017 | Equipment |  |  | 2 | errata no art
 | 3 | Lavalin Mage | ST01-005 | Hire | 700 | 1 | 4 |
 | 3 | Lavalin Castle | ST01-016 | Sustainable |  |  | 2 |
 | 3 | Crush the Weak | TEMP-CRUSH | Action |  |  | 2 | no art
@@ -144,11 +144,13 @@ Red Equipment · cost 2 · Equip 2 · Trait Knight/Flame · 2 copies
 
 > [Equip 2] - Red hire.
 >
-> [Permanent] The equipped card deals +300 damage.
+> [Permanent] The equipped card has +300 strength.
 
 - Play it to the Camp for its cost, then pay Equip 2 to attach it to a red Hire (`eqTg:{col:"red"}`). It stays in the Camp if the wielder leaves and can be equipped again; it cannot be moved while attached.
-- `dmgplus` passive (`c.dp`): +300 combat damage dealt by the equipped card (attacking a Hire, defending, blocking, attacking a Destination). It does not change Strength and does not increase effect damage. The attack planner counts it (feature `pw`).
+- Passive `strength` +300 to the attached Hire (`c.pb`): it counts for survival and for every Strength threshold (Brute, Charhound, Lava Slide, Salem), but it is not a `strength` event, so it does not trigger Mage, Charhound, Castle, Salem or Karis. The official list says +500 strength; the sim uses +300 (errata). The older `dmgplus` passive (+damage dealt, `c.dp`) is still in the engine but no card uses it.
+- AI: plays the Sword with 5+ spare Crystals and a red Hire, then equips its strongest red Hire, judged by re-planning the attack with the bonus (feature `equip`).
 - Art: none yet (text face).
+- **Errata overlay:** rules text. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Lavalin Mage (ST01-005)
 Red Hire · cost 3 · Strength 700 · TP 1 (5 Treasure) · Trait Wizard · 4 copies

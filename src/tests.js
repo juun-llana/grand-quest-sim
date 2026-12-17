@@ -3156,7 +3156,7 @@ function runTests() {
         const E2 = y.players[1].bg.find(c => c.id === E.id);
         const R = GQ.act(y, { t: 'attack', id: w.H.id, target: E.id });
         ok(
-          '79c Equipped Hire deals +300 combat damage: a 700 Hire kills a 900 Foe (700+300=1000); the Foe deals only its own 900 back and the Hire (700) still dies; unequipped it would not kill',
+          '79c Equipped Hire has +300 Strength: a 700 Hire (1000 equipped) kills a 900 Foe and survives its 900 damage; unequipped it would not kill',
           !!E2 &&
             !R.players[1].bg.some(c => c.id === E.id) &&
             R.players[1].discard.some(c => c.id === E.id) &&
@@ -3169,7 +3169,7 @@ function runTests() {
         const R = GQ.act(y, { t: 'attackDest', id: w.H.id });
         const d = R.players[1].dest.cur;
         ok(
-          '79d Equipped Hire hits a Destination for Strength +300: a 500 Hire takes a 1000 Destination to 200',
+          '79d Equipped Hire hits a Destination with its Strength +300: a 500 Hire (800) takes a 1000 Destination to 200',
           d === 200 || R.players[1].dest.cur === 200
         );
       }
@@ -3178,8 +3178,8 @@ function runTests() {
         const y = equip(w);
         const H = y.players[0].bg.find(c => c.id === w.H.id);
         ok(
-          '79e Sword adds no Strength (still 600) and leaves a destroyed wielder in the Camp unequipped',
-          GQ.st(H) === 600 && y.players[0].camp.some(c => c.id === w.Q.id && c.on === w.H.id)
+          '79e Sword adds +300 Strength (600 becomes 900) and the Sword is attached to the wielder',
+          GQ.st(H) === 900 && y.players[0].camp.some(c => c.id === w.Q.id && c.on === w.H.id)
         );
       }
       {

@@ -5896,13 +5896,13 @@ const GQ = (() => {
     tribe: 'Knight/Flame',
     no: 'ST01-017',
     eqTg: { col: 'red' },
-    text: '[Equip 2] - Red hire.\n\n[Permanent] The equipped card deals +300 damage.',
+    text: '[Equip 2] - Red hire.\n\n[Permanent] The equipped card has +300 strength.',
     ab: [
       {
         id: 'lavasword',
         kind: 'passive',
-        mod: { op: 'dmgplus', n: 300, to: 'attached' },
-        text: '[Permanent] The equipped card deals +300 damage.',
+        mod: { op: 'strength', n: 300, to: 'attached' },
+        text: '[Permanent] The equipped card has +300 strength.',
       },
     ],
   };
@@ -8934,13 +8934,13 @@ const GQ = (() => {
       const lostFor = k => 4 * (knap(hh, act()).sum - knap(hh, act() - k).sum),
         plus = c => {
           const m = (abilities(c).find(a => a.kind === 'passive' && a.mod) || {}).mod || {};
-          return m.op === 'dmgplus' ? m.n : 0;
+          return m.op === 'dmgplus' || m.op === 'strength' ? m.n : 0;
         };
       if (eqC && red.length && act() >= (eqC.eq || 0) && lostFor(eqC.eq || 0) <= 0)
         for (const h of red.slice(0, 3)) {
           const sx = clone(s);
           const hx = find(sx, h.id).c;
-          hx.dp = (hx.dp || 0) + plus(eqC);
+          hx.pb = (hx.pb || 0) + plus(eqC);
           spendCry(sx, sx.players[seat], eqC.eq || 0);
           const v = plan(sx, boostOk && act() - (eqC.eq || 0) >= 1).val + 1.5,
             A0 = { t: 'activate', id: eqC.id, ab: 'equip', targets: { t1: h.id } };
@@ -12997,7 +12997,7 @@ function runTests() {
         const E2 = y.players[1].bg.find(c => c.id === E.id);
         const R = GQ.act(y, { t: 'attack', id: w.H.id, target: E.id });
         ok(
-          '79c Equipped Hire deals +300 combat damage: a 700 Hire kills a 900 Foe (700+300=1000); the Foe deals only its own 900 back and the Hire (700) still dies; unequipped it would not kill',
+          '79c Equipped Hire has +300 Strength: a 700 Hire (1000 equipped) kills a 900 Foe and survives its 900 damage; unequipped it would not kill',
           !!E2 &&
             !R.players[1].bg.some(c => c.id === E.id) &&
             R.players[1].discard.some(c => c.id === E.id) &&
@@ -13010,7 +13010,7 @@ function runTests() {
         const R = GQ.act(y, { t: 'attackDest', id: w.H.id });
         const d = R.players[1].dest.cur;
         ok(
-          '79d Equipped Hire hits a Destination for Strength +300: a 500 Hire takes a 1000 Destination to 200',
+          '79d Equipped Hire hits a Destination with its Strength +300: a 500 Hire (800) takes a 1000 Destination to 200',
           d === 200 || R.players[1].dest.cur === 200
         );
       }
@@ -13019,8 +13019,8 @@ function runTests() {
         const y = equip(w);
         const H = y.players[0].bg.find(c => c.id === w.H.id);
         ok(
-          '79e Sword adds no Strength (still 600) and leaves a destroyed wielder in the Camp unequipped',
-          GQ.st(H) === 600 && y.players[0].camp.some(c => c.id === w.Q.id && c.on === w.H.id)
+          '79e Sword adds +300 Strength (600 becomes 900) and the Sword is attached to the wielder',
+          GQ.st(H) === 900 && y.players[0].camp.some(c => c.id === w.Q.id && c.on === w.H.id)
         );
       }
       {
@@ -15929,6 +15929,8 @@ const ERRATA = {
     text: "[Main] Choose up to 2 hires on your opponent's field with 1000 or less strength: Destroy the chosen hires.",
   },
   'ST01-011': { str: 1100 },
+  // Laval Sword gives +300 Strength (the official list says +500). No art yet.
+  'ST01-017': { text: '[Equip 2] - Red hire.\n\n[Permanent] The equipped card has +300 strength.' },
   'ST01-012': { str: 1000 },
 };
 

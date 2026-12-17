@@ -401,13 +401,13 @@ const GQ = (() => {
     tribe: 'Knight/Flame',
     no: 'ST01-017',
     eqTg: { col: 'red' },
-    text: '[Equip 2] - Red hire.\n\n[Permanent] The equipped card deals +300 damage.',
+    text: '[Equip 2] - Red hire.\n\n[Permanent] The equipped card has +300 strength.',
     ab: [
       {
         id: 'lavasword',
         kind: 'passive',
-        mod: { op: 'dmgplus', n: 300, to: 'attached' },
-        text: '[Permanent] The equipped card deals +300 damage.',
+        mod: { op: 'strength', n: 300, to: 'attached' },
+        text: '[Permanent] The equipped card has +300 strength.',
       },
     ],
   };
@@ -3439,13 +3439,13 @@ const GQ = (() => {
       const lostFor = k => 4 * (knap(hh, act()).sum - knap(hh, act() - k).sum),
         plus = c => {
           const m = (abilities(c).find(a => a.kind === 'passive' && a.mod) || {}).mod || {};
-          return m.op === 'dmgplus' ? m.n : 0;
+          return m.op === 'dmgplus' || m.op === 'strength' ? m.n : 0;
         };
       if (eqC && red.length && act() >= (eqC.eq || 0) && lostFor(eqC.eq || 0) <= 0)
         for (const h of red.slice(0, 3)) {
           const sx = clone(s);
           const hx = find(sx, h.id).c;
-          hx.dp = (hx.dp || 0) + plus(eqC);
+          hx.pb = (hx.pb || 0) + plus(eqC);
           spendCry(sx, sx.players[seat], eqC.eq || 0);
           const v = plan(sx, boostOk && act() - (eqC.eq || 0) >= 1).val + 1.5,
             A0 = { t: 'activate', id: eqC.id, ab: 'equip', targets: { t1: h.id } };
