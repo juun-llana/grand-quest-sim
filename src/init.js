@@ -21,6 +21,11 @@ applyPrefs();
     }
   }
 }
-ui.view = ui.rejoin || ui.net || /#play/i.test(location.hash) ? 'game' : 'home';
+ui.view = ui.rejoin || ui.net ? 'game' : hashView(location.hash);
+document.title = VIEW_TITLE[ui.view];
+try {
+  if (!/^#join=/i.test(location.hash) && location.hash !== viewHash(ui.view))
+    history.replaceState(null, '', viewHash(ui.view));
+} catch (e) {}
 render();
 artLoad();

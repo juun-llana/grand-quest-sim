@@ -431,15 +431,11 @@ document.addEventListener('click', e => {
         render();
       };
     if (g === 'view') {
-      ui.view = d.to;
-      if (d.to === 'game') {
-        document.title = 'Quest Fingering A';
-        document.body.classList.remove('landv');
-        applyLayout();
-        scrollTo(0, 0);
-      }
-      hidePv();
-      return render();
+      try {
+        const h = viewHash(d.to);
+        if (location.hash !== h) location.hash = h;
+      } catch (e) {}
+      return goView(d.to);
     }
     if (g === 'cardfilter') {
       ui.cardFilter = d.f;
@@ -728,4 +724,29 @@ document.addEventListener('drop', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'artin') artFiles(e.target.files);
+});
+
+// PAGE ADDRESSES. Every page has its own link: #/ (home), #/cards, #/play. The browser's back and forward buttons move between them.
+const viewHash = v => (v === 'game' ? '#/play' : v === 'cards' ? '#/cards' : '#/');
+const hashView = h =>
+  /^#\/?cards/i.test(h) ? 'cards' : /^#\/?play|^#join=/i.test(h) ? 'game' : 'home';
+const VIEW_TITLE = {
+  home: 'Quest Fingering A',
+  cards: 'Cards - Quest Fingering A',
+  game: 'Quest Fingering A',
+};
+function goView(v) {
+  ui.view = v;
+  document.title = VIEW_TITLE[v];
+  if (v === 'game') {
+    document.body.classList.remove('landv');
+    applyLayout();
+  }
+  scrollTo(0, 0);
+  hidePv();
+  render();
+}
+addEventListener('hashchange', () => {
+  const v = hashView(location.hash);
+  if (v !== ui.view) goView(v);
 });

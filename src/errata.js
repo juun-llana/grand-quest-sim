@@ -17,11 +17,6 @@ const ERRATA = {
     str: 900,
     text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with 900 or less strength: Destroy the chosen hire.",
   },
-  // Removal is cheaper: Lava Slide costs 5 (was 7). Crush the Weak has no real art yet.
-  'ST01-016': {
-    cost: 5,
-    text: "[Main] Choose up to 2 hires on your opponent's field with 1000 or less strength: Destroy the chosen hires.",
-  },
   'ST01-011': { str: 1100 },
   'ST01-012': { str: 1000 },
 };

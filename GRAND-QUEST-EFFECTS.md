@@ -71,8 +71,8 @@ All cards are red. Stat rule: a vanilla Hire is cost x 200 + 200 Strength; decen
 | 6 | Burgin the Brute | ST01-012 | Hire | 1000 | 2 | 4 | errata
 | 1 | Blazing Parry | ST01-013 | Action |  |  | 4 |
 | 2 | Fortification | ST01-014 | Action |  |  | 2 |
-| 3 | Crush the Weak | ST01-015 | Action |  |  | 2 | no art
-| 5 | Lava Slide | ST01-016 | Action |  |  | 2 | errata
+| 3 | Crush the Weak | ST01-015 | Action |  |  | 2 |
+| 5 | Lava Slide | ST01-016 | Action |  |  | 2 |
 | 3 | Lavalin Castle | ST01-017 | Sustainable |  |  | 2 |
 | 2 | Laval Sword | ST01-018 | Equipment |  |  | 2 |
 
@@ -209,12 +209,12 @@ Red Action · cost 2 · Trait Knight · timing main · 2 copies
 - Art: printed art in the page, but it is the old Laval Sword Slash picture.
 
 ### Crush the Weak (ST01-015)
-Red Action · cost 3 · timing main · 2 copies
+Red Action · cost 3 · Trait Knight · timing main · 2 copies
 
 > [Main] Choose 1 of your hires. Then, choose 1 of your opponent's hires with strength less than or equal to your chosen hire's: Destroy the chosen opponent's hire.
 
 - Placeholder generic removal. `t2` has `str:{maxOf:"t1"}`: the opposing Hire must have no more Strength than the Hire you chose. Number ST01-015 (it was the placeholder TEMP-CRUSH).
-- Art: none yet (text face).
+- Art: printed art in the page.
 
 ### Lava Slide (ST01-016)
 Red Action · cost 5 · Trait Flame · timing main · 2 copies
@@ -223,7 +223,6 @@ Red Action · cost 5 · Trait Flame · timing main · 2 copies
 
 - Two target slots: `t1` (required) and `t2` (`opt:true`, `distinct:"t1"`). Both `str.max 1000`, checked on selection and again on resolution. In the UI you pick the first target, then a second or "Choose no target".
 - Art: printed art in the page.
-- **Errata overlay:** cost 5, rules text. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Lavalin Castle (ST01-017)
 Red Sustainable · cost 3 · 2 copies
@@ -278,7 +277,7 @@ Headless tools in `tools/`: `match.js N seed A B` (AIs std, aggro, smart, s2:K:m
 
 ## 8. Open items
 
-- Missing art: Crush the Weak (ST01-015) only. Brute, Burgin, Salem and Lava Slide are carried by the errata overlay until new art arrives.
+- Missing art: none for the red deck. Goblin Brute, Burgin and Salem are carried by the errata overlay (strength / text) until redrawn art arrives.
 - The Destination Volcanic Cavern is ST01-019 in the official list. The sim has no Destination cards yet (a Destination is a rule default: Strength 2000, goal 40); the Cards page lists it from those defaults.
 - The list and the sim agree on every card (checked 17 December). Only typography can differ from a printed image: Karis's quotes are curly on the picture and straight in the list.
 - Games run about 23 turns against the roughly 18 hoped for; the Treasure goal is the obvious lever.

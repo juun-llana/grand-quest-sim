@@ -107,6 +107,7 @@ const GQ = (() => {
     cost: 3,
     n: 2,
     col: 'red',
+    tribe: 'Knight',
     timing: 'main',
     text: "[Main] Choose 1 of your hires. Then, choose 1 of your opponent's hires with strength less than or equal to your chosen hire's: Destroy the chosen opponent's hire.",
     tg: {

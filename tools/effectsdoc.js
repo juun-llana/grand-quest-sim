@@ -279,7 +279,7 @@ ${cir.reduce((a, e) => a + (e.n || 1), 0)} cards, all placeholders: plain "Hire"
 
 ## 8. Open items
 
-- Missing art: Crush the Weak (ST01-015) only. Brute, Burgin, Salem and Lava Slide are carried by the errata overlay until new art arrives.
+- Missing art: none for the red deck. Goblin Brute, Burgin and Salem are carried by the errata overlay (strength / text) until redrawn art arrives.
 - The Destination Volcanic Cavern is ST01-019 in the official list. The sim has no Destination cards yet (a Destination is a rule default: Strength 2000, goal 40); the Cards page lists it from those defaults.
 - The list and the sim agree on every card (checked 17 December). Only typography can differ from a printed image: Karis's quotes are curly on the picture and straight in the list.
 - Games run about 23 turns against the roughly 18 hoped for; the Treasure goal is the obvious lever.
