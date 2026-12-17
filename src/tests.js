@@ -2963,7 +2963,7 @@ function runTests() {
           })(GQ.newGame({}))
       );
       {
-        const { x, es, L } = mkL2([1100, 800, 1000]);
+        const { x, es, L } = mkL2([1000, 800, 900]);
         let y = GQ.act(x, {
           t: 'activate',
           id: L.id,
@@ -2973,7 +2973,7 @@ function runTests() {
         let n = 0;
         while (y.fx.win && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
         ok(
-          '78b Destroys both chosen opposing Hires (1100 and 800), leaves the third (1000), costs 7 Crystals, and goes to the Wayside',
+          '78b Destroys both chosen opposing Hires (1000 and 800), leaves the third (900), costs 7 Crystals, and goes to the Wayside',
           !inBg(y, es[0].id) &&
             !inBg(y, es[1].id) &&
             inBg(y, es[2].id) &&
@@ -2983,9 +2983,9 @@ function runTests() {
         );
       }
       {
-        const { x, es, L } = mkL2([1200, 800]);
+        const { x, es, L } = mkL2([1100, 800]);
         ok(
-          '78c A Hire with more than 1100 Strength cannot be chosen (1200 is illegal as either target)',
+          '78c A Hire with more than 1000 Strength cannot be chosen (1100 is illegal as either target)',
           thr(() =>
             GQ.act(x, { t: 'activate', id: L.id, ab: 'play', targets: { t1: es[0].id } })
           ) &&
@@ -3019,10 +3019,10 @@ function runTests() {
         );
       }
       {
-        const a = mkL2([1200, 1500]);
+        const a = mkL2([1100, 1500]);
         const b = mkL2([900], 6);
         ok(
-          '78e Not playable with no legal target (only 1200+ Hires), or without 7 Crystals',
+          '78e Not playable with no legal target (only 1100+ Hires), or without 7 Crystals',
           !GQ.legalResp(a.x, 0).some(r => r.id === a.L.id) &&
             !GQ.legalResp(b.x, 0).some(r => r.id === b.L.id) &&
             GQ.legalResp(mkL2([900]).x, 0).length > 0
@@ -4051,8 +4051,8 @@ function runTests() {
       }
       {
         const { x, B, es } = mkB([
+          [900, false],
           [1000, false],
-          [1100, false],
           [800, true],
         ]);
         let y = GQ.act(x, { t: 'recruit', id: B.id });
@@ -4061,7 +4061,7 @@ function runTests() {
         const lg = y.fx.ask.legal.slice();
         y = go(y, true, es[0].id);
         ok(
-          '74b On Recruit: chooses an opposing Hire of 1000 or less (1100 is not legal, an Active or a Rested one both are) and destroys it',
+          '74b On Recruit: chooses an opposing Hire of 900 or less (1000 is not legal, an Active or a Rested one both are) and destroys it',
           lg.includes(es[0].id) &&
             lg.includes(es[2].id) &&
             !lg.includes(es[1].id) &&
@@ -4071,7 +4071,7 @@ function runTests() {
         );
       }
       {
-        const { x, B, es } = mkB([[1000, false]]);
+        const { x, B, es } = mkB([[900, false]]);
         let y = GQ.act(x, { t: 'recruit', id: B.id });
         if (y.fx.win) y = GQ.act(y, { t: 'fxPass' });
         y = GQ.act(y, { t: 'fxConfirm', yes: false });
@@ -4082,7 +4082,7 @@ function runTests() {
         );
       }
       {
-        const { x, B } = mkB([[1100, false]]);
+        const { x, B } = mkB([[1000, false]]);
         let y = GQ.act(x, { t: 'recruit', id: B.id });
         let n = 0;
         while ((y.fx.win || y.fx.ask) && n++ < 6)
@@ -4095,7 +4095,7 @@ function runTests() {
       {
         const { x, B, es } = mkB([
           [700, false],
-          [1000, true],
+          [900, true],
         ]);
         let y = GQ.act(x, { t: 'recruit', id: B.id });
         if (y.fx.win) y = GQ.act(y, { t: 'fxPass' });
@@ -4104,7 +4104,7 @@ function runTests() {
         y = GQ.act(y, q);
         const q2 = GQ.ai(y, 0);
         ok(
-          '74e AI says Yes and picks the strongest legal target (1000, not 700)',
+          '74e AI says Yes and picks the strongest legal target (900, not 700)',
           ok2 && q2.t === 'fxTarget' && q2.id === es[1].id
         );
       }

@@ -291,7 +291,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST01-010 Goblin Brute (red): [Optional] [On Recruit] destroy 1 opposing Hire with 1000 or less Strength (Active or Rested). No placeholder Hire was left to replace, so its 4 copies are added to the Mordanis deck, which is now 44 cards (the plan is to grow decks toward 50). */
+  /* ST01-010 Goblin Brute (red): [Optional] [On Recruit] destroy 1 opposing Hire with 900 or less Strength (Active or Rested). No placeholder Hire was left to replace, so its 4 copies are added to the Mordanis deck, which is now 44 cards (the plan is to grow decks toward 50). */
   const BRUTE = {
     name: 'Goblin Brute',
     type: 'hire',
@@ -309,9 +309,9 @@ const GQ = (() => {
         on: 'recruit',
         who: 'self',
         optional: true,
-        targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 1000 } } },
+        targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 900 } } },
         effect: [{ op: 'destroy', to: 't1' }],
-        text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with 1000 or less strength: Destroy the chosen hire.",
+        text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with 900 or less strength: Destroy the chosen hire.",
       },
     ],
   };
@@ -371,7 +371,7 @@ const GQ = (() => {
       { op: 'keyword', kw: 'blocker', to: 't1', until: 'oppEnd' },
     ],
   };
-  /* ST01-015 Lava Slide (red Action, Flame): [Main] choose up to 2 Hires on your opponent's field with 1100 or less Strength: destroy them. "Up to 2" is modelled as one required target plus one optional, different second target. 2 copies; Crush the Weak was cut from 4 to 2 to keep the deck at 50. */
+  /* ST01-015 Lava Slide (red Action, Flame): [Main] choose up to 2 Hires on your opponent's field with 1000 or less Strength: destroy them. "Up to 2" is modelled as one required target plus one optional, different second target. 2 copies; Crush the Weak was cut from 4 to 2 to keep the deck at 50. */
   const SLIDE = {
     name: 'Lava Slide',
     type: 'action',
@@ -381,10 +381,10 @@ const GQ = (() => {
     tribe: 'Flame',
     no: 'ST01-015',
     timing: 'main',
-    text: "[Main] Choose up to 2 hires on your opponent's field with 1100 or less strength: Destroy the chosen hires.",
+    text: "[Main] Choose up to 2 hires on your opponent's field with 1000 or less strength: Destroy the chosen hires.",
     tg: {
-      t1: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 1100 } },
-      t2: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 1100 }, opt: true, distinct: 't1' },
+      t1: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 1000 } },
+      t2: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 1000 }, opt: true, distinct: 't1' },
     },
     eff: [
       { op: 'destroy', to: 't1' },

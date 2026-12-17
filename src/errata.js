@@ -12,7 +12,11 @@
 // Players can switch every patch off under Menu > Display > Errata overlay to see the original images.
 const ERRATA = {
   // Stat rule: Hires costing 5 or more are 100 Strength lower than the old curve (they already score 2 TP).
-  'ST01-010': { str: 900 },
+  // Goblin Brute also destroys one less step: 900 or less (was 1000).
+  'ST01-010': {
+    str: 900,
+    text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with 900 or less strength: Destroy the chosen hire.",
+  },
   // Laval Sword Slash was redesigned into Fortification (same number ST01-014); the art still shows the old card.
   'ST01-014': {
     name: 'Fortification',
@@ -20,7 +24,10 @@ const ERRATA = {
     text: "[Main] Choose 1 red hire in your battleground: The chosen hire gains +100 strength and [Blocker] until your opponent's next end phase.",
   },
   // Removal is cheaper: Lava Slide costs 5 (was 7). Crush the Weak has no real art yet.
-  'ST01-015': { cost: 5 },
+  'ST01-015': {
+    cost: 5,
+    text: "[Main] Choose up to 2 hires on your opponent's field with 1000 or less strength: Destroy the chosen hires.",
+  },
   'ST01-011': { str: 1100 },
   'ST01-012': { str: 1000 },
 };
