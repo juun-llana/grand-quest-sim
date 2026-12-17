@@ -19779,6 +19779,8 @@ const LAND_TYPES = {
 };
 const LAND_FILTERS = [
   ['all', 'All'],
+  ['red', 'Red'],
+  ['yellow', 'Yellow'],
   ['hire', 'Hires'],
   ['action', 'Actions'],
   ['sustainable', 'Sustainables'],
@@ -19793,25 +19795,29 @@ const landKw = t =>
     const l = k.toLowerCase();
     return `<b class="${l === 'once per turn' ? 'r' : /counter attack|auto/.test(l) ? 'g' : 'b'}">[${k}]</b>`;
   });
-// Every card of the red deck in card-number order, with the Captain as two cards (front, then Descended) and the Destination last.
+// Every real card of every deck, in card-number order, built from the engine's deck lists, so a card added to a deck appears
+// here by itself (placeholders, numbered PH-, are left out). A Captain is two cards (front, then Descended).
+// The Destinations are listed by hand until the engine has Destination cards: Volcanic Cavern is ST01-019 in the official list.
+const LAND_DECKS = { mordanis: 'red', ciradyn: 'yellow' };
 function landCards() {
-  const deck = GQ.DEF.decks.mordanis,
-    out = [];
-  deck
-    .map(e => ({ e, c: GQ.CARD[e.no] }))
-    .filter(x => x.c)
-    .sort((a, b) => a.c.no.localeCompare(b.c.no))
-    .forEach(({ e, c }) => {
-      if (c.cap) {
-        out.push({ card: Object.assign({}, c, { type: 'cap' }), n: e.n || 1, side: 'front' });
-        out.push({
-          card: Object.assign({}, c, { type: 'cap', flipped: true }),
-          n: e.n || 1,
-          side: 'back',
-        });
-      } else out.push({ card: c, n: e.n || 1 });
-    });
-  // The red Destination, Volcanic Cavern. ST01-019 in the official list. Strength and TP come from the rule defaults.
+  const out = [];
+  Object.keys(LAND_DECKS).forEach(k => {
+    const col = LAND_DECKS[k];
+    (GQ.DEF.decks[k] || [])
+      .map(e => ({ e, c: GQ.CARD[e.no] }))
+      .filter(x => x.c && !/^PH-/.test(x.c.no))
+      .forEach(({ e, c }) => {
+        const n = e.n || 1;
+        if (c.cap) {
+          out.push({ card: Object.assign({}, c, { type: 'cap', col }), n, side: 'front' });
+          out.push({
+            card: Object.assign({}, c, { type: 'cap', col, flipped: true }),
+            n,
+            side: 'back',
+          });
+        } else out.push({ card: Object.assign({}, c, { col: c.col || col }), n });
+      });
+  });
   out.push({
     n: 1,
     card: {
@@ -19823,7 +19829,7 @@ function landCards() {
       tp: GQ.DEF.threshold,
     },
   });
-  return out;
+  return out.sort((x, y) => x.card.no.localeCompare(y.card.no));
 }
 // The picture of a card (with the errata overlay), or a plain text face when the card has no art yet.
 function landFace(c) {
@@ -19860,7 +19866,7 @@ function landRow(x, filt) {
     facts = [
       ['Number', c.no + (c.cap ? (c.flipped ? '-b' : '-f') : '')],
       ['Type', (LAND_TYPES[c.type] || c.type) + (c.timing ? ', ' + c.timing : '')],
-      ['Colour', c.col ? c.col[0].toUpperCase() + c.col.slice(1) : c.cap ? 'Red' : '-'],
+      ['Colour', c.col ? c.col[0].toUpperCase() + c.col.slice(1) : '-'],
       ['Cost', c.cap || dest ? '-' : c.cost],
       c.cap && !c.flipped ? ['Descend', c.descend] : null,
       hire || (c.cap && c.flipped) || dest ? ['Strength', c.str] : null,
@@ -19887,13 +19893,22 @@ function landCardsHtml() {
   const f = ui.cardFilter || 'all',
     all = landCards(),
     list = all.filter(x =>
-      f === 'all' ? true : f === 'errata' ? landErr(x.card) : x.card.type === f
+      f === 'all'
+        ? true
+        : f === 'errata'
+          ? landErr(x.card)
+          : f === 'red' || f === 'yellow'
+            ? x.card.col === f
+            : x.card.type === f
     ),
-    ne = all.filter(x => landErr(x.card)).length;
+    ne = all.filter(x => landErr(x.card)).length,
+    cnt = c => new Set(all.filter(x => x.card.col === c).map(x => x.card.no)).size,
+    nr = cnt('red'),
+    ny = cnt('yellow');
   return `<div class="land lcards"><header class="lbar"><button data-g="view" data-to="home">Home</button><h2>Cards</h2>
   <div class="lfil" role="group" aria-label="Show">${LAND_FILTERS.map(([k, l]) => `<button data-g="cardfilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
   <button data-g="errata" aria-pressed="${errataOn()}" title="Draws corrected numbers or text over card images that have not been redrawn yet">Errata overlay: ${errataOn() ? 'On' : 'Off'}</button></header>
-  <p class="lnote">The red deck: Mordanis, the Captain, and 50 other cards. ${ne} card${ne === 1 ? '' : 's'} listed here ${ne === 1 ? 'has' : 'have'} an errata in the simulator: the rules are already changed and the picture is patched until new art arrives.</p>
+  <p class="lnote">Every card made so far: ${nr} red (the Mordanis deck) and ${ny} yellow (the Ciradyn deck, still being built). ${ne ? ne + ' card' + (ne === 1 ? '' : 's') + ' listed here ' + (ne === 1 ? 'has' : 'have') + ' an errata in the simulator: the rules are already changed and the picture is patched until new art arrives.' : 'No card has an errata right now.'}</p>
   <div class="glist">${list.map(x => landRow(x)).join('') || '<p class="lnote">No cards match.</p>'}</div></div>`;
 }
 function landHomeHtml() {
@@ -19903,7 +19918,7 @@ function landHomeHtml() {
   const going = !ui.start && S.winner === null && S.turn > 1;
   return `<div class="land lhome"><div class="lhero"><div class="ltitle"><h2>Grand Quest</h2><p>A playtest simulator for the card game. Try the red starter deck against a computer player, a friend, or watch two AIs play.</p></div><div class="lfan" aria-hidden="true">${fan}</div></div>
   <nav class="lopts" aria-label="Where to go"><button class="lopt play" data-g="view" data-to="game"><b>${going ? 'Back to the game' : 'Play'}</b><span>${going ? 'Pick up the game in progress.' : 'Start a game: against the AI, hotseat, AI versus AI or online.'}</span></button>
-  <button class="lopt" data-g="view" data-to="cards"><b>Cards</b><span>Every card in the deck with its full text, and which ones carry an errata.</span></button></nav>
+  <button class="lopt" data-g="view" data-to="cards"><b>Cards</b><span>Every card made so far with its full text, and which ones carry an errata.</span></button></nav>
   <footer>Quest Fingering A</footer></div>`;
 }
 function landingRender() {
