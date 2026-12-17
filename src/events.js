@@ -254,7 +254,7 @@ document.addEventListener('click', e => {
     if (!x) return render();
     ui.menu = null;
     if (x.k === 'cap') {
-      ui.mode = f.c.fx === 'ward' ? 'rdy1' : 'boost';
+      ui.mode = f.c.fx === 'ward' ? 'rdy2' : 'boost';
       return render();
     }
     return click1(x);

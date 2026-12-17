@@ -37,7 +37,7 @@ const cardH = (c, key, big) => {
       (m === 'attack' && !mine && c.rested) ||
       (m === 'boost' && mine && !c.cap) ||
       (m === 'rdy1' && mine && c.cost === 2 && !c.rested) ||
-      (m === 'rdy2' && !mine && !c.rested)
+      (m === 'rdy2' && !mine && c.rested)
     )
       cls.push('tgt');
   }

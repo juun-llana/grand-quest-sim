@@ -451,8 +451,7 @@ function hint() {
   if (ui.mode === 'fxa') return 'Choose a highlighted target for the ability, or cancel.';
   if (S.pending) return 'An attack is waiting: the defender picks an Active Blocker, or declines.';
   if (ui.mode === 'rdy1') return 'Choose your Active cost-2 Hire to Rest (highlighted), or cancel.';
-  if (ui.mode === 'rdy2')
-    return 'Now choose an Active opposing Hire (highlighted) to Rest, or cancel.';
+  if (ui.mode === 'rdy2') return 'Choose a Rested opposing Hire (highlighted), or cancel.';
   if (ui.mode) return 'Targeting: choose a highlighted card, or cancel.';
   if (S.phase === 'mull')
     return 'Look at your opening hand, then keep it or take your one mulligan.';

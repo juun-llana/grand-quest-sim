@@ -330,22 +330,19 @@ function runTests() {
       B = put(x, 0, 'bg', 1000, 1, { cost: 4 }),
       E = put(x, 1, 'bg', 900, 1, { cost: 3 }),
       R = put(x, 1, 'bg', 900, 1, { cost: 3, rested: true });
-    const bad = [
-      { target: E.id },
-      { rest: B.id, target: E.id },
-      { rest: A.id, target: R.id },
-      { rest: A.id, target: B.id },
-    ].map(o => th(() => GQ.act(x, Object.assign({ t: 'capAbility', id: cd.id }, o))));
-    const y = GQ.act(x, { t: 'capAbility', id: cd.id, rest: A.id, target: E.id }),
-      once2 = th(() => GQ.act(y, { t: 'capAbility', id: cd.id, rest: A.id, target: E.id })),
-      e2 = GQ.act(GQ.act(y, { t: 'end' }), { t: 'end' });
+    const bad = [{}, { target: E.id }, { target: B.id }].map(o =>
+      th(() => GQ.act(x, Object.assign({ t: 'capAbility', id: cd.id }, o)))
+    );
+    const y = GQ.act(x, { t: 'capAbility', id: cd.id, target: R.id }),
+      once2 = th(() => GQ.act(y, { t: 'capAbility', id: cd.id, target: R.id })),
+      e2 = GQ.act(GQ.act(y, { t: 'end' }), { t: 'end' }),
+      r1 = y.players[1].bg.find(c => c.id === R.id);
     ok(
-      '25 Ciradyn front ability (Main only, no Crystal cost): Rest one of your Active cost-2 Hires to Rest an Active opposing Hire; once per turn; illegal picks (no cost-2 Rested, wrong cost, own or already Rested target) rejected',
+      '25 Ciradyn front ability (Main, 1 Crystal): choose 1 Rested opposing Hire, it deals no combat damage this turn and keeps its Strength; once per turn; illegal picks (no target, an Active Hire, one of your own) rejected',
       bad.every(Boolean) &&
-        y.players[0].keep.filter(c => !c.rested).length === 6 &&
-        y.players[0].bg.find(c => c.id === A.id).rested &&
-        y.players[1].bg.find(c => c.id === E.id).rested &&
-        !y.players[1].bg.find(c => c.id === E.id).nd &&
+        y.players[0].keep.filter(c => !c.rested).length === 5 &&
+        r1.nd === true &&
+        !(r1.bonus || 0) &&
         once2 &&
         !e2.players[0].capz[0].used
     );
@@ -355,14 +352,18 @@ function runTests() {
     x.phase = 'main';
     const cd = GQ.mkCap(x, 0, { name: 'Ciradyn', fx: 'ward', front: 0, back: 0 });
     x.players[0].capz.push(cd);
-    const A = put(x, 0, 'bg', 100, 1, { cost: 2 }),
-      B = put(x, 0, 'bg', 1000, 1, { cost: 4 }),
-      E = put(x, 1, 'bg', 1000, 1, { cost: 4 });
-    const y = GQ.act(x, { t: 'capAbility', id: cd.id, rest: A.id, target: E.id }),
+    const B = put(x, 0, 'bg', 1000, 1, { cost: 4 }),
+      E = put(x, 1, 'bg', 1000, 1, { cost: 4, rested: true }),
+      v = GQ.act(x, { t: 'attack', id: B.id, target: E.id });
+    const y = GQ.act(x, { t: 'capAbility', id: cd.id, target: E.id }),
       w = GQ.act(y, { t: 'attack', id: B.id, target: E.id });
     ok(
-      '28 (legacy simultaneous rule) Front side: the Rested enemy Hire can now be attacked, but an equal-Strength attack is still a trade',
-      w.players[0].discard.length === 1 && w.players[1].discard.length === 1
+      '28 (legacy simultaneous rule) Without Ciradyn an equal-Strength attack on a Rested Hire is a trade; after the front ability the Rested Hire deals no damage, so the attacker kills it and takes none',
+      v.players[0].discard.length === 1 &&
+        v.players[1].discard.length === 1 &&
+        w.players[1].discard.length === 1 &&
+        w.players[0].discard.length === 0 &&
+        w.players[0].bg.find(c => c.id === B.id).dmg === 0
     );
   }
   {
@@ -372,19 +373,18 @@ function runTests() {
     x.players[0].capz.push(cd);
     x = GQ.act(x, { t: 'descend' });
     const dd = x.players[0].bg.find(c => c.cap),
-      A = put(x, 0, 'bg', 100, 1, { cost: 2 }),
-      B = put(x, 0, 'bg', 1000, 1, { cost: 4 }),
-      E = put(x, 1, 'bg', 1000, 1, { cost: 4 });
-    x = GQ.act(x, { t: 'capAbility', id: dd.id, rest: A.id, target: E.id });
+      B = put(x, 0, 'bg', 900, 1, { cost: 4 }),
+      E = put(x, 1, 'bg', 1000, 1, { cost: 4, rested: true });
+    x = GQ.act(x, { t: 'capAbility', id: dd.id, target: E.id });
     const e1 = x.players[1].bg.find(c => c.id === E.id),
-      nd1 = e1.nd === true && e1.rested;
+      nd1 = e1.nd === true && e1.bonus === -100;
     x = GQ.act(x, { t: 'attack', id: B.id, target: E.id });
     const b2 = x.players[0].bg.find(c => c.id === B.id),
       killed = x.players[1].discard.length === 1;
     const nx = GQ.act(GQ.act(x, { t: 'end' }), { t: 'end' });
     ok(
-      '26 Ciradyn back side (Descended): the Rested enemy Hire also deals no damage this turn, so an equal-Strength attack kills it and the attacker takes none; the effect ends with the turn',
-      nd1 && killed && !!b2 && b2.dmg === 0 && nx.players[1].bg.every(c => !c.nd)
+      '26 Ciradyn back side (Descended): the Rested enemy Hire also gets -100 Strength this turn, so a 900 Strength attacker kills a 1000 Strength Hire and takes no damage; both effects end with the turn',
+      nd1 && killed && !!b2 && b2.dmg === 0 && nx.players[1].bg.every(c => !c.nd && !(c.bonus || 0))
     );
   }
   {
@@ -464,9 +464,8 @@ function runTests() {
     x.phase = 'main';
     const cd = GQ.mkCap(x, 0, { name: 'Ciradyn', fx: 'ward', front: 0, back: 0 });
     x.players[0].capz.push(cd);
-    const H = put(x, 0, 'bg', 1500, 1, { cost: 5, rec: -1 }),
-      I = put(x, 0, 'bg', 100, 1, { cost: 2, rec: 1 }),
-      T1 = put(x, 1, 'bg', 1000, 1, { cost: 4, rec: -1 });
+    const H = put(x, 0, 'bg', 1000, 1, { cost: 5, rec: -1 }),
+      T1 = put(x, 1, 'bg', 1000, 1, { cost: 4, rec: -1, rested: true });
     const kinds = [];
     for (let i = 0; i < 2; i++) {
       const a = GQ.ai(x, 0);
@@ -474,7 +473,7 @@ function runTests() {
       x = GQ.act(x, a);
     }
     ok(
-      '32 Ciradyn AI uses the ability to Rest a strong untouched enemy Hire, then attacks it and keeps its own',
+      '32 Ciradyn AI uses the ability on an equal-Strength Rested enemy Hire, then attacks it and keeps its own Hire alive',
       kinds.join() === 'capAbility,attack' &&
         x.players[1].discard.length === 1 &&
         x.players[0].bg.some(c => c.id === H.id)
@@ -487,6 +486,8 @@ function runTests() {
     const cd = GQ.mkCap(x, 0, { name: 'Ciradyn', fx: 'ward', front: 0, back: 100 });
     x.players[0].capz.push(cd);
     x = GQ.act(x, { t: 'descend' });
+    x.players[0].bg.find(c => c.cap).rec =
+      -1; /* the Descended side has summoning sickness, so test it a turn later */
     const a1 = GQ.ai(x, 0);
     ok(
       '36 Ciradyn AI attacks with his Descended side when it breaches the Destination (testing showed keeping him home loses 83% of the time)',
@@ -1530,8 +1531,8 @@ function runTests() {
     h = GQ.act(h, { t: 'descend' });
     const dC = h.players[0].bg.find(c => c.cap);
     ok(
-      '61b Other Captains keep their own behaviour: Ciradyn (no Rush flag change) can still attack the turn it Descends',
-      dC && dC.rush !== false && dC.rec === -1
+      '61b Ciradyn is like Mordanis: no Rush, so the Descended side has summoning sickness the turn it Descends',
+      dC && dC.rush === false && dC.rec !== -1
     );
   }
   {

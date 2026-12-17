@@ -105,7 +105,8 @@ function starOpts(c) {
     const P = S.players[cur],
       ok =
         c.fx === 'ward'
-          ? P.bg.some(x => x.type === 'hire' && !x.cap && !x.rested && x.cost === 2)
+          ? S.players[1 - cur].bg.some(x => x.type === 'hire' && !x.cap && x.rested) &&
+            P.keep.some(x => !x.rested)
           : P.keep.some(x => !x.rested);
     if (ok) o.push({ k: 'cap' });
   }
@@ -263,7 +264,7 @@ function starPickHtml(f) {
   const c = f.c,
     nm = esc(c.cap ? c.fn || c.cn : c.name),
     o = starOpts(c);
-  return `<div id="cardmenu" class="pickm" role="menu" aria-label="Choose an effect for ${nm}" data-for="${c.id}">${o.map(x => (x.k === 'cap' ? (c.fx === 'ward' ? `<button type="button" role="menuitem" data-mode="rdy1">${esc(c.cn)}: Rest a cost-2 Hire, then Rest an enemy Hire${c.flipped ? ' (it deals no damage)' : ''}</button>` : `<button type="button" role="menuitem" data-mode="boost">${esc(c.cn)}: give one of your Hires +${c.flipped ? c.b2 : c.b1} strength until end of turn</button>`) : `<button type="button" role="menuitem" data-fxa="${x.id}|${x.ab}">${esc(x.text || x.ab)}</button>`)).join('')}</div>`;
+  return `<div id="cardmenu" class="pickm" role="menu" aria-label="Choose an effect for ${nm}" data-for="${c.id}">${o.map(x => (x.k === 'cap' ? (c.fx === 'ward' ? `<button type="button" role="menuitem" data-mode="rdy2">${esc(c.cn)}: a Rested enemy Hire deals no combat damage${c.flipped ? ' and gets -100 strength' : ''}</button>` : `<button type="button" role="menuitem" data-mode="boost">${esc(c.cn)}: give one of your Hires +${c.flipped ? c.b2 : c.b1} strength until end of turn</button>`) : `<button type="button" role="menuitem" data-fxa="${x.id}|${x.ab}">${esc(x.text || x.ab)}</button>`)).join('')}</div>`;
 }
 // Why can't this Captain Descend right now?
 function descendWhy(c) {

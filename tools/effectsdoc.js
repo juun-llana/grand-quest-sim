@@ -275,7 +275,7 @@ Headless tools in \`tools/\`: \`match.js N seed A B\` (AIs std, aggro, smart, s2
 
 ## 7. Yellow (Ciradyn) deck: placeholder
 
-${cir.reduce((a, e) => a + (e.n || 1), 0)} cards, all placeholders: plain "Hire" cards, Radiant Fox (yellow, cost 2, Strength 300: "[Optional] [On Play]: Play 1 Hire not named Radiant Fox with a cost of 2 from your hand"), Severance, Initiates and the Captain Ciradyn (cost 6, Strength 1200, hard-coded "ward" ability: tap 2 Crystals and Rest a cost-2 Hire to Rest an Active enemy Hire; Descended it also deals no damage that turn). Nothing in it is a real card yet. The Cards page lists the red deck only.
+${cir.reduce((a, e) => a + (e.n || 1), 0)} cards, all placeholders: plain "Hire" cards, Radiant Fox (yellow, cost 2, Strength 300: "[Optional] [On Play]: Play 1 Hire not named Radiant Fox with a cost of 2 from your hand"), Severance, Initiates and the Captain Ciradyn (ST02-001, the one real yellow card: Strength 1200, TP 1, hard-coded "ward" ability: 1 Crystal, a Rested enemy Hire deals no combat damage this turn; Descended it also gets -100 Strength). The rest of the deck is not real yet. The Cards page lists the red deck only.
 
 ## 8. Open items
 

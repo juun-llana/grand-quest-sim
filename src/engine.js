@@ -527,16 +527,24 @@ const GQ = (() => {
     { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 4 },
     {
       name: 'Ciradyn',
-      no: 'PH-CIRADYN',
+      no: 'ST02-001',
       cap: true,
       fx: 'ward',
+      rush: false,
       n: 1,
       cost: 6,
       str: 1200,
-      tp: 2,
+      tp: 1,
       front: 0,
-      back: 0,
+      back: 100,
       descend: 5,
+      frontName: 'Gale Knight, Ciradyn',
+      backName: 'Ciradyn - Gale Knight',
+      tribe: 'Archangel/Knight',
+      ftext:
+        '[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponents Battleground: The chosen hire does not deal combat damage this turn.\n[Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.',
+      btext:
+        '[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponents Battleground: The chosen hire does not deal combat damage this turn and gets -100 strength.',
     },
   ]);
   // CARD REGISTRY: every card, looked up by its CARD NUMBER (CARD['ST01-004'] is Lava Bat).
@@ -554,7 +562,14 @@ const GQ = (() => {
   });
   // The card number for a card name (only used to upgrade old saved games that predate card numbers).
   // Numbers that were renumbered (Crush the Weak got ST01-015, pushing Lava Slide, Castle and Sword up one): old saves are fixed by name.
-  const RENUM = new Set(['TEMP-CRUSH', 'ST01-015', 'ST01-016', 'ST01-017', 'ST01-018']);
+  const RENUM = new Set([
+    'PH-CIRADYN',
+    'TEMP-CRUSH',
+    'ST01-015',
+    'ST01-016',
+    'ST01-017',
+    'ST01-018',
+  ]);
   const noOfName = nm => (Object.values(CARD).find(e => e.name === nm) || {}).no;
   // DEF = the default rule settings. Every New game starts from these; CFGNOTE (just below) explains each one.
   // The 'PROVISIONAL' ones are rules the designer has not finalised yet.
@@ -2721,29 +2736,22 @@ const GQ = (() => {
         if (f.c.used) E('Captain ability already used this turn');
         if (f.c.fx === 'ward') {
           const back = !!f.c.flipped && f.z === 'bg';
-          if (!a.rest) E('Choose one of your Active cost-2 Hires to Rest');
-          if (!a.target) E('Choose an opposing Hire to Rest');
-          const r = find(s, a.rest),
-            t = find(s, a.target);
-          if (r.pi !== s.cur || r.z !== 'bg' || r.c.type !== 'hire' || r.c.cap || r.c.cost !== 2)
-            E('Rest one of your cost-2 Hires in your Battleground');
-          if (r.c.rested) E('That cost-2 Hire is already Rested');
+          if (!a.target) E('Choose a Rested opposing Hire');
+          const t = find(s, a.target);
           if (t.pi === s.cur || t.z !== 'bg' || t.c.type !== 'hire' || t.c.cap)
             E('Target an opposing Hire in their Battleground (a Captain is not a Hire)');
-          if (t.c.rested) E('That Hire is already Rested');
+          if (!t.c.rested) E('The chosen Hire must be Rested');
+          pay(s, p, { cost: 1 });
           f.c.used = true;
-          restC(s, r.c);
-          restC(s, t.c);
-          if (back) t.c.nd = true;
+          t.c.nd = true;
+          if (back) t.c.bonus = (t.c.bonus || 0) - 100;
           L(
             s,
             f.c.cn +
-              ' ability (Rested ' +
-              r.c.name +
-              '): ' +
+              ' ability: ' +
               t.c.name +
-              ' is Rested' +
-              (back ? ' and deals no damage this turn' : '')
+              ' deals no combat damage this turn' +
+              (back ? ' and gets -100 Strength until end of turn' : '')
           );
           break;
         }
@@ -3417,22 +3425,19 @@ const GQ = (() => {
     const B = plan(s, boostOk);
     let pick = { val: B.val, a: B.acts[0] };
     const opts = B.tops.map(t => ({ v: t.val, acts: t.acts }));
-    /* Ciradyn: tap 2 Crystals and Rest a cost-2 Hire to Rest an Active enemy Hire (it can then be attacked and Severed); Descended: it also deals no damage this turn */
-    if (cir && !cp.used) {
-      const back = cp.flipped && cp.type === 'hire',
-        fuel = me.bg.filter(c => c.type === 'hire' && c.cost === 2 && !c.cap && !c.rested);
-      for (const r of fuel)
-        for (const t of op.bg.filter(c => c.type === 'hire' && !c.cap && !c.rested)) {
-          const sx = clone(s);
-          find(sx, r.id).c.rested = true;
-          const tc = find(sx, t.id).c;
-          tc.rested = true;
-          if (back) tc.nd = true;
-          const v = plan(sx, false).val - 1,
-            ac1 = { t: 'capAbility', id: cp.id, rest: r.id, target: t.id };
-          opts.push({ v, acts: [ac1] });
-          if (v > pick.val + 1e-9) pick = { val: v, a: ac1 };
-        }
+    /* Ciradyn: 1 Crystal makes a Rested enemy Hire deal no combat damage this turn (Descended: also -100 Strength), so it can be attacked for free */
+    if (cir && !cp.used && act() >= 1) {
+      const back = cp.flipped && cp.type === 'hire';
+      for (const t of op.bg.filter(c => c.type === 'hire' && !c.cap && c.rested)) {
+        const sx = clone(s),
+          tc = find(sx, t.id).c;
+        tc.nd = true;
+        if (back) tc.bonus = (tc.bonus || 0) - 100;
+        const v = plan(sx, false).val - 1,
+          ac1 = { t: 'capAbility', id: cp.id, target: t.id };
+        opts.push({ v, acts: [ac1] });
+        if (v > pick.val + 1e-9) pick = { val: v, a: ac1 };
+      }
     }
     /* Equipment (Laval Sword): equipping is judged by re-planning the attack with the bonus on that Hire; playing it to the Camp is an investment made only when no Hire recruit is lost for it */
     if (nx('equip')) {
@@ -3665,7 +3670,7 @@ const GQ = (() => {
       return { cands: L };
     }
     if (pick.a) return pick.a;
-    /* recruit: spend Crystals on the best affordable set (Ciradyn keeps a cost-2 Hire on the field as ability fuel) */
+    /* recruit: spend Crystals on the best affordable set  */
     let hs = me.hand.filter(c => c.type === 'hire' && c.cost <= act() && recOK(s, seat, c));
     const kp = knap(hs, act());
     if (kp.pick.length) return recAct(s, seat, [...kp.pick].sort((a, b) => b.cost - a.cost)[0].id);
