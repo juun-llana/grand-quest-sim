@@ -432,7 +432,12 @@ document.addEventListener('click', e => {
       };
     if (g === 'view') {
       ui.view = d.to;
-      if (d.to === 'game') document.title = 'Quest Fingering A';
+      if (d.to === 'game') {
+        document.title = 'Quest Fingering A';
+        document.body.classList.remove('landv');
+        applyLayout();
+        scrollTo(0, 0);
+      }
       hidePv();
       return render();
     }

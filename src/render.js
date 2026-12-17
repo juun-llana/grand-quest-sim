@@ -40,7 +40,7 @@ function setVh() {
         ? 44
         : 16) + 'px'
   );
-  if (scrollY) scrollTo(0, 0);
+  if (scrollY && !document.body.classList.contains('landv')) scrollTo(0, 0);
 }
 setVh();
 addEventListener('orientationchange', () =>
@@ -52,7 +52,8 @@ addEventListener('orientationchange', () =>
 if (window.visualViewport) {
   const vz = () => {
     setVh();
-    if (document.body.classList.contains('mob')) fit();
+    if (document.body.classList.contains('mob') && !document.body.classList.contains('landv'))
+      fit();
   };
   visualViewport.addEventListener('resize', () => {
     vz();
@@ -60,6 +61,7 @@ if (window.visualViewport) {
   });
   visualViewport.addEventListener('scroll', () => {
     if (
+      !document.body.classList.contains('landv') &&
       visualViewport.scale <= 1.02 &&
       (visualViewport.offsetTop || visualViewport.offsetLeft || scrollY || scrollX)
     )
@@ -68,6 +70,7 @@ if (window.visualViewport) {
 }
 addEventListener('resize', () => {
   setVh();
+  if (document.body.classList.contains('landv')) return;
   if (applyLayout()) return render();
   placeBar();
   placeMenu();
