@@ -1,0 +1,243 @@
+// Writes GRAND-QUEST-EFFECTS.md. The card reference comes straight from the engine (GQ.CARD, the deck lists),
+// src/errata.js and src/art-data.js, so it cannot drift. The rules prose lives in this file: change it here.
+//   node tools/effectsdoc.js [out.md ...]     (always writes ./GRAND-QUEST-EFFECTS.md as well)
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.join(__dirname, '..'), src = f => fs.readFileSync(path.join(root, 'src', f), 'utf8');
+const ctx = {};
+vm.runInNewContext(src('engine.js') + ';this.GQ=GQ', ctx);
+vm.runInNewContext(src('errata.js') + ';this.E=ERRATA', ctx);
+const GQ = ctx.GQ, ERRATA = ctx.E;
+const artKeys = new Set([...src('art-data.js').matchAll(/^\s*'([\w-]+)':\s*'data:image/gm)].map(m => m[1]));
+const NO = n => GQ.CARD[n];
+const tpOf = c => (c.tp !== undefined ? c.tp : Math.ceil(c.cost / 4));
+const cfg = GQ.newGame({}).cfg;
+const types = { hire: 'Hire', action: 'Action', sustainable: 'Sustainable', equipment: 'Equipment' };
+
+// Implementation notes per card (what the engine does that the printed text does not say).
+const NOTES = {
+  'ST01-001': [
+    'Captain, not a Hire: it fights like one but is ignored by anything that targets or counts Hires (see section 1).',
+    'Ability (`capAbility`, hard-coded): Main, Once Per Turn, pay 1 Crystal, choose a Hire in your Battleground: +200 Strength until end of turn (+300 on the Descended side). It counts as a `strength` event, so Mage, Charhound, Castle, Salem and Karis all react to it.',
+    'Descend (5 Crystals) flips the card and puts it in the Battleground. `rush:false`: the Descended Captain has summoning sickness that turn. Each side has its own once per turn, so front boost, Descend, then back boost is legal in one turn.',
+    'TP: both sides score 1 TP (the Descended side was 2 TP; lowered on 15 December because Captains cannot be targeted).',
+  ],
+  'ST01-002': ['Vanilla.'],
+  'ST01-003': [
+    '`recruit` trigger, optional, target `{zone:"dest"}`, effect `damage 200`. Effect damage never scores or counts as a breach; damage to a breached Destination restores it to full.',
+    'AI: recruits it first when it restores its own breached Destination or when the chip makes a breach reachable. Says Yes unless the damage would heal an opposing breached Destination or hit an un-breached own one.',
+  ],
+  'ST01-004': [
+    'Swift activated ability, cost `restSelf`, target optional (it may pick itself). Cannot be used while Rested. Needs an Effect Window (after an attack, after any recruit, or while a trigger is on the stack).',
+    'AI: uses it only when the +100 flips a Hire-vs-Hire combat, or to give an unused Charhound +100 (feature `batHound`).',
+  ],
+  'ST01-005': [
+    '`strength` event, role target, who self, once per turn, condition `byYou`: Draw 1 then Discard 1. `discard` asks the controller on resolution (all of it if the hand has n or fewer cards); the AI discards its weakest Hire.',
+  ],
+  'ST01-006': [
+    '`breach` event, who ally, optional, cost `restSelf` (checked when the trigger fires, paid when you accept), effect `recover`. The breach has already scored when the prompt appears. Resting is the only limit; it readies at the start of your turn.',
+    'AI (feature `guard`): keeps an Active Laval Captain at home rather than attacking when the opponent could take its Destination to 0 next turn. A winning line overrides it.',
+  ],
+  'ST01-007': [
+    'Once Per Turn is marked used whenever the trigger fires, even with no legal target ("up to 1" includes 0). One optional target slot, `str.max 700`, Active or Rested.',
+    'AI: counts a +Strength boost aimed at an unused Charhound as a kill of the best opposing Hire with 700 or less Strength (`houndPump`, `batHound`).',
+  ],
+  'ST01-008': [
+    'Triggers on the `strength` event when the target is one of your cards and the source is your Mordanis (condition `evSrc`). It also reacts when Mordanis boosts Karis himself (900 + 200 + 200). No once-per-turn limit; two Karis both trigger and you order them.',
+  ],
+  'ST01-009': [
+    '[Blocker]: an Active Blocker may block a Destination attack or a Hire attack (never the attacked Hire itself). It Rests when it blocks. `block` event, optional, +200 to itself before block damage.',
+    'AI defender: blocks when the Blocker (counting the bonus) survives and the target would die, when it would kill the attacker, or when not blocking loses the Destination or the game.',
+  ],
+  'ST01-010': [
+    '`recruit` trigger, optional, target `{owner:"opp", zone:"bg", type:"hire", str:{max:900}}`, Active or Rested. Checked against current Strength including bonuses. No legal target means the trigger never goes on the stack. AI says Yes and takes the strongest legal Hire.',
+  ],
+  'ST01-011': [
+    '`strength` event, role target, who ally, condition `byYou`, optional, not once per turn: every +Strength from one of your effects asks again. -300 Strength until end of turn; a Hire at or below 0 is destroyed by the state check. AI prefers a Hire the -300 destroys, else the strongest.',
+  ],
+  'ST01-012': [
+    '[Armor X]: this Hire takes X less combat damage (attacking, attacked or blocking). It never reduces effect damage and does not apply to Destinations. Stored as `c.armor`.',
+    '`attack` trigger, optional, may choose itself; Captains cannot be chosen.',
+  ],
+  'ST01-013': [
+    'Timing `counter`: playable only by the defending player, only on a Hire attack, only while the attack is still the last thing to happen (before a Blocker blocks or any other response is played). Not playable on an attack against a Destination.',
+    '`strength` with `until:"battle"`, target `defender` (stored in `c.bb`): the bonus ends after the battle damage, so the Hire can still be destroyed afterwards. AI plays it only when the +500 makes its Hire kill an attacker it would not otherwise kill.',
+  ],
+  'ST01-014': [
+    'Replaced Laval Sword Slash (same number). Strength and keyword grants use `until:"oppEnd"`: stored as `c.bo` (Strength) and `c.kwo` (keywords), cleared at the end of your opponent\'s next turn and when the Hire leaves play. Target key `col:"red"`. The +100 is a card effect, so it fires Mage, Charhound, Castle, Salem and Karis.',
+    'AI (feature `fort`): tries the play on each of its Hires on a copy with the triggers settled, adds the value of any Hire the triggers destroy and a small bonus when its Destination is low with no other Blocker, and plays it only if that beats the best other line by more than 1. The generic kill-spell loop skips it.',
+  ],
+  'ST01-015': [
+    'Two target slots: `t1` (required) and `t2` (`opt:true`, `distinct:"t1"`). Both `str.max 1000`, checked on selection and again on resolution. In the UI you pick the first target, then a second or "Choose no target".',
+  ],
+  'ST01-016': [
+    '`strength` event on any of your cards raised by your own effect, optional, cost `restSelf`. `destination` op with `n:"ev"` = the Strength increase, capped at full health. Camp cards ready at the start of their controller\'s turn.',
+    'AI heal rule (all heals, not just this card): no for an effect that does not heal its own Destination; no for a heal that changes nothing; yes when the Destination is above 0 or the heal reaches full; from 0 a partial heal only if it exceeds the strongest opposing Hire plus the Captain boost.',
+  ],
+  'ST01-017': [
+    'Play it to the Camp for its cost, then pay Equip 2 to attach it to a red Hire (`eqTg:{col:"red"}`). It stays in the Camp if the wielder leaves and can be equipped again; it cannot be moved while attached.',
+    '`dmgplus` passive (`c.dp`): +300 combat damage dealt by the equipped card (attacking a Hire, defending, blocking, attacking a Destination). It does not change Strength and does not increase effect damage. The attack planner counts it (feature `pw`).',
+  ],
+  'TEMP-CRUSH': [
+    'Placeholder generic removal. `t2` has `str:{maxOf:"t1"}`: the opposing Hire must have no more Strength than the Hire you chose. No real card number yet.',
+  ],
+};
+
+function cardSection(e) {
+  const c = e.card, side = e.side, key = c.no + (side === 'back' ? '-b' : '');
+  const name = c.cap ? (side === 'back' ? c.backName : c.frontName) : c.name;
+  const er = ERRATA[key];
+  const keys = [c.no.toLowerCase() + (side === 'back' ? '-descended' : '')];
+  const hasArt = keys.some(k => artKeys.has(k));
+  const out = [`### ${name} (${c.no}${side ? ', ' + (side === 'back' ? 'Descended side' : 'front') : ''})`];
+  const f = [];
+  if (c.cap) {
+    f.push('Captain' + (side === 'back' ? '' : `, cost ${c.cost}, Descend ${c.descend}`), `Strength ${c.str}`, `TP ${tpOf(c)}`, `Trait ${c.tribe}`);
+  } else {
+    f.push(`${(c.col || 'colourless')[0].toUpperCase() + (c.col || 'colourless').slice(1)} ${types[c.type] || c.type}`, `cost ${c.cost}`);
+    if (c.type === 'hire') f.push(`Strength ${c.str}`, `TP ${tpOf(c)} (${tpOf(c) * cfg.tpScale} Treasure)`);
+    if (c.eq) f.push(`Equip ${c.eq}`);
+    if (c.tribe) f.push(`Trait ${c.tribe}`);
+    if (c.timing) f.push(`timing ${c.timing}`);
+    if (c.armor) f.push(`Armor ${c.armor}`);
+    if (c.kw && c.kw.length) f.push('keyword ' + c.kw.join(', '));
+    f.push(`${e.n} cop${e.n === 1 ? 'y' : 'ies'}`);
+  }
+  out.push(f.join(' · '));
+  const text = c.cap ? (side === 'back' ? c.btext : c.ftext) : c.ab && c.type === 'hire' ? c.ab.map(a => a.text).join('\n\n') : c.text;
+  if (text) out.push('', ...String(text).split('\n').map(l => (l ? '> ' + l : '>')));
+  out.push('');
+  for (const n of side === 'back' ? [] : NOTES[c.no] || []) out.push('- ' + n);
+  out.push(`- Art: ${hasArt ? 'printed art in the page' : 'none yet (text face)'}${c.no === 'ST01-014' ? ', but it is the old Laval Sword Slash picture' : ''}.`);
+  if (er) out.push(`- **Errata overlay:** ${Object.keys(er).map(k => (k === 'text' ? 'rules text' : k + ' ' + er[k])).join(', ')}. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in \`src/errata.js\`).`);
+  out.push('');
+  return out.join('\n');
+}
+
+const deck = GQ.DEF.decks.mordanis;
+const entries = [];
+deck.map(e => ({ e, c: NO(e.no) })).sort((a, b) => (a.c.cap ? -1 : b.c.cap ? 1 : a.c.cost - b.c.cost || a.c.no.localeCompare(b.c.no))).forEach(({ e, c }) => {
+  if (c.cap) { entries.push({ card: c, n: e.n || 1, side: 'front' }); entries.push({ card: c, n: e.n || 1, side: 'back' }); }
+  else entries.push({ card: c, n: e.n || 1 });
+});
+const total = deck.reduce((a, e) => a + (e.n || 1), 0);
+const cir = GQ.DEF.decks.ciradyn;
+const table = deck
+  .map(e => NO(e.no)).filter(c => !c.cap).sort((a, b) => a.cost - b.cost || a.no.localeCompare(b.no))
+  .map(c => `| ${c.cost} | ${c.name} | ${c.no} | ${types[c.type]} | ${c.type === 'hire' ? c.str : ''} | ${c.type === 'hire' ? tpOf(c) : ''} | ${deck.find(e => e.no === c.no).n} |${ERRATA[c.no] ? ' errata' : ''}${artKeys.has(c.no.toLowerCase()) ? '' : ' no art'}`)
+  .join('\n');
+
+const doc = `# Grand Quest simulator: rules, effects and tools
+
+Current reference for "Quest Fingering A". Generated by \`node tools/effectsdoc.js\` from the engine, so the card section always matches the game; the prose is in \`tools/effectsdoc.js\`.
+The page is one HTML file built from \`src/\` (see README.md). The rules engine is the pure object \`GQ\` in \`src/engine.js\`: \`GQ.act(state, action)\` returns a new state or throws, and \`act(s, a, true)\` changes a scratch copy in place (about 3.5 times faster; used by the AI). Cards are identified by their unique number \`no\` everywhere (\`GQ.CARD[no]\`); loading fails on a missing or duplicate number.
+
+## 1. Rules as implemented
+
+**Winning.** A player wins if they have at least ${cfg.threshold} Treasure at the beginning of their own turn. Treasure keeps counting past the goal (shown as an extra "+N" circle). If both players are over, whoever's turn starts first wins. Treasure is TP x ${cfg.tpScale}, so a 2 TP Hire scores 10 and ${cfg.threshold} is 8 printed TP.
+
+**Turn.** Start of turn: win check, Crystals, Hires and Camp cards ready, draw ${cfg.draw} card (the first player skips the draw on turn 1; \`firstDraw\` turns that off), gain Aether. Main phase: once per turn charge a card from hand into the Keep as an Active Crystal (and draw 1), recruit Hires, play Actions, Sustainables and Equipment, use abilities, attack. The turn draw is written to the log ("drew 1 (turn draw); deck N", or "deck empty (turn draw)"), as is the charge draw.
+
+**Summoning sickness** is on: a Hire cannot attack the turn it is recruited, and the Descended Captain has it too. **Swift is a timing keyword for effects, not haste.** One attack per Hire per turn; an attacker Rests.
+
+**Combat.** Hire vs Hire: both deal their Strength to each other at once (\`atkSafe\` off by default; with it on only the defender is damaged). A Hire whose damage reaches its Strength is destroyed. Armor X reduces combat damage taken. \`dmgplus\` adds damage dealt. An Active [Blocker] may block a Destination attack or a Hire attack: it Rests, the attack goes to the Blocker, and the Blocker and attacker damage each other (\`blockRecip\`, provisional). A Rested Blocker, or the attacked Hire itself, cannot block.
+
+**Destination.** Strength ${cfg.destMax}. An unblocked attack deals the attacker's Strength. At 0 it is breached and the attacker scores its TP. With \`instRecover\` off (default) a breached Destination stays at 0 until the next attack gets through, which scores again and restores it to full. Any damage to a breached Destination restores it to full. Effect damage cannot take it below 0 and never scores or breaches.
+
+**State check.** After every change, any Hire whose damage is at least its Strength (including Strength 0 or less) is destroyed.
+
+**Captains are not Hires.** A Captain, even Descended in the Battleground, fights normally but is ignored by anything that targets or counts Hires (the matcher rejects \`cap\` cards when the spec says \`type:'hire'\`).
+
+**Equipment and Sustainables** are played to the Camp for their cost. Equipment has a separate Equip ability (Main, pay the equip cost, attach to one Hire). Camp cards ready at the start of your turn.
+
+**Opening.** Opening hand ${cfg.handSize}. Mulligan (on in the New game box): each player, first player first, may shuffle their hand back and draw a fresh one, once per game (seeded so online games match). The AI keeps a hand with at least two Hires costing 3 or less. Player 2 can start with a one-time energy marker (counts as 1 extra Active Crystal when short). Concede and Rematch are engine actions and work online.
+
+**New game box defaults.** Winning Treasure ${cfg.threshold}, TP scale ${cfg.tpScale}, Destination ${cfg.destMax}, summoning sickness on, attackers take damage, no instant recovery, mulligan on, Player 2 energy marker on, AI strength Smart. The raw engine defaults differ in places (mulligan and the marker are off) so the old tests are unaffected. Optional experiment: Battleground Hire limit (\`bgCap\`, 0 = off; the Hire you drop goes to the Wayside, no triggers).
+
+## 2. Effects engine
+
+**Colon rule.** \`activate()\` validates (timing, controller, zone, once per turn, condition, targets, every cost payable), pays pre-colon costs immediately and completely (never refunded), then pushes the post-colon effect on the stack. \`resolveStack()\` pops last-in-first-out and resolves each entry fully; triggers raised during resolution wait and are placed when the stack is empty. Each instruction resolves independently; an instruction whose target became illegal does nothing.
+
+**Effect Windows.** One generic window in state (\`fx.win = {pi, passes, reason, after}\`). The window opens after an attack is declared, before the block choice, after any recruit (once its On Recruit triggers resolve), at turn end and start, and for any trigger. A window opened by a game action gives the turn player priority first; after an activation the other player gets it. Two passes in a row resolve the stack and close the window. A player with no legal response is passed automatically (\`fxPause\` turns that off). Triggers: the first one listed resolves first, the turn player's are placed first. Targets are chosen as the trigger is placed (auto if exactly one, no trigger if none).
+
+**Card data.**
+\`\`\`js
+{ name, no, type:'hire'|'action'|'sustainable'|'equipment', col, cost, str, tp, n, tribe, kw:['blocker'], armor, text,
+  eq, eqTg,                       // Equipment: equip cost and who it may attach to
+  ab:[ability], eff:[op], tg:{t1:spec}, timing:'main'|'swift'|'counter' }   // eff/tg/timing: Actions
+// ability
+{ id, text, kind:'triggered'|'activated'|'passive', zone, optional, once:'turn',
+  on, who:'self'|'ally'|'enemy'|'any', role:'src'|'tgt'|'any',        // triggered
+  timing, cost:[{op:'restSelf'}, {op:'crystals', n:1}], targets:{t1:spec}, effect:[op], cond:[{c:'byYou'}],
+  mod:{op:'dmgplus'|'strength'|'keyword'|'restrict', n, to:'self'|'attached'} }
+\`\`\`
+Target spec keys: \`owner\` (you/opp), \`zone\` (bg, dest, hand...), \`type\`, \`col\`, \`is\` (rested, active, damaged, captain, notCaptain), \`cost\` {min,max}, \`str\` {min,max,maxOf,minOf}, \`kw\`, \`no\`/\`notNo\`, \`not:'self'\`, \`opt\` (may be skipped), \`distinct:'tN'\`.
+Events: ${GQ.EVENTS.join(', ')}. Costs: ${Object.keys(GQ.COSTS).join(', ')}. Instructions: ${Object.keys(GQ.OPS).join(', ')}. Conditions: byYou, evSrc, ctrlStr, self, treasure, unattached, count, yourTurn, oppTurn. Keywords: ${Object.keys(GQ.KEYWORDS).join(', ')} (Blocker and Armor have rules; power, arsenal and reload are registered but have none).
+Durations on \`strength\` and \`keyword\`: until end of turn (default), \`perm\`, \`battle\` (\`c.bb\`), \`oppEnd\` (\`c.bo\` / \`c.kwo\`, cleared at the end of the opponent's turn and when the card leaves play). Reference targets in an instruction: \`self\`, a slot (\`t1\`), \`evSrc\`, \`evTgt\`, \`defender\`, or \`{all:spec}\`.
+
+**To extend.** New instruction: add to \`OPS\` (\`(ctx, instruction)\`, use \`eachTgt()\`). New cost: add \`{can, pay}\` to \`COSTS\` (\`can\` must work with no targets chosen). New event: add to \`EVENTS\` and \`emit()\` where it happens. New keyword: register in \`KEYWORDS\` and read it with \`hasKw(c, name)\`. New card: should need data only; if it needs engine code, add the missing instruction, cost or condition first.
+
+**Engine sections** (comment banners in \`engine.js\`): 1 utilities, config, deck data; 2 zones and constructors; 3 core rules (they only \`emit()\`); 4a registries; 4b-c abilities, targets, conditions; 4d emit and triggers; 4e activate; 4f resolve; 4g priority; 4h passives and state check; 4i deferred actions; 5 the \`act()\` dispatcher; 6 the AIs.
+
+**Not done.** Captain abilities (Mordanis boost, Ciradyn ward) are hard-coded in \`capAbility\`. There are no Destination cards and no deckbuilding checks. No re-equip while attached. No text parser: abilities are data.
+
+## 3. The red deck (Mordanis): ${total} cards including the Captain
+
+All cards are red. Stat rule: a vanilla Hire is cost x 200 + 200 Strength; decent effects subtract 100, very good effects another 100; Hires costing 5 or more are a further 100 lower because they score 2 TP. When a new card is added, other cards are cut to 2 copies to stay at ${total - 1} plus the Captain.
+
+| Cost | Card | No. | Type | Str | TP | Copies | Notes |
+|---|---|---|---|---|---|---|---|
+${table}
+
+${entries.map(cardSection).join('\n')}
+## 4. The AIs
+
+All three call the same engine on cloned states. \`GQ.ai(state, seat, options)\`.
+
+**Standard (\`aiH\`).** Greedy per action with a re-plan after each one: charge, recruit the best affordable set, play removal and Actions, attack with a planned set of Hires (counts Armor, \`dmgplus\`, Blockers, whether a trade is worth it), answer prompts and windows. Each principle is a switchable feature (\`GQ.AIX.off.add('name')\` or \`'name:seat'\`): \`pw\` (Permanent damage), \`blk\` (expects Blockers), \`trade\`, \`guard\` (keep a breach-answering Hire home), \`equip\`, \`ctrl\` (kill weight, \`GQ.CTRL\`), \`batHound\`, \`houndPump\`, \`fort\`. A heal verdict rule applies to every heal effect (see the Lavalin Castle entry).
+
+**Smart (\`aiSearch2\`, the default).** At each Main-phase decision it takes Standard's best next action plus the first actions of the top candidate plans, tries each on K determinized worlds (the opponent's hidden hand guessed), rolls the game to the end with Standard on both sides, and picks the best win rate (Standard's pick gets a margin). It re-plans after every action. A lethal check first looks for a line that reaches the goal this turn and plays it only if the opponent has no counterplay (Blocker, a ready response other than pure +Strength). Settings in the UI: K 6, margin 0, N 4. About 78% against Standard over 110 games and 86% against Aggressive over 50. The older whole-turn \`aiSearch\` lost to Standard and is kept for its tests only.
+
+**Aggressive (\`aggro\`).** Standard for everything except attacking: attacks with every Hire that can, every turn, a Rested Hire it can kill and survive first, otherwise the Destination.
+
+## 5. The page
+
+- **Landing page** (\`src/landing.js\`): Play opens the simulator; Cards lists every card with its picture, full text and an Errata badge. \`ui.view\` is home, cards or game. An invite link, a saved online game or \`#play\` skips the landing page. The landing page scrolls the page itself (class \`landv\` on the body); the game board keeps its fixed layout.
+- **Errata overlay** (\`src/errata.js\`): new cost, Strength, TP, name, trait or text drawn over an old picture, keyed by card number (\`-b\` = the Captain's back). The build fails if an errata cost, Strength or TP disagrees with the engine. Menu > Display > Errata overlay switches it off. Delete a card's line when its new art arrives.
+- **Flip:** a button in the Captain's hover preview (and its tap menu on phones) shows the back side.
+- **Card art** is found by card number, then name: built-in base64 webp in \`art-data.js\`, or images you add under Menu > Card art (kept in the browser).
+- **Hover preview** shows cost, Strength, TP, ability text with coloured keywords and every current modifier. On phones tap a card; Inspect opens the preview.
+- **Swift prompt:** when you hold priority and can respond, "Activate an effect?" appears and responders are outlined. The Swift switch (next to Menu) skips windows where you could respond.
+- **Mobile layout** is chosen automatically on portrait phones (Menu > Display > Layout overrides). One column, no pinch-zoom or panning, hand scrolls sideways.
+- **Menu:** Log, Card art, Display, Help, Debug (scenario editor, deck JSON, engine tests, config).
+- **Online play:** room codes through a Cloudflare Worker relay (\`relay/\`), with PeerJS and manual codes as fallbacks. The host sends the full start state; after that each side sends every action and applies it with the same engine. Seats are claimed by a secret key, a dropped connection reconnects by itself, moves are blocked while a player is away, and the game is saved on the device so a reload rejoins. The relay accepts only the GitHub Pages site and localhost. No secrets are in the page.
+- **Cosmetic:** attack lunge, floating damage numbers, destroy burst, breach shake, Treasure pop, turn banner. They follow the animation speed and reduced-motion settings.
+
+## 6. Tests and tools
+
+\`node tests/run.js\` runs the rules tests (a few hundred checks; a crash prints a stack trace and a PASS count of 0). \`node build.js\` builds \`index.html\`; \`--out file\` writes a copy. Format with Prettier first (see README.md).
+Headless tools in \`tools/\`: \`match.js N seed A B\` (AIs std, aggro, smart, s2:K:margin:N; seeded; 95% Wilson interval), \`deckab.js\` (a variant deck against today's, syntax \`"no:str[/tp],..."\`), \`mirror.js\` (first-player wins, game length, TP share by cost), \`fortwatch.js\` (every Fortification play in a batch), \`effectsdoc.js\` (this file).
+
+## 7. Yellow (Ciradyn) deck: placeholder
+
+${cir.reduce((a, e) => a + (e.n || 1), 0)} cards, all placeholders: plain "Hire" cards, Radiant Fox (yellow, cost 2, Strength 300: "[Optional] [On Play]: Play 1 Hire not named Radiant Fox with a cost of 2 from your hand"), Severance, Initiates and the Captain Ciradyn (cost 6, Strength 1200, hard-coded "ward" ability: tap 2 Crystals and Rest a cost-2 Hire to Rest an Active enemy Hire; Descended it also deals no damage that turn). Nothing in it is a real card yet. The Cards page lists the red deck only.
+
+## 8. Open items
+
+- Missing art: Crush the Weak and Laval Sword; Fortification still shows the old Slash picture. Crush the Weak has no real number or wording.
+- Spreadsheet mismatches left alone: Laval Sword (+300 damage in the engine, "+500 strength" in your list) and the Mordanis back-side name and wording.
+- Games run about 23 turns against the roughly 18 hoped for; the Treasure goal is the obvious lever.
+- Ideas not requested: a replay system (the engine is deterministic from a seed plus the action list), tuning the Standard AI weights by self-play, a log collector.
+- Rejected, not to be built: a game clock or Overtime, a breach-draw rule, a second marker or third starting Crystal, Gatewarden / Brace the Gate / Bulwark Mason, guaranteed income, partial Destination restore, a defensive Captain ability, a tempo cost, a second switch for [Optional] prompts.
+
+## 9. Balance history
+
+- 15 Dec: Descended Mordanis 2 TP to 1 TP. Lavalin Castle cost 2 to 3.
+- Hires costing 5+ lowered 100 Strength (Brute 900, Burgin 1000, Salem 1100; scheme A tested in mirror against a step-size alternative).
+- Removal cheaper: Lava Slide 7 to 5, Crush the Weak 5 to 3. Goblin Brute destroys 900 or less (was 1000); Lava Slide 1000 or less (was 1100).
+- Laval Sword Slash replaced by Fortification.
+- Charhound: 900 to 800 Strength, +200 pump replaced by the kill trigger, then 500 to 700.
+- Mountain Ogre On Block +100 became +200 to match the print. Laval Captain follows the printed text (rest this card, recover all).
+- First player skips the first draw (P1 win rate 65.6% to 57.8% in a Standard mirror). Player 2 energy marker. Opening mulligan.
+`;
+const outs = [path.join(root, 'GRAND-QUEST-EFFECTS.md'), ...process.argv.slice(2).map(p => path.resolve(p))];
+for (const o of outs) { fs.writeFileSync(o, doc); console.log('wrote ' + o + ' (' + doc.split('\n').length + ' lines)'); }

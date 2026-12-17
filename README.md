@@ -45,7 +45,7 @@ The game finds it through `RELAY_URL` in `src/net.js`.
 
 ## Notes
 
-`GRAND-QUEST-EFFECTS.md` records how every card effect and rule change works.
+`GRAND-QUEST-EFFECTS.md` is the current reference for the rules, every card, the AIs and the tools. It is generated: run `node tools/effectsdoc.js` after changing a card or rule (the prose lives in `tools/effectsdoc.js`).
 
 ## Formatting
 
