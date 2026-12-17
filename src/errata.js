@@ -11,23 +11,11 @@
 // When the new image arrives, put it in art-data.js and DELETE that card's line: nothing else is needed.
 // Players can switch every patch off under Menu > Display > Errata overlay to see the original images.
 const ERRATA = {
-  // Mordanis: the printed banner reads "MORDANIS | CRIMSON KNIGHT" on both sides; the official list says "Crimson Knight, Mordanis".
-  'ST01-001': {
-    name: 'Crimson Knight, Mordanis',
-    text: '[Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +200 strength until the end of this turn.\n[Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.',
-  },
-  'ST01-001-b': { name: 'Crimson Knight, Mordanis' },
   // Stat rule: Hires costing 5 or more are 100 Strength lower than the old curve (they already score 2 TP).
   // Goblin Brute also destroys one less step: 900 or less (was 1000).
   'ST01-010': {
     str: 900,
     text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with 900 or less strength: Destroy the chosen hire.",
-  },
-  // Laval Sword Slash was redesigned into Fortification (same number ST01-014); the art still shows the old card.
-  'ST01-014': {
-    name: 'Fortification',
-    trait: 'Knight',
-    text: "[Main] Choose 1 red hire in your battleground: The chosen hire gains +100 strength and [Blocker] until your opponent's next end phase.",
   },
   // Removal is cheaper: Lava Slide costs 5 (was 7). Crush the Weak has no real art yet.
   'ST01-016': {
@@ -35,8 +23,6 @@ const ERRATA = {
     text: "[Main] Choose up to 2 hires on your opponent's field with 1000 or less strength: Destroy the chosen hires.",
   },
   'ST01-011': { str: 1100 },
-  // Laval Sword gives +300 Strength (the official list says +500). No art yet.
-  'ST01-018': { text: '[Equip 2] - Red hire.\n\n[Permanent] The equipped card has +300 strength.' },
   'ST01-012': { str: 1000 },
 };
 

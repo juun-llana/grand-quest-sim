@@ -70,11 +70,11 @@ All cards are red. Stat rule: a vanilla Hire is cost x 200 + 200 Strength; decen
 | 6 | Crimson Tactician, Salem | ST01-011 | Hire | 1100 | 2 | 2 | errata
 | 6 | Burgin the Brute | ST01-012 | Hire | 1000 | 2 | 4 | errata
 | 1 | Blazing Parry | ST01-013 | Action |  |  | 4 |
-| 2 | Fortification | ST01-014 | Action |  |  | 2 | errata
+| 2 | Fortification | ST01-014 | Action |  |  | 2 |
 | 3 | Crush the Weak | ST01-015 | Action |  |  | 2 | no art
 | 5 | Lava Slide | ST01-016 | Action |  |  | 2 | errata
 | 3 | Lavalin Castle | ST01-017 | Sustainable |  |  | 2 |
-| 2 | Laval Sword | ST01-018 | Equipment |  |  | 2 | errata no art
+| 2 | Laval Sword | ST01-018 | Equipment |  |  | 2 |
 
 ### Crimson Knight, Mordanis (ST01-001, front)
 Captain, no cost, Descend 5 · Strength 1200 · TP 1 · Trait Human/Knight
@@ -87,7 +87,6 @@ Captain, no cost, Descend 5 · Strength 1200 · TP 1 · Trait Human/Knight
 - Descend (5 Crystals) flips the card and puts it in the Battleground. `rush:false`: the Descended Captain has summoning sickness that turn. Each side has its own once per turn, so front boost, Descend, then back boost is legal in one turn.
 - TP: both sides score 1 TP (the Descended side was 2 TP; lowered on 15 December because Captains cannot be targeted).
 - Art: printed art in the page.
-- **Errata overlay:** name Crimson Knight, Mordanis, rules text. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Crimson Knight, Mordanis (ST01-001, Descended side)
 Captain, no cost · Strength 1200 · TP 1 · Trait Human/Knight
@@ -95,7 +94,6 @@ Captain, no cost · Strength 1200 · TP 1 · Trait Human/Knight
 > [Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +300 strength until the end of this turn.
 
 - Art: printed art in the page.
-- **Errata overlay:** name Crimson Knight, Mordanis. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Cave Goblin (ST01-002)
 Red Hire · cost 1 · Strength 400 · TP 1 (5 Treasure) · Trait Goblin · 2 copies
@@ -209,7 +207,6 @@ Red Action · cost 2 · Trait Knight · timing main · 2 copies
 - Replaced Laval Sword Slash (same number). Strength and keyword grants use `until:"oppEnd"`: stored as `c.bo` (Strength) and `c.kwo` (keywords), cleared at the end of your opponent's next turn and when the Hire leaves play. Target key `col:"red"`. The +100 is a card effect, so it fires Mage, Charhound, Castle, Salem and Karis.
 - AI (feature `fort`): tries the play on each of its Hires on a copy with the triggers settled, adds the value of any Hire the triggers destroy and a small bonus when its Destination is low with no other Blocker, and plays it only if that beats the best other line by more than 1. The generic kill-spell loop skips it.
 - Art: printed art in the page, but it is the old Laval Sword Slash picture.
-- **Errata overlay:** name Fortification, trait Knight, rules text. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Crush the Weak (ST01-015)
 Red Action · cost 3 · timing main · 2 copies
@@ -245,8 +242,7 @@ Red Equipment · cost 2 · Equip 2 · Trait Knight/Flame · 2 copies
 - Play it to the Camp for its cost, then pay Equip 2 to attach it to a red Hire (`eqTg:{col:"red"}`). It stays in the Camp if the wielder leaves and can be equipped again; it cannot be moved while attached.
 - Passive `strength` +300 to the attached Hire (`c.pb`): it counts for survival and for every Strength threshold (Brute, Charhound, Lava Slide, Salem), but it is not a `strength` event, so it does not trigger Mage, Charhound, Castle, Salem or Karis. The official list says +500 strength; the sim uses +300 (errata). The older `dmgplus` passive (+damage dealt, `c.dp`) is still in the engine but no card uses it.
 - AI: plays the Sword with 5+ spare Crystals and a red Hire, then equips its strongest red Hire, judged by re-planning the attack with the bonus (feature `equip`).
-- Art: none yet (text face).
-- **Errata overlay:** rules text. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
+- Art: printed art in the page.
 
 ## 4. The AIs
 
@@ -282,7 +278,7 @@ Headless tools in `tools/`: `match.js N seed A B` (AIs std, aggro, smart, s2:K:m
 
 ## 8. Open items
 
-- Missing art: Crush the Weak (ST01-015) and Laval Sword (ST01-018); Fortification still shows the old Slash picture. Brute, Burgin, Salem, Lava Slide, Fortification, the Sword and Mordanis (name, front text) are carried by the errata overlay until new art arrives.
+- Missing art: Crush the Weak (ST01-015) only. Brute, Burgin, Salem and Lava Slide are carried by the errata overlay until new art arrives.
 - The Destination Volcanic Cavern is ST01-019 in the official list. The sim has no Destination cards yet (a Destination is a rule default: Strength 2000, goal 40); the Cards page lists it from those defaults.
 - The list and the sim agree on every card (checked 17 December). Only typography can differ from a printed image: Karis's quotes are curly on the picture and straight in the list.
 - Games run about 23 turns against the roughly 18 hoped for; the Treasure goal is the obvious lever.
