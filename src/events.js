@@ -430,6 +430,16 @@ document.addEventListener('click', e => {
         LS.set('gq.hc', ui.hc);
         render();
       };
+    if (g === 'view') {
+      ui.view = d.to;
+      if (d.to === 'game') document.title = 'Quest Fingering A';
+      hidePv();
+      return render();
+    }
+    if (g === 'cardfilter') {
+      ui.cardFilter = d.f;
+      return render();
+    }
     if (g === 'capflip') {
       const i = +d.pi;
       ui.capFlip[i] = !ui.capFlip[i];

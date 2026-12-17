@@ -95,3 +95,6 @@ node analyze/simulate.js 1000 logs-sim standard        # play 1000 computer game
 The report gives win rate by who went first and by seat, by player type and deck, game length, breaches, and for each card how often it is played, charged, used and destroyed, plus the win rate of players who played it. "Win% played" shows what goes with winning, not what causes it.
 
 `GQ.record(state, meta)` in `src/engine.js` builds the record. Lines in the log that belong to one player (`[activate]`, `[resolve]`, destroyed) store that player's seat in `s.lseat`, so effects on the opponent's turn are credited to the right player.
+
+## Landing page and card list
+The page opens on a landing page (`src/landing.js`, `src/landing.css`) with Play (the simulator) and Cards (every card in the red deck with its full text, an Errata badge and the errata overlay applied). `ui.view` is `home`, `cards` or `game`; `render()` hands the screen to `landingRender()` unless it is `game`. An invite link, a saved online game or `#play` in the address skips straight to the game. The New game box and the Cards page have Home buttons.

@@ -78,6 +78,7 @@ addEventListener('resize', () => {
 // restores focus, runs the animations (fx.js), auto-passes Effect Windows when Swift prompt is off,
 // and lets the AI take its turn.
 function render() {
+  if (ui.view !== 'game') return landingRender();
   fxSnap();
   PLAYSET = new Set();
   try {
@@ -478,7 +479,7 @@ function setupDlg() {
     `<label class="nf" for="${id}"><span>${l}</span><input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${v}" aria-describedby="${id}-h"></label><span id="${id}-h" class="hint">${hint}</span>`;
   const chk = (id, on, l, hint) =>
     `<label class="cf"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${l}${hint ? `<small>${hint}</small>` : ''}</span></label>`;
-  return `<div id="start" role="dialog" aria-modal="true" aria-labelledby="su-t"><div class="box" id="suf" role="group" aria-labelledby="su-t"><h2 id="su-t">New game</h2>
+  return `<div id="start" role="dialog" aria-modal="true" aria-labelledby="su-t"><div class="box" id="suf" role="group" aria-labelledby="su-t"><button type="button" class="suhome" data-g="view" data-to="home">Home</button><h2 id="su-t">New game</h2>
  ${ui.rejoin ? `<div class="rejoin"><div><b>Online game in progress</b><span>Room ${esc(ui.rejoin.sess.code)}, you are Player ${ui.rejoin.me + 1}.</span></div><button type="button" class="pri" data-g="rejoin">Rejoin</button><button type="button" data-g="forget">Forget</button></div>` : ''}
  <div class="sutabs" role="tablist"><button type="button" role="tab" data-sutab="play" aria-selected="${tab === 'play'}">Players</button><button type="button" role="tab" data-sutab="rules" aria-selected="${tab === 'rules'}">Rules &amp; decks</button></div>
  <div class="supanel" data-supanel="play" ${tab === 'play' ? '' : 'hidden'}>

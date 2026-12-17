@@ -5111,6 +5111,351 @@ body.mob #stk {
 body.mob #stk.min {
   width: auto;
 }
+/* LANDING PAGE and CARD LIST */
+.land {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(16px, 4vw, 48px);
+  font-family: var(--font);
+}
+.lhome {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 5vh, 56px);
+  max-width: 1040px;
+  margin: 0 auto;
+  width: 100%;
+}
+.lhero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding-top: clamp(0px, 4vh, 40px);
+}
+.ltitle {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 2;
+}
+.ltitle h2 {
+  font: 700 clamp(2.6rem, 8vw, 5.2rem) / 1 var(--font);
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+  color: var(--gold);
+}
+.ltitle p {
+  max-width: 34ch;
+  font-size: clamp(1rem, 2.2vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 0;
+}
+.lfan {
+  position: relative;
+  flex: 0 0 clamp(190px, 34vw, 380px);
+  height: clamp(190px, 34vw, 380px);
+}
+.lfan .fan {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 52%;
+  border-radius: 4.5%;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+  border: 2px solid rgba(0, 0, 0, 0.6);
+  transform-origin: 50% 120%;
+}
+.lfan .f0 {
+  transform: translateX(-92%) rotate(-12deg);
+}
+.lfan .f1 {
+  transform: translateX(-50%) rotate(0deg);
+  z-index: 1;
+}
+.lfan .f2 {
+  transform: translateX(-8%) rotate(12deg);
+}
+.lopts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.lopt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 24px 26px;
+  border-radius: 12px;
+  border: 2px solid var(--ln);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+.lopt b {
+  font: 700 clamp(1.5rem, 3.4vw, 2.1rem) / 1.1 var(--font);
+}
+.lopt span {
+  font: 0.95rem/1.45 var(--ui);
+  color: var(--mut);
+  max-width: 36ch;
+}
+.lopt:hover,
+.lopt:focus-visible {
+  border-color: var(--gold);
+  background: var(--pan);
+}
+.lopt.play {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1b1405;
+}
+.lopt.play span {
+  color: #3a2c08;
+}
+.lopt.play:hover,
+.lopt.play:focus-visible {
+  background: #f3cb68;
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.lhome footer {
+  color: var(--mut);
+  font: 0.8rem var(--ui);
+  padding-bottom: 12px;
+}
+.lbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  position: sticky;
+  top: calc(-1 * clamp(16px, 4vw, 48px));
+  margin: calc(-1 * clamp(16px, 4vw, 48px)) calc(-1 * clamp(16px, 4vw, 48px)) 12px;
+  padding: 12px clamp(16px, 4vw, 48px);
+  background: rgba(11, 17, 24, 0.94);
+  border-bottom: 1px solid var(--ln);
+  z-index: 5;
+}
+.lbar h2 {
+  font: 700 1.5rem var(--font);
+  margin: 0 8px 0 0;
+}
+.lbar button,
+.lfil button {
+  font: 0.85rem var(--ui);
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--ln);
+  background: var(--pan);
+  color: var(--ink);
+  cursor: pointer;
+}
+.lbar button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #111;
+  border-color: var(--gold);
+}
+.lfil {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: auto;
+}
+.lnote {
+  max-width: 70ch;
+  color: var(--mut);
+  font: 0.9rem/1.5 var(--ui);
+  margin: 0 0 18px;
+}
+.glist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
+  gap: 18px;
+}
+.grow {
+  display: flex;
+  gap: 18px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--ln);
+}
+.grow.has-err {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.gpic {
+  position: relative;
+  flex: 0 0 clamp(150px, 42%, 240px);
+  align-self: flex-start;
+}
+.gbadge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--gold);
+  color: #1b1405;
+  font: 800 0.8rem var(--ui);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.gcard {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 450 / 629;
+  border-radius: 4.5%;
+  overflow: hidden;
+  border: 2px solid rgba(0, 0, 0, 0.6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  background: var(--card);
+  color: var(--cardink);
+}
+.gcard img.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gcard.noart {
+  display: flex;
+  flex-direction: column;
+  padding: 8%;
+  gap: 6px;
+  container-type: inline-size;
+}
+.gcard.noart .gh {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 700 9cqw var(--font);
+}
+.gcard.noart .gh i {
+  font-style: normal;
+  background: #fff;
+  border-radius: 50%;
+  width: 1.6em;
+  height: 1.6em;
+  display: grid;
+  place-items: center;
+  border: 2px solid #8a7a52;
+}
+.gcard.noart .gt {
+  font: 6cqw var(--ui);
+  color: #5d5233;
+}
+.gcard.noart .gx {
+  flex: 1;
+  font: 6.2cqw/1.3 var(--ui);
+  white-space: pre-line;
+}
+.gcard.noart .gf {
+  display: flex;
+  justify-content: space-between;
+  font: 700 8cqw var(--font);
+}
+.gcard.noart .gf em {
+  font: 5cqw var(--ui);
+  color: #7a6a44;
+}
+.ginfo {
+  min-width: 0;
+  flex: 1;
+}
+.ginfo h3 {
+  font: 700 1.35rem/1.2 var(--font);
+  margin: 0 0 10px;
+}
+.ginfo dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 14px;
+  margin: 0 0 12px;
+  font: 0.85rem/1.4 var(--ui);
+}
+.ginfo dt {
+  color: var(--mut);
+}
+.ginfo dd {
+  margin: 0;
+}
+.gtext {
+  white-space: pre-line;
+  font: 0.9rem/1.5 var(--ui);
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.gtext b.b {
+  color: #8ea2ff;
+}
+.gtext b.r {
+  color: #ff7d7f;
+}
+.gtext b.g {
+  color: #6fd68a;
+}
+.gerr {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--gold);
+  background: rgba(232, 187, 78, 0.12);
+  font: 0.85rem/1.4 var(--ui);
+}
+.gerr b {
+  color: var(--gold);
+}
+.gerr ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.gerr em {
+  font-style: normal;
+  font-weight: 700;
+}
+.gerr span {
+  color: var(--mut);
+}
+@media (max-width: 640px) {
+  .lhero {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  .lfan {
+    align-self: center;
+    flex: none;
+    width: min(78vw, 320px);
+    height: min(66vw, 270px);
+  }
+  .lopts {
+    grid-template-columns: 1fr;
+  }
+  .grow {
+    flex-direction: column;
+  }
+  .gpic {
+    flex-basis: auto;
+    width: min(70%, 260px);
+    align-self: center;
+  }
+}
+.suhome {
+  float: right;
+  align-self: flex-end;
+  flex: none;
+  width: auto !important;
+  margin: 0 0 6px 8px;
+}
 </style></head><body>
 <div id="pv" aria-hidden="true"></div>
 <a class="skip" href="#board">Skip to the game board</a>
@@ -14415,6 +14760,8 @@ let S = GQ.newGame(),
     err: false,
     tests: '',
     start: true,
+    view: 'home',
+    cardFilter: 'all',
     first: true,
     aiStop: false,
     paused: false,
@@ -17722,6 +18069,7 @@ addEventListener('resize', () => {
 // restores focus, runs the animations (fx.js), auto-passes Effect Windows when Swift prompt is off,
 // and lets the AI take its turn.
 function render() {
+  if (ui.view !== 'game') return landingRender();
   fxSnap();
   PLAYSET = new Set();
   try {
@@ -18122,7 +18470,7 @@ function setupDlg() {
     `<label class="nf" for="${id}"><span>${l}</span><input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${v}" aria-describedby="${id}-h"></label><span id="${id}-h" class="hint">${hint}</span>`;
   const chk = (id, on, l, hint) =>
     `<label class="cf"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${l}${hint ? `<small>${hint}</small>` : ''}</span></label>`;
-  return `<div id="start" role="dialog" aria-modal="true" aria-labelledby="su-t"><div class="box" id="suf" role="group" aria-labelledby="su-t"><h2 id="su-t">New game</h2>
+  return `<div id="start" role="dialog" aria-modal="true" aria-labelledby="su-t"><div class="box" id="suf" role="group" aria-labelledby="su-t"><button type="button" class="suhome" data-g="view" data-to="home">Home</button><h2 id="su-t">New game</h2>
  ${ui.rejoin ? `<div class="rejoin"><div><b>Online game in progress</b><span>Room ${esc(ui.rejoin.sess.code)}, you are Player ${ui.rejoin.me + 1}.</span></div><button type="button" class="pri" data-g="rejoin">Rejoin</button><button type="button" data-g="forget">Forget</button></div>` : ''}
  <div class="sutabs" role="tablist"><button type="button" role="tab" data-sutab="play" aria-selected="${tab === 'play'}">Players</button><button type="button" role="tab" data-sutab="rules" aria-selected="${tab === 'rules'}">Rules &amp; decks</button></div>
  <div class="supanel" data-supanel="play" ${tab === 'play' ? '' : 'hidden'}>
@@ -18968,6 +19316,16 @@ document.addEventListener('click', e => {
         LS.set('gq.hc', ui.hc);
         render();
       };
+    if (g === 'view') {
+      ui.view = d.to;
+      if (d.to === 'game') document.title = 'Quest Fingering A';
+      hidePv();
+      return render();
+    }
+    if (g === 'cardfilter') {
+      ui.cardFilter = d.f;
+      return render();
+    }
     if (g === 'capflip') {
       const i = +d.pi;
       ui.capFlip[i] = !ui.capFlip[i];
@@ -19282,6 +19640,155 @@ CARD ART: put PNGs in a folder named art next to this file, named after the CARD
 ACCESSIBILITY: all controls are buttons or form fields with labels; cards are focusable (Tab, then Enter or Space); Esc cancels targeting or closes dialogs; status changes are announced; Menu > Display has A-/A+ text size, Cards -/+ card size and a High contrast theme (saved in this browser).
 EDIT (Menu > Debug > Show manual edit buttons): +/- buttons for Treasure, Keep, Aether, Destination current/max; card inspector toggles Rested/attacked, damage, zone moves; export JSON to the box, edit, Load; Deck list JSON edits the deck (applies on New game; add "blk":true for a Blocker). Older saves are migrated when loaded.
 PROVISIONAL (Config): Player 1 Rested Crystals, one attack per Hire, attackers Rest, autoPay, hand size, draw, Aether gain, block reciprocity. Descend cost, Captain effects and Aether spending are manual.`;
+// LANDING PAGE and CARD LIST. ui.view is 'home' (the landing page), 'cards' (every card) or 'game' (the simulator).
+// render() hands the whole screen to landingRender() unless the view is 'game'.
+
+const LAND_FIELDS = {
+  cost: 'Cost',
+  str: 'Strength',
+  tp: 'TP',
+  name: 'Name',
+  trait: 'Trait',
+  text: 'Rules text',
+};
+const LAND_TYPES = {
+  hire: 'Hire',
+  action: 'Action',
+  sustainable: 'Sustainable',
+  equipment: 'Equipment',
+  cap: 'Captain',
+};
+const LAND_FILTERS = [
+  ['all', 'All'],
+  ['hire', 'Hires'],
+  ['action', 'Actions'],
+  ['sustainable', 'Sustainables'],
+  ['equipment', 'Equipment'],
+  ['cap', 'Captain'],
+  ['errata', 'With errata'],
+];
+// Colours the [Keywords] in rules text, as the card overlay does.
+const landKw = t =>
+  esc(t).replace(/\[([^\]]+)\]/g, (m, k) => {
+    const l = k.toLowerCase();
+    return `<b class="${l === 'once per turn' ? 'r' : /counter attack|auto/.test(l) ? 'g' : 'b'}">[${k}]</b>`;
+  });
+// Every card of the red deck, in cost order, with the Captain as two cards (front, then Descended).
+function landCards() {
+  const deck = GQ.DEF.decks.mordanis,
+    out = [];
+  deck
+    .map(e => ({ e, c: GQ.CARD[e.no] }))
+    .filter(x => x.c)
+    .sort((a, b) =>
+      a.c.cap ? -1 : b.c.cap ? 1 : a.c.cost - b.c.cost || a.c.no.localeCompare(b.c.no)
+    )
+    .forEach(({ e, c }) => {
+      if (c.cap) {
+        out.push({ card: Object.assign({}, c, { type: 'cap' }), n: e.n || 1, side: 'front' });
+        out.push({
+          card: Object.assign({}, c, { type: 'cap', flipped: true }),
+          n: e.n || 1,
+          side: 'back',
+        });
+      } else out.push({ card: c, n: e.n || 1 });
+    });
+  return out;
+}
+// The picture of a card (with the errata overlay), or a plain text face when the card has no art yet.
+function landFace(c) {
+  const k = artKeys(c).find(x => ART.map[x]),
+    dis = c.cap ? (c.flipped ? c.backName : c.frontName) || c.name : c.name;
+  if (k)
+    return `<div class="gcard"><img class="art" alt="${esc(dis)}" src="${ART.map[k]}">${errataH(c)}</div>`;
+  const stats =
+    c.type === 'hire' || c.cap
+      ? `<span>${c.cap ? (c.flipped ? c.back : c.front) + ' bonus' : c.str}</span>`
+      : '';
+  return `<div class="gcard noart"><div class="gh"><i>${c.cost}</i><b>${esc(dis)}</b></div><div class="gt">${LAND_TYPES[c.type] || ''}${c.tribe ? ' · ' + esc(c.tribe) : ''}</div><div class="gx">${landKw(landText(c))}</div><div class="gf">${stats}<em>no art yet</em></div></div>`;
+}
+const landText = c =>
+  c.cap
+    ? c.flipped
+      ? c.btext
+      : c.ftext
+    : c.ab && c.type === 'hire'
+      ? c.ab.map(a => a.text).join('\n\n')
+      : c.text || '';
+// One row of the list: picture on the left, every fact on the right.
+function landRow(x, filt) {
+  const c = x.card,
+    er = ERRATA[c.no + (c.flipped ? '-b' : '')],
+    name = c.cap ? (c.flipped ? c.backName : c.frontName) || c.name : c.name,
+    hire = c.type === 'hire',
+    facts = [
+      ['Number', c.no + (c.cap ? (c.flipped ? ' (Descended side)' : ' (front side)') : '')],
+      ['Type', (LAND_TYPES[c.type] || c.type) + (c.timing ? ', ' + c.timing : '')],
+      ['Colour', c.col ? c.col[0].toUpperCase() + c.col.slice(1) : c.cap ? 'Red' : '-'],
+      [
+        'Cost',
+        c.cap && c.flipped
+          ? 'Descend ' + c.descend
+          : c.cap
+            ? c.cost + ', Descend ' + c.descend
+            : c.cost,
+      ],
+      hire || c.cap ? ['Strength', c.str] : null,
+      hire || c.cap ? ['TP', c.tp === undefined ? '2' : c.tp] : null,
+      c.eq ? ['Equip cost', c.eq] : null,
+      c.tribe ? ['Trait', c.tribe] : null,
+      ['In the deck', '×' + x.n],
+    ].filter(Boolean);
+  const eb = er
+    ? `<div class="gerr" role="note"><b>Errata in the simulator</b><ul>${Object.keys(er)
+        .map(
+          f =>
+            `<li>${LAND_FIELDS[f] || f}: <em>${f === 'text' ? 'rewritten' : esc(er[f])}</em></li>`
+        )
+        .join(
+          ''
+        )}</ul><span>${errataOn() ? 'The picture shows the old print; the new values are drawn over it.' : 'The overlay is off, so you see the original picture.'}</span></div>`
+    : '';
+  return `<article class="grow ${er ? 'has-err' : ''}" aria-label="${esc(name)}"><div class="gpic">${er ? '<span class="gbadge">Errata</span>' : ''}${landFace(c)}</div>
+  <div class="ginfo"><h3>${esc(name)}</h3><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+  <div class="gtext">${landKw(landText(c))}</div>${eb}</div></article>`;
+}
+function landCardsHtml() {
+  const f = ui.cardFilter || 'all',
+    all = landCards(),
+    list = all.filter(x =>
+      f === 'all'
+        ? true
+        : f === 'errata'
+          ? ERRATA[x.card.no + (x.card.flipped ? '-b' : '')]
+          : x.card.type === f
+    ),
+    ne = all.filter(x => ERRATA[x.card.no + (x.card.flipped ? '-b' : '')]).length;
+  return `<div class="land lcards"><header class="lbar"><button data-g="view" data-to="home">Home</button><h2>Cards</h2>
+  <div class="lfil" role="group" aria-label="Show">${LAND_FILTERS.map(([k, l]) => `<button data-g="cardfilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
+  <button data-g="errata" aria-pressed="${errataOn()}" title="Draws corrected numbers or text over card images that have not been redrawn yet">Errata overlay: ${errataOn() ? 'On' : 'Off'}</button></header>
+  <p class="lnote">The red deck: Mordanis, the Captain, and 50 other cards. ${ne} card${ne === 1 ? '' : 's'} listed here ${ne === 1 ? 'has' : 'have'} an errata in the simulator: the rules are already changed and the picture is patched until new art arrives.</p>
+  <div class="glist">${list.map(x => landRow(x)).join('') || '<p class="lnote">No cards match.</p>'}</div></div>`;
+}
+function landHomeHtml() {
+  const fan = ['st01-004', 'st01-001', 'st01-010']
+    .map((k, i) => (ART.map[k] ? `<img class="fan f${i}" alt="" src="${ART.map[k]}">` : ''))
+    .join('');
+  const going = !ui.start && S.winner === null && S.turn > 1;
+  return `<div class="land lhome"><div class="lhero"><div class="ltitle"><h2>Grand Quest</h2><p>A playtest simulator for the card game. Try the red starter deck against a computer player, a friend, or watch two AIs play.</p></div><div class="lfan" aria-hidden="true">${fan}</div></div>
+  <nav class="lopts" aria-label="Where to go"><button class="lopt play" data-g="view" data-to="game"><b>${going ? 'Back to the game' : 'Play'}</b><span>${going ? 'Pick up the game in progress.' : 'Start a game: against the AI, hotseat, AI versus AI or online.'}</span></button>
+  <button class="lopt" data-g="view" data-to="cards"><b>Cards</b><span>Every card in the deck with its full text, and which ones carry an errata.</span></button></nav>
+  <footer>Quest Fingering A</footer></div>`;
+}
+function landingRender() {
+  hidePv();
+  const old = document.querySelector('#app .land'),
+    top = old ? old.scrollTop : 0;
+  $('app').innerHTML = ui.view === 'cards' ? landCardsHtml() : landHomeHtml();
+  const n = document.querySelector('#app .land');
+  if (n) n.scrollTop = top;
+  document.title = ui.view === 'cards' ? 'Cards · Quest Fingering A' : 'Quest Fingering A';
+}
 // STARTUP. Runs last: applies saved preferences, checks for an invite link or a saved online game to rejoin,
 // then draws the first screen.
 
@@ -19305,6 +19812,7 @@ applyPrefs();
     }
   }
 }
+ui.view = ui.rejoin || ui.net || /#play/i.test(location.hash) ? 'game' : 'home';
 render();
 artLoad();
 </script></body></html>

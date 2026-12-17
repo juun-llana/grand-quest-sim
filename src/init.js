@@ -21,5 +21,6 @@ applyPrefs();
     }
   }
 }
+ui.view = ui.rejoin || ui.net || /#play/i.test(location.hash) ? 'game' : 'home';
 render();
 artLoad();
