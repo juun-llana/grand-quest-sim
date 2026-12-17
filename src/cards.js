@@ -254,7 +254,12 @@ function showPv(id, x) {
     return;
   }
   const c = f.z === 'capz' && ui.capFlip[f.pi] ? Object.assign({}, f.c, { flipped: true }) : f.c;
-  el.innerHTML = `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv')}</div><div class="pvt">${pvText(c, f)}</div>${f.z === 'capz' ? `<button type="button" class="flipb pvf" data-g="capflip" data-pi="${f.pi}" data-cid="${f.c.id}" aria-pressed="${!!ui.capFlip[f.pi]}" title="Look at the other side of the Captain">Flip</button>` : ''}`;
+  /* A Captain's two sides have different text lengths: both are laid in the same grid cell and the other side is hidden, so the preview (and the Flip button) never changes size when flipping */
+  const pvt =
+    f.z === 'capz'
+      ? `<div class="pvt pvst"><div class="${ui.capFlip[f.pi] ? 'ph' : ''}">${pvText(Object.assign({}, f.c, { flipped: false }), f)}</div><div class="${ui.capFlip[f.pi] ? '' : 'ph'}">${pvText(Object.assign({}, f.c, { flipped: true }), f)}</div></div>`
+      : `<div class="pvt">${pvText(c, f)}</div>`;
+  el.innerHTML = `<div class="pvc">${cardH(Object.assign({}, c, { rested: false, att: false }), 'pv')}</div>${pvt}${f.z === 'capz' ? `<button type="button" class="flipb pvf" data-g="capflip" data-pi="${f.pi}" data-cid="${f.c.id}" aria-pressed="${!!ui.capFlip[f.pi]}" title="Look at the other side of the Captain">Flip</button>` : ''}`;
   el.className =
     'on' + (f.z === 'capz' ? ' cap' : '') + (x !== undefined && x < innerWidth / 2 ? ' r' : '');
 }

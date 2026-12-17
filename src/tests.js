@@ -1467,7 +1467,7 @@ function runTests() {
       gs = GQ.newGame({}),
       gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] });
     ok(
-      '60 Cave Goblin (ST01-002): in the Mordanis deck as a vanilla red Hire, cost 1, Strength 400, TP 1 (5 at the default scale), tribe Goblin, no abilities or text; it replaces the placeholder Hire 1 (the deck is now 50 cards); the Ciradyn deck is untouched',
+      '60 Cave Goblin (ST01-002): in the Mordanis deck as a vanilla red Hire, cost 1, Strength 400, TP 1 (5 at the default scale), tribe Goblin, no abilities or text; it replaces the placeholder Hire 1 (the deck is now 50 cards); the Ciradyn deck has no Cave Goblin',
       cg.length === 2 &&
         cg.every(
           c =>
@@ -1486,8 +1486,7 @@ function runTests() {
           .every(c => c.tp === 5) &&
         !all(g).some(c => c.no === 'PH-HIRE-1') &&
         all(g).length === 50 &&
-        gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-1').length ===
-          4 &&
+        gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'ST01-002').length === 0 &&
         !gc.players[0].deck.some(c => c.no === 'ST01-002')
     );
   }
@@ -4944,6 +4943,26 @@ function runTests() {
       cap.frontName === 'Crimson Knight, Mordanis' &&
         cap.backName === 'Crimson Knight, Mordanis' &&
         /Flip this card over and play it to your Battleground/.test(cap.ftext)
+    );
+    const ch = GQ.CARD['ST02-002'],
+      gy = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0],
+      cir = GQ.CARD['ST02-001'];
+    ok(
+      '101 Ciradyn deck: Cloud Hatchling (ST02-002, yellow Beast, cost 1, 400 Strength, 1 TP, no text) replaces the placeholder cost-1 Hire (4 copies, deck still 40); both Ciradyn sides are named Gale Knight, Ciradyn and the back text says "Until the end of this turn"',
+      ch.cost === 1 &&
+        ch.str === 400 &&
+        ch.tp === 1 &&
+        ch.tribe === 'Beast' &&
+        ch.col === 'yellow' &&
+        !ch.text &&
+        gy.deck.concat(gy.hand).filter(c => c.no === 'ST02-002').length === 4 &&
+        gy.deck.concat(gy.hand).filter(c => c.no === 'PH-HIRE-1').length === 0 &&
+        gy.deck.length + gy.hand.length === 40 &&
+        cir.frontName === 'Gale Knight, Ciradyn' &&
+        cir.backName === 'Gale Knight, Ciradyn' &&
+        /^\[Main\] \[Once Per Turn\] \(1\) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength\.$/.test(
+          cir.btext
+        )
     );
   }
   return R.join('\n');

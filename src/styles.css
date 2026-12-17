@@ -4280,7 +4280,11 @@ body.mob .mctl .swt {
   padding-left: 1.6cqw;
   background: linear-gradient(#b6aa91, #b2a98f 50%, #afa58a);
   color: #f4efe0;
-  font: 800 3.9cqw/1 'Arial Narrow', 'Trebuchet MS', Arial, sans-serif;
+  font:
+    800 3.9cqw/1 'Arial Narrow',
+    'Trebuchet MS',
+    Arial,
+    sans-serif;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   text-shadow: 0 0.2cqw 0 rgba(0, 0, 0, 0.45);
@@ -4290,7 +4294,10 @@ body.mob .mctl .swt {
   padding-left: 1.2cqw;
   background: linear-gradient(#a30e0e, #990d0d 50%, #8e0a0a);
   color: #f4efe0;
-  font: 700 2.7cqw/1 'Arial Narrow', Arial, sans-serif;
+  font:
+    700 2.7cqw/1 'Arial Narrow',
+    Arial,
+    sans-serif;
 }
 .erx .ex-text {
   align-items: flex-start;
@@ -4300,7 +4307,11 @@ body.mob .mctl .swt {
   background:
     radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.17) 100%),
     linear-gradient(#e2e1e1, #f4f4f4 22%, #fefefe 48%, #f1f1f1 74%, #d8d8d8);
-  font: 700 2.95cqw/1.28 'Arial Narrow', Arial, Helvetica, sans-serif;
+  font:
+    700 2.95cqw/1.28 'Arial Narrow',
+    Arial,
+    Helvetica,
+    sans-serif;
   text-align: left;
 }
 .erx .ex-text b {
@@ -4325,6 +4336,15 @@ body.mob .mctl .swt {
 }
 #pv.cap {
   pointer-events: auto;
+}
+.pvst {
+  display: grid;
+}
+.pvst > div {
+  grid-area: 1 / 1;
+}
+.pvst > .ph {
+  visibility: hidden;
 }
 #pv .pvf {
   display: block;

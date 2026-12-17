@@ -506,6 +506,18 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST02-002 Cloud Hatchling (yellow): vanilla cost-1 Hire. It replaces the placeholder cost-1 Hire (same 4 copies). */
+  const CLOUD = {
+    name: 'Cloud Hatchling',
+    no: 'ST02-002',
+    type: 'hire',
+    cost: 1,
+    str: 400,
+    tp: 1,
+    col: 'yellow',
+    tribe: 'Beast',
+    n: 4,
+  };
   const SEVER = {
     name: 'Severance',
     no: 'PH-SEVER',
@@ -520,8 +532,13 @@ const GQ = (() => {
   };
   // The Ciradyn (yellow) deck. Still a placeholder: plain Hires, Radiant Fox, Severance, Initiates and its Captain.
   const DECK_C = HIRES8.map(h =>
-    h.cost === 2 ? Object.assign({}, h, { n: h.n - FOX.n }) : h
+    h.cost === 1
+      ? Object.assign({}, h, { n: 0 })
+      : h.cost === 2
+        ? Object.assign({}, h, { n: h.n - FOX.n })
+        : h
   ).concat([
+    CLOUD,
     FOX,
     SEVER,
     { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 4 },
@@ -544,7 +561,7 @@ const GQ = (() => {
       ftext:
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: The chosen hire does not deal combat damage this turn.\n[Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.",
       btext:
-        "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: The chosen hire does not deal combat damage this turn and gets -100 strength.",
+        "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
   // CARD REGISTRY: every card, looked up by its CARD NUMBER (CARD['ST01-004'] is Lava Bat).
