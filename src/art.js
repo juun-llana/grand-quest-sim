@@ -43,8 +43,32 @@ async function artLoad() {
         const q = st.getAll();
         q.onsuccess = () => r(q.result);
       });
+    const kv = {};
     ks.forEach((k, i) => {
-      ART.map[k] = vs[i];
+      kv[k] = vs[i];
+    });
+    // Once: art you added before Crush the Weak got ST01-015 moves up with its card (Lava Slide 016, Castle 017, Sword 018).
+    if (!LS.get('gq.artRenum', false)) {
+      LS.set('gq.artRenum', true);
+      const moves = [
+        ['st01-017', 'st01-018'],
+        ['st01-016', 'st01-017'],
+        ['st01-015', 'st01-016'],
+        ['temp-crush', 'st01-015'],
+      ].filter(([o]) => kv[o] !== undefined);
+      if (moves.length) {
+        const w = db.transaction('img', 'readwrite').objectStore('img');
+        moves.forEach(([o, n]) => {
+          const v = kv[o];
+          delete kv[o];
+          kv[n] = v;
+          w.delete(o);
+          w.put(v, n);
+        });
+      }
+    }
+    Object.keys(kv).forEach(k => {
+      ART.map[k] = kv[k];
     });
     render();
   } catch (e) {

@@ -63,7 +63,7 @@ never the name, anywhere the code needs to point at a card: target rules (`no` /
 art file names (`art/st01-004.png`; the card name still works as a fallback), deck lists and tests.
 `GQ.CARD['ST01-004']` returns a card's definition. The game refuses to load if a card has no number or two
 cards share one, and tests 71a to 71f check this. Numbers starting `PH-` are placeholders for cards that do not
-exist yet, and `TEMP-` marks a number that still has to be filled in (Crush the Weak is `TEMP-CRUSH`).
+exist yet. A `TEMP-` number would mark a card whose real number is not known yet (there are none now).
 Names can still be changed freely: they are only what the player reads.
 
 

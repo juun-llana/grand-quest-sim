@@ -74,11 +74,11 @@ const GQ = (() => {
     ],
   };
   // The old placeholder action card (kept for the generic decks and older saved games).
-  // ST01-016 Lavalin Castle (red Sustainable, cost 3): lives in the Camp. When one of your cards gets +Strength from
+  // ST01-017 Lavalin Castle (red Sustainable, cost 3): lives in the Camp. When one of your cards gets +Strength from
   // one of your card effects, you may rest it to Recover that much damage on your Destination. It readies on your turn.
   const CASTLE = {
     name: 'Lavalin Castle',
-    no: 'ST01-016',
+    no: 'ST01-017',
     type: 'sustainable',
     cost: 3,
     col: 'red',
@@ -102,7 +102,7 @@ const GQ = (() => {
   /* Mordanis kill spell: power decides what you can remove */
   const CRUSH = {
     name: 'Crush the Weak',
-    no: 'TEMP-CRUSH', // TEMPORARY: replace with the real card number
+    no: 'ST01-015',
     type: 'action',
     cost: 3,
     n: 2,
@@ -238,7 +238,7 @@ const GQ = (() => {
         cond: [{ c: 'byYou' }],
         targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire', str: { max: 700 }, opt: true } },
         effect: [{ op: 'destroy', to: 't1' }],
-        text: "[Auto] [Once Per Turn] When this card's strength is increased by your card's effect, choose up to 1 hire in your opponent's Battleground with 700 or less strength: Destroy the chosen hire.",
+        text: '[Auto] [Once Per Turn] When this card’s strength is increased by your card’s effect, choose up to 1 hire in your opponent’s Battleground with 700 or less strength: Destroy the chosen hire.',
       },
     ],
   };
@@ -262,7 +262,7 @@ const GQ = (() => {
         who: 'ally',
         cond: [{ c: 'evSrc', cap: true, no: 'ST01-001', owner: 'you' }],
         effect: [{ op: 'strength', n: 200, to: 'self' }],
-        text: "[Auto] When your card's strength is increased by your “Mordanis” Captain's effect: This card gains +200 strength until the end of this turn.",
+        text: '[Auto] When your card\'s strength is increased by your "Mordanis" Captain\'s effect: This card gains +200 strength until the end of this turn.',
       },
     ],
   };
@@ -371,7 +371,7 @@ const GQ = (() => {
       { op: 'keyword', kw: 'blocker', to: 't1', until: 'oppEnd' },
     ],
   };
-  /* ST01-015 Lava Slide (red Action, Flame): [Main] choose up to 2 Hires on your opponent's field with 1000 or less Strength: destroy them. "Up to 2" is modelled as one required target plus one optional, different second target. 2 copies; Crush the Weak was cut from 4 to 2 to keep the deck at 50. */
+  /* ST01-016 Lava Slide (red Action, Flame): [Main] choose up to 2 Hires on your opponent's field with 1000 or less Strength: destroy them. "Up to 2" is modelled as one required target plus one optional, different second target. 2 copies; Crush the Weak was cut from 4 to 2 to keep the deck at 50. */
   const SLIDE = {
     name: 'Lava Slide',
     type: 'action',
@@ -379,7 +379,7 @@ const GQ = (() => {
     n: 2,
     col: 'red',
     tribe: 'Flame',
-    no: 'ST01-015',
+    no: 'ST01-016',
     timing: 'main',
     text: "[Main] Choose up to 2 hires on your opponent's field with 1000 or less strength: Destroy the chosen hires.",
     tg: {
@@ -399,7 +399,7 @@ const GQ = (() => {
     n: 2,
     col: 'red',
     tribe: 'Knight/Flame',
-    no: 'ST01-017',
+    no: 'ST01-018',
     eqTg: { col: 'red' },
     text: '[Equip 2] - Red hire.\n\n[Permanent] The equipped card has +300 strength.',
     ab: [
@@ -465,10 +465,10 @@ const GQ = (() => {
         descend: 5,
         no: 'ST01-001',
         frontName: 'Crimson Knight, Mordanis',
-        backName: 'Mordanis | Crimson Knight',
+        backName: 'Crimson Knight, Mordanis',
         tribe: 'Human/Knight',
         ftext:
-          '[Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +200 strength until the end of this turn.\n\n[Descend] (5): Flip this card over, play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.',
+          '[Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +200 strength until the end of this turn.\n[Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.',
         btext:
           '[Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +300 strength until the end of this turn.',
       },
@@ -552,6 +552,8 @@ const GQ = (() => {
     if (!o) CARD[e.no] = e;
   });
   // The card number for a card name (only used to upgrade old saved games that predate card numbers).
+  // Numbers that were renumbered (Crush the Weak got ST01-015, pushing Lava Slide, Castle and Sword up one): old saves are fixed by name.
+  const RENUM = new Set(['TEMP-CRUSH', 'ST01-015', 'ST01-016', 'ST01-017', 'ST01-018']);
   const noOfName = nm => (Object.values(CARD).find(e => e.name === nm) || {}).no;
   // DEF = the default rule settings. Every New game starts from these; CFGNOTE (just below) explains each one.
   // The 'PROVISIONAL' ones are rules the designer has not finalised yet.
@@ -3689,7 +3691,8 @@ const GQ = (() => {
     // old saves: give every deck entry and card its card number (looked up by name, once)
     Object.values(c.decks).forEach(d =>
       d.forEach(e => {
-        if (!e.no) e.no = noOfName(e.cap && e.name === 'Captain' ? 'Mordanis' : e.name);
+        if (!e.no || RENUM.has(e.no))
+          e.no = noOfName(e.cap && e.name === 'Captain' ? 'Mordanis' : e.name);
       })
     );
     Object.values(c.decks).forEach(d =>
@@ -3703,7 +3706,7 @@ const GQ = (() => {
     (s.players || []).forEach(p =>
       ZONES.forEach(z =>
         (p[z] || []).forEach(x => {
-          if (!x.no) x.no = noOfName(x.cn || x.name);
+          if (!x.no || RENUM.has(x.no)) x.no = noOfName(x.cn || x.name);
           if (x.cap && !x.fx) {
             x.fx = 'boost';
             x.cn = 'Mordanis';

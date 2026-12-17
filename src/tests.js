@@ -2916,7 +2916,7 @@ function runTests() {
         );
       }
     }
-    /* 78: Lava Slide (ST01-015) */
+    /* 78: Lava Slide (ST01-016) */
     {
       const LS = GQ.CARDS.SLIDE,
         mkL2 = (strs, cry) => {
@@ -2945,20 +2945,20 @@ function runTests() {
         }
       };
       ok(
-        '78a Card data: Lava Slide ST01-015, red Flame Action, cost 5, Main, the printed text, 2 copies; Crush the Weak cut from 4 to 2 so the Mordanis deck stays at 50',
+        '78a Card data: Lava Slide ST01-016, red Flame Action, cost 5, Main, the printed text, 2 copies; Crush the Weak cut from 4 to 2 so the Mordanis deck stays at 50',
         !!LS &&
           LS.type === 'action' &&
           LS.cost === 5 &&
           LS.timing === 'main' &&
-          LS.no === 'ST01-015' &&
+          LS.no === 'ST01-016' &&
           LS.tribe === 'Flame' &&
           /up to 2 hires/.test(LS.text) &&
           (g => {
             const a = g.players[0].deck.concat(g.players[0].hand);
             return (
               a.length === 50 &&
-              a.filter(c => c.no === 'ST01-015').length === 2 &&
-              a.filter(c => c.no === 'TEMP-CRUSH').length === 2
+              a.filter(c => c.no === 'ST01-016').length === 2 &&
+              a.filter(c => c.no === 'ST01-015').length === 2
             );
           })(GQ.newGame({}))
       );
@@ -3072,7 +3072,7 @@ function runTests() {
               if (
                 a.t === 'activate' &&
                 GQ.tryFind(g, a.id) &&
-                GQ.tryFind(g, a.id).c.no === 'ST01-015'
+                GQ.tryFind(g, a.id).c.no === 'ST01-016'
               )
                 pl++;
               g = GQ.act(g, a);
@@ -3094,7 +3094,7 @@ function runTests() {
       }
     }
 
-    /* 79: Laval Sword (ST01-017) */
+    /* 79: Laval Sword (ST01-018) */
     {
       const SW = GQ.CARDS.SWORD,
         mkW = (col, str, dm) => {
@@ -3119,15 +3119,15 @@ function runTests() {
         const g = GQ.newGame({}),
           all = g.players[0].deck.concat(g.players[0].hand);
         ok(
-          '79a Deck data: Laval Sword ST01-017, red Equipment, cost 2, [Equip 2], 2 copies; the Mordanis deck stays at 50',
+          '79a Deck data: Laval Sword ST01-018, red Equipment, cost 2, [Equip 2], 2 copies; the Mordanis deck stays at 50',
           SW.type === 'equipment' &&
             SW.cost === 2 &&
             SW.eq === 2 &&
-            SW.no === 'ST01-017' &&
+            SW.no === 'ST01-018' &&
             SW.n === 2 &&
             SW.col === 'red' &&
             all.length === 50 &&
-            all.filter(q => q.no === 'ST01-017').length === 2
+            all.filter(q => q.no === 'ST01-018').length === 2
         );
       }
       {
@@ -4046,7 +4046,7 @@ function runTests() {
             e.tp === 2 &&
             e.tribe === 'Goblin' &&
             e.n === 4 &&
-            GQ.DEF.decks.mordanis.some(d => d.no === 'TEMP-CRUSH')
+            GQ.DEF.decks.mordanis.some(d => d.no === 'ST01-015')
         );
       }
       {
@@ -4517,9 +4517,9 @@ function runTests() {
       );
     }
   }
-  /* 90: Lavalin Castle (ST01-016) */
+  /* 90: Lavalin Castle (ST01-017) */
   {
-    const CE = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-016');
+    const CE = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-017');
     const setup = (n, dcur) => {
       const x = fxG({ destMax: 2000 });
       x.players[0].dest.cur = dcur;
@@ -4576,12 +4576,12 @@ function runTests() {
       const g = GQ.newGame({}),
         all = g.players[0].deck.concat(g.players[0].hand);
       ok(
-        '90a Deck data: Lavalin Castle ST01-016, red Sustainable, cost 3, 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
+        '90a Deck data: Lavalin Castle ST01-017, red Sustainable, cost 3, 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
         CE.type === 'sustainable' &&
           CE.cost === 3 &&
           CE.col === 'red' &&
           CE.n === 2 &&
-          all.filter(c => c.no === 'ST01-016').length === 2 &&
+          all.filter(c => c.no === 'ST01-017').length === 2 &&
           all.filter(c => c.no === 'ST01-002').length === 2 &&
           all.length === 50
       );
@@ -4665,11 +4665,11 @@ function runTests() {
       Object.values(byNo).every(n => n === 1)
     );
     ok(
-      '94c Real cards map number to name: ST01-001 Mordanis, ST01-004 Lava Bat, ST01-007 Charhound, ST01-017 Laval Sword',
+      '94c Real cards map number to name: ST01-001 Mordanis, ST01-004 Lava Bat, ST01-007 Charhound, ST01-018 Laval Sword',
       GQ.CARD['ST01-001'].name === 'Mordanis' &&
         GQ.CARD['ST01-004'].name === 'Lava Bat' &&
         GQ.CARD['ST01-007'].name === 'Charhound' &&
-        GQ.CARD['ST01-017'].name === 'Laval Sword'
+        GQ.CARD['ST01-018'].name === 'Laval Sword'
     );
     const g = GQ.newGame({});
     const cards = g.players.flatMap(p => [...p.deck, ...p.hand, ...p.capz]);
@@ -4898,6 +4898,51 @@ function runTests() {
     ok(
       '99a The rollout search AI (Smart) plays a whole game with only legal moves and reaches a winner',
       bad === 0 && g.winner !== null
+    );
+  }
+  /* 100: card numbers follow the official list; old saves are renumbered by name */
+  {
+    const nm = n => (GQ.CARD[n] || {}).name;
+    ok(
+      '100a Numbers: ST01-014 Fortification, 015 Crush the Weak, 016 Lava Slide, 017 Lavalin Castle, 018 Laval Sword; no TEMP number is left',
+      nm('ST01-014') === 'Fortification' &&
+        nm('ST01-015') === 'Crush the Weak' &&
+        nm('ST01-016') === 'Lava Slide' &&
+        nm('ST01-017') === 'Lavalin Castle' &&
+        nm('ST01-018') === 'Laval Sword' &&
+        !GQ.CARD['TEMP-CRUSH']
+    );
+    const old = GQ.newGame({}),
+      swap = {
+        'Lava Slide': 'ST01-015',
+        'Lavalin Castle': 'ST01-016',
+        'Laval Sword': 'ST01-017',
+        'Crush the Weak': 'TEMP-CRUSH',
+      };
+    old.cfg.decks.mordanis.forEach(e => {
+      if (swap[e.name]) e.no = swap[e.name];
+    });
+    old.players.forEach(p =>
+      p.deck.concat(p.hand).forEach(c => {
+        if (swap[c.name]) c.no = swap[c.name];
+      })
+    );
+    const m = GQ.migrate(old),
+      cards = m.players[0].deck.concat(m.players[0].hand);
+    ok(
+      '100b An old save with the old numbers (Slide 015, Castle 016, Sword 017, Crush TEMP-CRUSH) loads with the new ones',
+      cards.filter(c => c.name === 'Lava Slide').every(c => c.no === 'ST01-016') &&
+        cards.filter(c => c.name === 'Lavalin Castle').every(c => c.no === 'ST01-017') &&
+        cards.filter(c => c.name === 'Laval Sword').every(c => c.no === 'ST01-018') &&
+        cards.filter(c => c.name === 'Crush the Weak').every(c => c.no === 'ST01-015') &&
+        m.cfg.decks.mordanis.find(e => e.name === 'Lava Slide').no === 'ST01-016'
+    );
+    const cap = GQ.CARD['ST01-001'];
+    ok(
+      '100c Mordanis: both sides are named Crimson Knight, Mordanis, and the front text says "flip this card over and play it"',
+      cap.frontName === 'Crimson Knight, Mordanis' &&
+        cap.backName === 'Crimson Knight, Mordanis' &&
+        /Flip this card over and play it to your Battleground/.test(cap.ftext)
     );
   }
   return R.join('\n');

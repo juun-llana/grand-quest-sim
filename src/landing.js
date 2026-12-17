@@ -15,6 +15,7 @@ const LAND_TYPES = {
   sustainable: 'Sustainable',
   equipment: 'Equipment',
   cap: 'Captain',
+  destination: 'Destination',
 };
 const LAND_FILTERS = [
   ['all', 'All'],
@@ -23,6 +24,7 @@ const LAND_FILTERS = [
   ['sustainable', 'Sustainables'],
   ['equipment', 'Equipment'],
   ['cap', 'Captain'],
+  ['destination', 'Destination'],
   ['errata', 'With errata'],
 ];
 // Colours the [Keywords] in rules text, as the card overlay does.
@@ -31,16 +33,14 @@ const landKw = t =>
     const l = k.toLowerCase();
     return `<b class="${l === 'once per turn' ? 'r' : /counter attack|auto/.test(l) ? 'g' : 'b'}">[${k}]</b>`;
   });
-// Every card of the red deck, in cost order, with the Captain as two cards (front, then Descended).
+// Every card of the red deck in card-number order, with the Captain as two cards (front, then Descended) and the Destination last.
 function landCards() {
   const deck = GQ.DEF.decks.mordanis,
     out = [];
   deck
     .map(e => ({ e, c: GQ.CARD[e.no] }))
     .filter(x => x.c)
-    .sort((a, b) =>
-      a.c.cap ? -1 : b.c.cap ? 1 : a.c.cost - b.c.cost || a.c.no.localeCompare(b.c.no)
-    )
+    .sort((a, b) => a.c.no.localeCompare(b.c.no))
     .forEach(({ e, c }) => {
       if (c.cap) {
         out.push({ card: Object.assign({}, c, { type: 'cap' }), n: e.n || 1, side: 'front' });
@@ -51,6 +51,18 @@ function landCards() {
         });
       } else out.push({ card: c, n: e.n || 1 });
     });
+  // The red Destination, Volcanic Cavern. The official list gives it ST01-018, the same number as Laval Sword. Strength and TP come from the rule defaults.
+  out.push({
+    n: 1,
+    card: {
+      no: 'ST01-018',
+      name: 'Volcanic Cavern',
+      col: 'red',
+      type: 'destination',
+      str: GQ.DEF.destMax,
+      tp: GQ.DEF.threshold,
+    },
+  });
   return out;
 }
 // The picture of a card (with the errata overlay), or a plain text face when the card has no art yet.
@@ -60,42 +72,42 @@ function landFace(c) {
   if (k)
     return `<div class="gcard"><img class="art" alt="${esc(dis)}" src="${ART.map[k]}">${errataH(c)}</div>`;
   const stats =
-    c.type === 'hire' || c.cap
-      ? `<span>${c.cap ? (c.flipped ? c.back : c.front) + ' bonus' : c.str}</span>`
+    c.type === 'hire' || c.type === 'destination' || (c.cap && c.flipped)
+      ? `<span>${c.str}</span>`
       : '';
-  return `<div class="gcard noart"><div class="gh"><i>${c.cost}</i><b>${esc(dis)}</b></div><div class="gt">${LAND_TYPES[c.type] || ''}${c.tribe ? ' · ' + esc(c.tribe) : ''}</div><div class="gx">${landKw(landText(c))}</div><div class="gf">${stats}<em>no art yet</em></div></div>`;
+  return `<div class="gcard noart"><div class="gh"><i>${c.cap || c.type === 'destination' ? '-' : c.cost}</i><b>${esc(dis)}</b></div><div class="gt">${LAND_TYPES[c.type] || ''}${c.tribe ? ' · ' + esc(c.tribe) : ''}</div><div class="gx">${landKw(landText(c))}</div><div class="gf">${stats}<em>no art yet</em></div></div>`;
 }
 const landText = c =>
-  c.cap
-    ? c.flipped
-      ? c.btext
-      : c.ftext
-    : c.ab && c.type === 'hire'
-      ? c.ab.map(a => a.text).join('\n\n')
-      : c.text || '';
+  c.type === 'destination'
+    ? ''
+    : c.cap
+      ? c.flipped
+        ? c.btext
+        : c.ftext
+      : (c.armor ? '[Armor ' + c.armor + ']\n' : '') +
+        (c.kw && c.kw.includes('blocker') ? '[Blocker]\n' : '') +
+        (c.ab && c.type === 'hire' ? c.ab.map(a => a.text).join('\n') : c.text || '');
+// The errata entry of a card (the Destination shares its number with Laval Sword and has none).
+const landErr = c =>
+  c.type === 'destination' ? undefined : ERRATA[c.no + (c.flipped ? '-b' : '')];
 // One row of the list: picture on the left, every fact on the right.
 function landRow(x, filt) {
   const c = x.card,
-    er = ERRATA[c.no + (c.flipped ? '-b' : '')],
+    er = landErr(c),
     name = c.cap ? (c.flipped ? c.backName : c.frontName) || c.name : c.name,
     hire = c.type === 'hire',
+    dest = c.type === 'destination',
     facts = [
-      ['Number', c.no + (c.cap ? (c.flipped ? ' (Descended side)' : ' (front side)') : '')],
+      ['Number', c.no + (c.cap ? (c.flipped ? '-b' : '-f') : '')],
       ['Type', (LAND_TYPES[c.type] || c.type) + (c.timing ? ', ' + c.timing : '')],
       ['Colour', c.col ? c.col[0].toUpperCase() + c.col.slice(1) : c.cap ? 'Red' : '-'],
-      [
-        'Cost',
-        c.cap && c.flipped
-          ? 'Descend ' + c.descend
-          : c.cap
-            ? c.cost + ', Descend ' + c.descend
-            : c.cost,
-      ],
-      hire || c.cap ? ['Strength', c.str] : null,
-      hire || c.cap ? ['TP', c.tp === undefined ? '2' : c.tp] : null,
+      ['Cost', c.cap || dest ? '-' : c.cost],
+      c.cap && !c.flipped ? ['Descend', c.descend] : null,
+      hire || (c.cap && c.flipped) || dest ? ['Strength', c.str] : null,
+      hire || (c.cap && c.flipped) || dest ? ['TP', c.tp === undefined ? '2' : c.tp] : null,
       c.eq ? ['Equip cost', c.eq] : null,
       c.tribe ? ['Trait', c.tribe] : null,
-      ['In the deck', '×' + x.n],
+      dest ? null : ['In the deck', '×' + x.n],
     ].filter(Boolean);
   const eb = er
     ? `<div class="gerr" role="note"><b>Errata in the simulator</b><ul>${Object.keys(er)
@@ -109,19 +121,15 @@ function landRow(x, filt) {
     : '';
   return `<article class="grow ${er ? 'has-err' : ''}" aria-label="${esc(name)}"><div class="gpic">${er ? '<span class="gbadge">Errata</span>' : ''}${landFace(c)}</div>
   <div class="ginfo"><h3>${esc(name)}</h3><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-  <div class="gtext">${landKw(landText(c))}</div>${eb}</div></article>`;
+  ${landText(c) ? `<div class="gtext">${landKw(landText(c))}</div>` : ''}${eb}</div></article>`;
 }
 function landCardsHtml() {
   const f = ui.cardFilter || 'all',
     all = landCards(),
     list = all.filter(x =>
-      f === 'all'
-        ? true
-        : f === 'errata'
-          ? ERRATA[x.card.no + (x.card.flipped ? '-b' : '')]
-          : x.card.type === f
+      f === 'all' ? true : f === 'errata' ? landErr(x.card) : x.card.type === f
     ),
-    ne = all.filter(x => ERRATA[x.card.no + (x.card.flipped ? '-b' : '')]).length;
+    ne = all.filter(x => landErr(x.card)).length;
   return `<div class="land lcards"><header class="lbar"><button data-g="view" data-to="home">Home</button><h2>Cards</h2>
   <div class="lfil" role="group" aria-label="Show">${LAND_FILTERS.map(([k, l]) => `<button data-g="cardfilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
   <button data-g="errata" aria-pressed="${errataOn()}" title="Draws corrected numbers or text over card images that have not been redrawn yet">Errata overlay: ${errataOn() ? 'On' : 'Off'}</button></header>

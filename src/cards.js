@@ -67,7 +67,7 @@ const cardH = (c, key, big) => {
     board && hire ? S.players[c.o].camp.filter(q => q.type === 'equipment' && q.on === c.id) : [];
   const nm = cap ? capNm(c) : c.name,
     colc = c.col ? 'f-' + c.col : '';
-  const frame = `<div class="frame"><div class="fh"><span class="cost">${c.cost}</span><span class="fn">${esc(nm)}</span></div><div class="fa" aria-hidden="true">${GLYPH[cap ? 'cap' : c.type] || '◆'}</div><div class="ft">${hire ? `<span class="fs">${live}${c.dmg || st !== c.str ? `<small>/${st}</small>` : ''}</span><span class="tp">${c.tp}<i>TP</i></span>` : cap ? `<span class="fs2">Descend ${c.dc}</span>` : `<span class="fs2">${esc(c.type === 'action' ? 'Action' : c.type)}</span>`}</div>${c.text && !hire && !cap ? `<div class="ftx">${esc(c.text)}</div>` : ''}</div>`;
+  const frame = `<div class="frame"><div class="fh"><span class="cost">${cap ? '-' : c.cost}</span><span class="fn">${esc(nm)}</span></div><div class="fa" aria-hidden="true">${GLYPH[cap ? 'cap' : c.type] || '◆'}</div><div class="ft">${hire ? `<span class="fs">${live}${c.dmg || st !== c.str ? `<small>/${st}</small>` : ''}</span><span class="tp">${c.tp}<i>TP</i></span>` : cap ? `<span class="fs2">Descend ${c.dc}</span>` : `<span class="fs2">${esc(c.type === 'action' ? 'Action' : c.type)}</span>`}</div>${c.text && !hire && !cap ? `<div class="ftx">${esc(c.text)}</div>` : ''}</div>`;
   const ov = `<div class="ov">${pills.join('')}${hire ? `<div class="live">${live}${c.dmg || st !== c.str ? `<small>/${st}</small>` : ''}</div>` : ''}${c.dmg && hire ? `<div class="hp"><i style="width:${pct}%"></i></div>` : ''}${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}</div>`;
   const peeks = eqs
       .map((q, i) => `<div class="eqpeek" style="--i:${i + 1}">${cardH(q, 'att')}</div>`)
@@ -144,7 +144,7 @@ const pvText = (c, f) => {
     sc = delta > 0 ? 'up' : delta < 0 ? 'dn' : '';
   const gem = (lab, val, cls, sub) =>
     `<div class="gm ${cls || ''}"><span class="gl">${lab}</span><span class="gv">${val}</span>${sub ? `<span class="gs">${sub}</span>` : ''}</div>`;
-  const g = [gem('Cost', c.cost)];
+  const g = cap ? [] : [gem('Cost', c.cost)]; // a Captain has no cost (Descend is its cost)
   if (hire || (cap && c.flipped)) {
     g.push(
       gem(

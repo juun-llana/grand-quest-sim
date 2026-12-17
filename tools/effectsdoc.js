@@ -1,17 +1,28 @@
 // Writes GRAND-QUEST-EFFECTS.md. The card reference comes straight from the engine (GQ.CARD, the deck lists),
 // src/errata.js and src/art-data.js, so it cannot drift. The rules prose lives in this file: change it here.
 //   node tools/effectsdoc.js [out.md ...]     (always writes ./GRAND-QUEST-EFFECTS.md as well)
-const fs = require('fs'), path = require('path'), vm = require('vm');
-const root = path.join(__dirname, '..'), src = f => fs.readFileSync(path.join(root, 'src', f), 'utf8');
+const fs = require('fs'),
+  path = require('path'),
+  vm = require('vm');
+const root = path.join(__dirname, '..'),
+  src = f => fs.readFileSync(path.join(root, 'src', f), 'utf8');
 const ctx = {};
 vm.runInNewContext(src('engine.js') + ';this.GQ=GQ', ctx);
 vm.runInNewContext(src('errata.js') + ';this.E=ERRATA', ctx);
-const GQ = ctx.GQ, ERRATA = ctx.E;
-const artKeys = new Set([...src('art-data.js').matchAll(/^\s*'([\w-]+)':\s*'data:image/gm)].map(m => m[1]));
+const GQ = ctx.GQ,
+  ERRATA = ctx.E;
+const artKeys = new Set(
+  [...src('art-data.js').matchAll(/^\s*'([\w-]+)':\s*'data:image/gm)].map(m => m[1])
+);
 const NO = n => GQ.CARD[n];
 const tpOf = c => (c.tp !== undefined ? c.tp : Math.ceil(c.cost / 4));
 const cfg = GQ.newGame({}).cfg;
-const types = { hire: 'Hire', action: 'Action', sustainable: 'Sustainable', equipment: 'Equipment' };
+const types = {
+  hire: 'Hire',
+  action: 'Action',
+  sustainable: 'Sustainable',
+  equipment: 'Equipment',
+};
 
 // Implementation notes per card (what the engine does that the printed text does not say).
 const NOTES = {
@@ -66,36 +77,49 @@ const NOTES = {
     'Replaced Laval Sword Slash (same number). Strength and keyword grants use `until:"oppEnd"`: stored as `c.bo` (Strength) and `c.kwo` (keywords), cleared at the end of your opponent\'s next turn and when the Hire leaves play. Target key `col:"red"`. The +100 is a card effect, so it fires Mage, Charhound, Castle, Salem and Karis.',
     'AI (feature `fort`): tries the play on each of its Hires on a copy with the triggers settled, adds the value of any Hire the triggers destroy and a small bonus when its Destination is low with no other Blocker, and plays it only if that beats the best other line by more than 1. The generic kill-spell loop skips it.',
   ],
-  'ST01-015': [
+  'ST01-016': [
     'Two target slots: `t1` (required) and `t2` (`opt:true`, `distinct:"t1"`). Both `str.max 1000`, checked on selection and again on resolution. In the UI you pick the first target, then a second or "Choose no target".',
   ],
-  'ST01-016': [
+  'ST01-017': [
     '`strength` event on any of your cards raised by your own effect, optional, cost `restSelf`. `destination` op with `n:"ev"` = the Strength increase, capped at full health. Camp cards ready at the start of their controller\'s turn.',
     'AI heal rule (all heals, not just this card): no for an effect that does not heal its own Destination; no for a heal that changes nothing; yes when the Destination is above 0 or the heal reaches full; from 0 a partial heal only if it exceeds the strongest opposing Hire plus the Captain boost.',
   ],
-  'ST01-017': [
+  'ST01-018': [
     'Play it to the Camp for its cost, then pay Equip 2 to attach it to a red Hire (`eqTg:{col:"red"}`). It stays in the Camp if the wielder leaves and can be equipped again; it cannot be moved while attached.',
     'Passive `strength` +300 to the attached Hire (`c.pb`): it counts for survival and for every Strength threshold (Brute, Charhound, Lava Slide, Salem), but it is not a `strength` event, so it does not trigger Mage, Charhound, Castle, Salem or Karis. The official list says +500 strength; the sim uses +300 (errata). The older `dmgplus` passive (+damage dealt, `c.dp`) is still in the engine but no card uses it.',
     'AI: plays the Sword with 5+ spare Crystals and a red Hire, then equips its strongest red Hire, judged by re-planning the attack with the bonus (feature `equip`).',
   ],
-  'TEMP-CRUSH': [
-    'Placeholder generic removal. `t2` has `str:{maxOf:"t1"}`: the opposing Hire must have no more Strength than the Hire you chose. No real card number yet.',
+  'ST01-015': [
+    'Placeholder generic removal. `t2` has `str:{maxOf:"t1"}`: the opposing Hire must have no more Strength than the Hire you chose. Number ST01-015 (it was the placeholder TEMP-CRUSH).',
   ],
 };
 
 function cardSection(e) {
-  const c = e.card, side = e.side, key = c.no + (side === 'back' ? '-b' : '');
+  const c = e.card,
+    side = e.side,
+    key = c.no + (side === 'back' ? '-b' : '');
   const name = c.cap ? (side === 'back' ? c.backName : c.frontName) : c.name;
   const er = ERRATA[key];
   const keys = [c.no.toLowerCase() + (side === 'back' ? '-descended' : '')];
   const hasArt = keys.some(k => artKeys.has(k));
-  const out = [`### ${name} (${c.no}${side ? ', ' + (side === 'back' ? 'Descended side' : 'front') : ''})`];
+  const out = [
+    `### ${name} (${c.no}${side ? ', ' + (side === 'back' ? 'Descended side' : 'front') : ''})`,
+  ];
   const f = [];
   if (c.cap) {
-    f.push('Captain' + (side === 'back' ? '' : `, cost ${c.cost}, Descend ${c.descend}`), `Strength ${c.str}`, `TP ${tpOf(c)}`, `Trait ${c.tribe}`);
+    f.push(
+      'Captain, no cost' + (side === 'back' ? '' : `, Descend ${c.descend}`),
+      `Strength ${c.str}`,
+      `TP ${tpOf(c)}`,
+      `Trait ${c.tribe}`
+    );
   } else {
-    f.push(`${(c.col || 'colourless')[0].toUpperCase() + (c.col || 'colourless').slice(1)} ${types[c.type] || c.type}`, `cost ${c.cost}`);
-    if (c.type === 'hire') f.push(`Strength ${c.str}`, `TP ${tpOf(c)} (${tpOf(c) * cfg.tpScale} Treasure)`);
+    f.push(
+      `${(c.col || 'colourless')[0].toUpperCase() + (c.col || 'colourless').slice(1)} ${types[c.type] || c.type}`,
+      `cost ${c.cost}`
+    );
+    if (c.type === 'hire')
+      f.push(`Strength ${c.str}`, `TP ${tpOf(c)} (${tpOf(c) * cfg.tpScale} Treasure)`);
     if (c.eq) f.push(`Equip ${c.eq}`);
     if (c.tribe) f.push(`Trait ${c.tribe}`);
     if (c.timing) f.push(`timing ${c.timing}`);
@@ -104,27 +128,58 @@ function cardSection(e) {
     f.push(`${e.n} cop${e.n === 1 ? 'y' : 'ies'}`);
   }
   out.push(f.join(' · '));
-  const text = c.cap ? (side === 'back' ? c.btext : c.ftext) : c.ab && c.type === 'hire' ? c.ab.map(a => a.text).join('\n\n') : c.text;
-  if (text) out.push('', ...String(text).split('\n').map(l => (l ? '> ' + l : '>')));
+  const text = c.cap
+    ? side === 'back'
+      ? c.btext
+      : c.ftext
+    : c.ab && c.type === 'hire'
+      ? c.ab.map(a => a.text).join('\n\n')
+      : c.text;
+  if (text)
+    out.push(
+      '',
+      ...String(text)
+        .split('\n')
+        .map(l => (l ? '> ' + l : '>'))
+    );
   out.push('');
   for (const n of side === 'back' ? [] : NOTES[c.no] || []) out.push('- ' + n);
-  out.push(`- Art: ${hasArt ? 'printed art in the page' : 'none yet (text face)'}${c.no === 'ST01-014' ? ', but it is the old Laval Sword Slash picture' : ''}.`);
-  if (er) out.push(`- **Errata overlay:** ${Object.keys(er).map(k => (k === 'text' ? 'rules text' : k + ' ' + er[k])).join(', ')}. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in \`src/errata.js\`).`);
+  out.push(
+    `- Art: ${hasArt ? 'printed art in the page' : 'none yet (text face)'}${c.no === 'ST01-014' ? ', but it is the old Laval Sword Slash picture' : ''}.`
+  );
+  if (er)
+    out.push(
+      `- **Errata overlay:** ${Object.keys(er)
+        .map(k => (k === 'text' ? 'rules text' : k + ' ' + er[k]))
+        .join(
+          ', '
+        )}. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in \`src/errata.js\`).`
+    );
   out.push('');
   return out.join('\n');
 }
 
 const deck = GQ.DEF.decks.mordanis;
 const entries = [];
-deck.map(e => ({ e, c: NO(e.no) })).sort((a, b) => (a.c.cap ? -1 : b.c.cap ? 1 : a.c.cost - b.c.cost || a.c.no.localeCompare(b.c.no))).forEach(({ e, c }) => {
-  if (c.cap) { entries.push({ card: c, n: e.n || 1, side: 'front' }); entries.push({ card: c, n: e.n || 1, side: 'back' }); }
-  else entries.push({ card: c, n: e.n || 1 });
-});
+deck
+  .map(e => ({ e, c: NO(e.no) }))
+  .sort((a, b) => a.c.no.localeCompare(b.c.no))
+  .forEach(({ e, c }) => {
+    if (c.cap) {
+      entries.push({ card: c, n: e.n || 1, side: 'front' });
+      entries.push({ card: c, n: e.n || 1, side: 'back' });
+    } else entries.push({ card: c, n: e.n || 1 });
+  });
 const total = deck.reduce((a, e) => a + (e.n || 1), 0);
 const cir = GQ.DEF.decks.ciradyn;
 const table = deck
-  .map(e => NO(e.no)).filter(c => !c.cap).sort((a, b) => a.cost - b.cost || a.no.localeCompare(b.no))
-  .map(c => `| ${c.cost} | ${c.name} | ${c.no} | ${types[c.type]} | ${c.type === 'hire' ? c.str : ''} | ${c.type === 'hire' ? tpOf(c) : ''} | ${deck.find(e => e.no === c.no).n} |${ERRATA[c.no] ? ' errata' : ''}${artKeys.has(c.no.toLowerCase()) ? '' : ' no art'}`)
+  .map(e => NO(e.no))
+  .filter(c => !c.cap)
+  .sort((a, b) => a.no.localeCompare(b.no))
+  .map(
+    c =>
+      `| ${c.cost} | ${c.name} | ${c.no} | ${types[c.type]} | ${c.type === 'hire' ? c.str : ''} | ${c.type === 'hire' ? tpOf(c) : ''} | ${deck.find(e => e.no === c.no).n} |${ERRATA[c.no] ? ' errata' : ''}${artKeys.has(c.no.toLowerCase()) ? '' : ' no art'}`
+  )
   .join('\n');
 
 const doc = `# Grand Quest simulator: rules, effects and tools
@@ -224,8 +279,9 @@ ${cir.reduce((a, e) => a + (e.n || 1), 0)} cards, all placeholders: plain "Hire"
 
 ## 8. Open items
 
-- Missing art: Crush the Weak and Laval Sword; Fortification still shows the old Slash picture. Crush the Weak has no real number or wording.
-- Spreadsheet mismatches left alone: Laval Sword (+300 damage in the engine, "+500 strength" in your list) and the Mordanis back-side name and wording.
+- Missing art: Crush the Weak (ST01-015) and Laval Sword (ST01-018); Fortification still shows the old Slash picture. Brute, Burgin, Salem, Lava Slide, Fortification, the Sword and Mordanis (name, front text) are carried by the errata overlay until new art arrives.
+- The official list gives the Destination Volcanic Cavern the number ST01-018, the same as Laval Sword. The sim has no Destination cards yet (a Destination is a rule default: Strength 2000, goal 40); the Cards page lists it from those defaults.
+- The list and the sim agree on every card (checked 17 December). Only typography can differ from a printed image: Karis's quotes are curly on the picture and straight in the list.
 - Games run about 23 turns against the roughly 18 hoped for; the Treasure goal is the obvious lever.
 - Ideas not requested: a replay system (the engine is deterministic from a seed plus the action list), tuning the Standard AI weights by self-play, a log collector.
 - Rejected, not to be built: a game clock or Overtime, a breach-draw rule, a second marker or third starting Crystal, Gatewarden / Brace the Gate / Bulwark Mason, guaranteed income, partial Destination restore, a defensive Captain ability, a tempo cost, a second switch for [Optional] prompts.
@@ -234,11 +290,18 @@ ${cir.reduce((a, e) => a + (e.n || 1), 0)} cards, all placeholders: plain "Hire"
 
 - 15 Dec: Descended Mordanis 2 TP to 1 TP. Lavalin Castle cost 2 to 3.
 - Hires costing 5+ lowered 100 Strength (Brute 900, Burgin 1000, Salem 1100; scheme A tested in mirror against a step-size alternative).
+- 17 Dec: renumbered to follow the official list: Crush the Weak ST01-015, Lava Slide ST01-016, Lavalin Castle ST01-017, Laval Sword ST01-018 (old saves are fixed by name on load). The Sword gives +300 Strength. The Captain shows no cost.
 - Removal cheaper: Lava Slide 7 to 5, Crush the Weak 5 to 3. Goblin Brute destroys 900 or less (was 1000); Lava Slide 1000 or less (was 1100).
 - Laval Sword Slash replaced by Fortification.
 - Charhound: 900 to 800 Strength, +200 pump replaced by the kill trigger, then 500 to 700.
 - Mountain Ogre On Block +100 became +200 to match the print. Laval Captain follows the printed text (rest this card, recover all).
 - First player skips the first draw (P1 win rate 65.6% to 57.8% in a Standard mirror). Player 2 energy marker. Opening mulligan.
 `;
-const outs = [path.join(root, 'GRAND-QUEST-EFFECTS.md'), ...process.argv.slice(2).map(p => path.resolve(p))];
-for (const o of outs) { fs.writeFileSync(o, doc); console.log('wrote ' + o + ' (' + doc.split('\n').length + ' lines)'); }
+const outs = [
+  path.join(root, 'GRAND-QUEST-EFFECTS.md'),
+  ...process.argv.slice(2).map(p => path.resolve(p)),
+];
+for (const o of outs) {
+  fs.writeFileSync(o, doc);
+  console.log('wrote ' + o + ' (' + doc.split('\n').length + ' lines)');
+}
