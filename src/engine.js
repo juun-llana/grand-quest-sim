@@ -542,9 +542,9 @@ const GQ = (() => {
       backName: 'Gale Knight, Ciradyn',
       tribe: 'Archangel/Knight',
       ftext:
-        '[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: The chosen hire does not deal combat damage this turn.\n[Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.',
+        "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: The chosen hire does not deal combat damage this turn.\n[Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.",
       btext:
-        '[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: The chosen hire does not deal combat damage this turn and gets -100 strength.',
+        "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: The chosen hire does not deal combat damage this turn and gets -100 strength.",
     },
   ]);
   // CARD REGISTRY: every card, looked up by its CARD NUMBER (CARD['ST01-004'] is Lava Bat).
