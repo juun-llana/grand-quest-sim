@@ -10,16 +10,7 @@
 // the build stops if an errata cost, str or tp disagrees with the engine, so the picture can never lie about the rules.
 // When the new image arrives, put it in art-data.js and DELETE that card's line: nothing else is needed.
 // Players can switch every patch off under Menu > Display > Errata overlay to see the original images.
-const ERRATA = {
-  // Stat rule: Hires costing 5 or more are 100 Strength lower than the old curve (they already score 2 TP).
-  // Goblin Brute also destroys one less step: 900 or less (was 1000).
-  'ST01-010': {
-    str: 900,
-    text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with 900 or less strength: Destroy the chosen hire.",
-  },
-  'ST01-011': { str: 1100 },
-  'ST01-012': { str: 1000 },
-};
+const ERRATA = {};
 
 // Where each printed field sits on the 450 x 629 image (left, top, width, height in %).
 const ERR_AT = {

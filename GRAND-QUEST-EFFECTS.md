@@ -66,9 +66,9 @@ All cards are red. Stat rule: a vanilla Hire is cost x 200 + 200 Strength; decen
 | 4 | Charhound | ST01-007 | Hire | 800 | 1 | 4 |
 | 4 | Crimson Squire, Karis | ST01-008 | Hire | 900 | 1 | 2 |
 | 4 | Mountain Ogre | ST01-009 | Hire | 900 | 1 | 2 |
-| 5 | Goblin Brute | ST01-010 | Hire | 900 | 2 | 4 | errata
-| 6 | Crimson Tactician, Salem | ST01-011 | Hire | 1100 | 2 | 2 | errata
-| 6 | Burgin the Brute | ST01-012 | Hire | 1000 | 2 | 4 | errata
+| 5 | Goblin Brute | ST01-010 | Hire | 900 | 2 | 4 |
+| 6 | Crimson Tactician, Salem | ST01-011 | Hire | 1100 | 2 | 2 |
+| 6 | Burgin the Brute | ST01-012 | Hire | 1000 | 2 | 4 |
 | 1 | Blazing Parry | ST01-013 | Action |  |  | 4 |
 | 2 | Fortification | ST01-014 | Action |  |  | 2 |
 | 3 | Crush the Weak | ST01-015 | Action |  |  | 2 |
@@ -169,7 +169,6 @@ Red Hire · cost 5 · Strength 900 · TP 2 (10 Treasure) · Trait Goblin · 4 co
 
 - `recruit` trigger, optional, target `{owner:"opp", zone:"bg", type:"hire", str:{max:900}}`, Active or Rested. Checked against current Strength including bonuses. No legal target means the trigger never goes on the stack. AI says Yes and takes the strongest legal Hire.
 - Art: printed art in the page.
-- **Errata overlay:** str 900, rules text. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Crimson Tactician, Salem (ST01-011)
 Red Hire · cost 6 · Strength 1100 · TP 2 (10 Treasure) · Trait Human · 2 copies
@@ -178,7 +177,6 @@ Red Hire · cost 6 · Strength 1100 · TP 2 (10 Treasure) · Trait Human · 2 co
 
 - `strength` event, role target, who ally, condition `byYou`, optional, not once per turn: every +Strength from one of your effects asks again. -300 Strength until end of turn; a Hire at or below 0 is destroyed by the state check. AI prefers a Hire the -300 destroys, else the strongest.
 - Art: printed art in the page.
-- **Errata overlay:** str 1100. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Burgin the Brute (ST01-012)
 Red Hire · cost 6 · Strength 1000 · TP 2 (10 Treasure) · Trait Human/Knight · Armor 200 · 4 copies
@@ -188,7 +186,6 @@ Red Hire · cost 6 · Strength 1000 · TP 2 (10 Treasure) · Trait Human/Knight 
 - [Armor X]: this Hire takes X less combat damage (attacking, attacked or blocking). It never reduces effect damage and does not apply to Destinations. Stored as `c.armor`.
 - `attack` trigger, optional, may choose itself; Captains cannot be chosen.
 - Art: printed art in the page.
-- **Errata overlay:** str 1000. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Blazing Parry (ST01-013)
 Red Action · cost 1 · timing counter · 4 copies
@@ -277,7 +274,7 @@ Headless tools in `tools/`: `match.js N seed A B` (AIs std, aggro, smart, s2:K:m
 
 ## 8. Open items
 
-- Missing art: none for the red deck. Goblin Brute, Burgin and Salem are carried by the errata overlay (strength / text) until redrawn art arrives.
+- Missing art: none for the red deck. No card carries an errata overlay now (the overlay system stays available in errata.js).
 - The Destination Volcanic Cavern is ST01-019 in the official list. The sim has no Destination cards yet (a Destination is a rule default: Strength 2000, goal 40); the Cards page lists it from those defaults.
 - The list and the sim agree on every card (checked 17 December). Only typography can differ from a printed image: Karis's quotes are curly on the picture and straight in the list.
 - Games run about 23 turns against the roughly 18 hoped for; the Treasure goal is the obvious lever.
