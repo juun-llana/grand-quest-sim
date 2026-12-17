@@ -51,11 +51,11 @@ function landCards() {
         });
       } else out.push({ card: c, n: e.n || 1 });
     });
-  // The red Destination, Volcanic Cavern. The official list gives it ST01-018, the same number as Laval Sword. Strength and TP come from the rule defaults.
+  // The red Destination, Volcanic Cavern. ST01-019 in the official list. Strength and TP come from the rule defaults.
   out.push({
     n: 1,
     card: {
-      no: 'ST01-018',
+      no: 'ST01-019',
       name: 'Volcanic Cavern',
       col: 'red',
       type: 'destination',
@@ -87,7 +87,7 @@ const landText = c =>
       : (c.armor ? '[Armor ' + c.armor + ']\n' : '') +
         (c.kw && c.kw.includes('blocker') ? '[Blocker]\n' : '') +
         (c.ab && c.type === 'hire' ? c.ab.map(a => a.text).join('\n') : c.text || '');
-// The errata entry of a card (the Destination shares its number with Laval Sword and has none).
+// The errata entry of a card (the Destination has none).
 const landErr = c =>
   c.type === 'destination' ? undefined : ERRATA[c.no + (c.flipped ? '-b' : '')];
 // One row of the list: picture on the left, every fact on the right.

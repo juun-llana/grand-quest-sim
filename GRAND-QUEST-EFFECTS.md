@@ -283,7 +283,7 @@ Headless tools in `tools/`: `match.js N seed A B` (AIs std, aggro, smart, s2:K:m
 ## 8. Open items
 
 - Missing art: Crush the Weak (ST01-015) and Laval Sword (ST01-018); Fortification still shows the old Slash picture. Brute, Burgin, Salem, Lava Slide, Fortification, the Sword and Mordanis (name, front text) are carried by the errata overlay until new art arrives.
-- The official list gives the Destination Volcanic Cavern the number ST01-018, the same as Laval Sword. The sim has no Destination cards yet (a Destination is a rule default: Strength 2000, goal 40); the Cards page lists it from those defaults.
+- The Destination Volcanic Cavern is ST01-019 in the official list. The sim has no Destination cards yet (a Destination is a rule default: Strength 2000, goal 40); the Cards page lists it from those defaults.
 - The list and the sim agree on every card (checked 17 December). Only typography can differ from a printed image: Karis's quotes are curly on the picture and straight in the list.
 - Games run about 23 turns against the roughly 18 hoped for; the Treasure goal is the obvious lever.
 - Ideas not requested: a replay system (the engine is deterministic from a seed plus the action list), tuning the Standard AI weights by self-play, a log collector.
