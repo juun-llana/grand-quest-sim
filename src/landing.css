@@ -123,9 +123,9 @@
   top: 0;
   margin: calc(-1 * clamp(16px, 4vw, 48px)) calc(-1 * clamp(16px, 4vw, 48px)) 12px;
   padding: 12px clamp(16px, 4vw, 48px);
-  background: rgba(11, 17, 24, 0.94);
+  background: #0b1118;
   border-bottom: 1px solid var(--ln);
-  z-index: 5;
+  z-index: 20;
 }
 .lbar h2 {
   font: 700 1.5rem var(--font);
@@ -185,7 +185,7 @@
   top: -11px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 6;
+  z-index: 1;
   padding: 4px 10px;
   border-radius: 6px;
   background: var(--gold);
