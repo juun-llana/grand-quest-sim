@@ -1486,7 +1486,8 @@ function runTests() {
           .every(c => c.tp === 5) &&
         !all(g).some(c => c.no === 'PH-HIRE-1') &&
         all(g).length === 50 &&
-        gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'ST01-002').length === 0 &&
+        gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'ST01-002').length ===
+          0 &&
         !gc.players[0].deck.some(c => c.no === 'ST01-002')
     );
   }
@@ -4963,6 +4964,49 @@ function runTests() {
         /^\[Main\] \[Once Per Turn\] \(1\) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength\.$/.test(
           cir.btext
         )
+    );
+  }
+  {
+    const x = GQ.blank({ startCrystals: 4, threshold: 99 });
+    x.phase = 'main';
+    const R = GQ.fxAttach(
+      x,
+      GQ.mk(x, 0, 'Placeholder Rester', 1, 300, 'hire', 1),
+      GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-RESTER')
+    );
+    x.players[0].hand.push(R);
+    const mkE = (str, rested) => {
+        const h = GQ.mk(x, 1, 'E' + str, 5, str, 'hire', 1);
+        h.rec = -1;
+        h.rested = rested;
+        x.players[1].bg.push(h);
+        return h;
+      },
+      E1 = mkE(1700, false),
+      E2 = mkE(1900, true);
+    let y = GQ.act(x, { t: 'recruit', id: R.id }),
+      n = 0,
+      pick = null;
+    while ((y.fx.win || y.fx.ask) && n++ < 8) {
+      const k = y.fx.ask;
+      if (k && k.k !== 'confirm') {
+        pick = GQ.ai(y, 0);
+        y = GQ.act(y, pick);
+      } else y = k ? GQ.act(y, { t: 'fxConfirm', yes: true }) : GQ.act(y, { t: 'fxPass' });
+    }
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-RESTER'),
+      g = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0];
+    ok(
+      '102 Placeholder Rester (yellow, cost 1, 300 Strength, 1 TP, 2 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 40 (Hire 8 cut to 2 copies)',
+      e.cost === 1 &&
+        e.str === 300 &&
+        e.tp === 1 &&
+        e.n === 2 &&
+        pick &&
+        pick.id === E1.id &&
+        y.players[1].bg.find(c => c.id === E1.id).rested &&
+        g.deck.length + g.hand.length === 40 &&
+        GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-HIRE-8').n === 2
     );
   }
   return R.join('\n');

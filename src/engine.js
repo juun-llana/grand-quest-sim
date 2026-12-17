@@ -518,6 +518,29 @@ const GQ = (() => {
     tribe: 'Beast',
     n: 4,
   };
+  /* PH-RESTER (placeholder name and number until the real card exists): yellow cost-1 Hire, 300 Strength, [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). */
+  const RESTER = {
+    name: 'Placeholder Rester',
+    no: 'PH-RESTER',
+    type: 'hire',
+    cost: 1,
+    str: 300,
+    tp: 1,
+    col: 'yellow',
+    n: 2,
+    ab: [
+      {
+        id: 'rester',
+        kind: 'triggered',
+        on: 'recruit',
+        who: 'self',
+        optional: true,
+        targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire' } },
+        effect: [{ op: 'rest', to: 't1' }],
+        text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground: Rest the chosen hire.",
+      },
+    ],
+  };
   const SEVER = {
     name: 'Severance',
     no: 'PH-SEVER',
@@ -536,9 +559,12 @@ const GQ = (() => {
       ? Object.assign({}, h, { n: 0 })
       : h.cost === 2
         ? Object.assign({}, h, { n: h.n - FOX.n })
-        : h
+        : h.cost === 8
+          ? Object.assign({}, h, { n: h.n - RESTER.n })
+          : h
   ).concat([
     CLOUD,
+    RESTER,
     FOX,
     SEVER,
     { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 4 },
@@ -2952,6 +2978,12 @@ const GQ = (() => {
           op = s.players[1 - seat];
         const hv = ab && healVerdict(s, seat, ab.effect, t && t.ev);
         if (hv !== null && hv !== undefined) return { t: 'fxConfirm', yes: hv };
+        if (
+          ab &&
+          (ab.effect || []).some(e => e.op === 'rest') &&
+          !op.bg.some(c => c.type === 'hire' && !c.cap && !c.rested)
+        )
+          return { t: 'fxConfirm', yes: false }; /* nothing Active to Rest */
         const sp = ab && Object.values(ab.targets || {}).find(z => z.zone === 'dest');
         if (sp && !(me.dest.cur === 0 || op.dest.cur > 0)) return { t: 'fxConfirm', yes: false };
         return { t: 'fxConfirm', yes: true };
@@ -3002,6 +3034,17 @@ const GQ = (() => {
             abilities(f.c).some(a => a.id === 'charhound' && a.kind === 'triggered')
         );
         if (hd) return { t: 'fxTarget', id: hd.c.id };
+      }
+      /* Rest effect aimed at an opposing Hire: a Rested one gains nothing, so take the strongest Active one (an Active Blocker first, since resting it opens the Destination) */
+      const rst = ab && (ab.effect || []).some(e => e.op === 'rest');
+      if (rst && sp && sp.owner === 'opp') {
+        const en = ls
+          .filter(f => f.pi !== seat && !f.c.rested)
+          .sort(
+            (a, b) =>
+              (hasKw(b.c, 'blocker') ? 1 : 0) - (hasKw(a.c, 'blocker') ? 1 : 0) || st(b.c) - st(a.c)
+          );
+        if (en.length) return { t: 'fxTarget', id: en[0].c.id };
       }
       const act = mine.filter(f => !f.c.rested),
         pick =
