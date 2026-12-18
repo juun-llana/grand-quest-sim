@@ -518,7 +518,7 @@ const GQ = (() => {
     tribe: 'Beast',
     n: 4,
   };
-  /* ST02-003 Quickstep Scout (yellow): cost-1 Hire, 400 Strength, [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). 2 copies; Hire 8 was cut to 2 copies to keep the deck at 40. */
+  /* ST02-003 Quickstep Scout (yellow): cost-1 Hire, 400 Strength, [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). 4 copies; the placeholder Hire 8 was cut out to keep the deck at 40. */
   const RESTER = {
     name: 'Quickstep Scout',
     no: 'ST02-003',
@@ -528,7 +528,7 @@ const GQ = (() => {
     tp: 1,
     col: 'yellow',
     tribe: 'Human',
-    n: 2,
+    n: 4,
     ab: [
       {
         id: 'rester',

@@ -4997,17 +4997,17 @@ function runTests() {
     const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-003'),
       g = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0];
     ok(
-      '102 Quickstep Scout (ST02-003, yellow Human, cost 1, 400 Strength, 1 TP, 2 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 40 (Hire 8 cut to 2 copies)',
+      '102 Quickstep Scout (ST02-003, yellow Human, cost 1, 400 Strength, 1 TP, 4 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 40 (the placeholder Hire 8 is cut out)',
       e.cost === 1 &&
         e.str === 400 &&
         e.tribe === 'Human' &&
         e.tp === 1 &&
-        e.n === 2 &&
+        e.n === 4 &&
         pick &&
         pick.id === E1.id &&
         y.players[1].bg.find(c => c.id === E1.id).rested &&
         g.deck.length + g.hand.length === 40 &&
-        GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-HIRE-8').n === 2
+        GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-HIRE-8').n === 0
     );
   }
   return R.join('\n');
