@@ -96,77 +96,218 @@ const landText = c =>
 // The errata entry of a card (the Destination has none).
 const landErr = c =>
   c.type === 'destination' ? undefined : ERRATA[c.no + (c.flipped ? '-b' : '')];
-// One row of the list: picture on the left, every fact on the right.
-function landRow(x, filt) {
+// ---- the new pages ----
+const landKey = x => x.card.no + (x.card.cap ? (x.card.flipped ? '|b' : '|f') : '');
+const landName = c => (c.cap ? (c.flipped ? c.backName : c.frontName) || c.name : c.name);
+const landTypeName = c => (c.cap ? 'Captain' : LAND_TYPES[c.type] || c.type);
+// Everything a card shows on its detail panel.
+function landFacts(x) {
   const c = x.card,
-    er = landErr(c),
-    name = c.cap ? (c.flipped ? c.backName : c.frontName) || c.name : c.name,
     hire = c.type === 'hire',
     dest = c.type === 'destination',
-    facts = [
-      ['Number', c.no + (c.cap ? (c.flipped ? '-b' : '-f') : '')],
-      ['Type', (LAND_TYPES[c.type] || c.type) + (c.timing ? ', ' + c.timing : '')],
-      ['Colour', c.col ? c.col[0].toUpperCase() + c.col.slice(1) : '-'],
-      ['Cost', c.cap || dest ? '-' : c.cost],
-      c.cap && !c.flipped ? ['Descend', c.descend] : null,
-      hire || (c.cap && c.flipped) || dest ? ['Strength', c.str] : null,
-      hire || (c.cap && c.flipped) || dest ? ['TP', c.tp === undefined ? '2' : c.tp] : null,
-      c.eq ? ['Equip cost', c.eq] : null,
-      c.tribe ? ['Trait', c.tribe] : null,
-      dest ? null : ['In the deck', '×' + x.n],
-    ].filter(Boolean);
-  const eb = er
-    ? `<div class="gerr" role="note"><b>Errata in the simulator</b><ul>${Object.keys(er)
-        .map(
-          f =>
-            `<li>${LAND_FIELDS[f] || f}: <em>${f === 'text' ? 'rewritten' : esc(er[f])}</em></li>`
-        )
-        .join(
-          ''
-        )}</ul><span>${errataOn() ? 'The picture shows the old print; the new values are drawn over it.' : 'The overlay is off, so you see the original picture.'}</span></div>`
-    : '';
-  return `<article class="grow ${er ? 'has-err' : ''}" aria-label="${esc(name)}"><div class="gpic">${er ? '<span class="gbadge">Errata</span>' : ''}${landFace(c)}</div>
-  <div class="ginfo"><h3>${esc(name)}</h3><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-  ${landText(c) ? `<div class="gtext">${landKw(landText(c))}</div>` : ''}${eb}</div></article>`;
+    num = c.cap && c.flipped;
+  return [
+    ['Number', c.no + (c.cap ? (c.flipped ? '-b' : '-f') : '')],
+    ['Type', landTypeName(c) + (c.timing ? ', ' + c.timing : '')],
+    ['Colour', c.col ? c.col[0].toUpperCase() + c.col.slice(1) : '-'],
+    ['Cost', c.cap || dest ? '-' : c.cost],
+    c.cap && !c.flipped ? ['Descend', c.descend] : null,
+    hire || num || dest ? ['Strength', c.str] : null,
+    hire || num || dest ? ['TP', c.tp === undefined ? '2' : c.tp] : null,
+    c.eq ? ['Equip cost', c.eq] : null,
+    c.tribe ? ['Trait', c.tribe] : null,
+    dest ? null : ['In the deck', '\u00d7' + x.n],
+  ].filter(Boolean);
 }
-function landCardsHtml() {
+const landFiltered = () => {
   const f = ui.cardFilter || 'all',
-    all = landCards(),
-    list = all.filter(x =>
-      f === 'all'
+    q = (ui.cardQ || '').trim().toLowerCase();
+  return landCards().filter(x => {
+    const c = x.card;
+    if (
+      !(f === 'all'
         ? true
         : f === 'errata'
-          ? landErr(x.card)
+          ? landErr(c)
           : f === 'red' || f === 'yellow'
-            ? x.card.col === f
-            : x.card.type === f
-    ),
-    ne = all.filter(x => landErr(x.card)).length,
-    cnt = c => new Set(all.filter(x => x.card.col === c).map(x => x.card.no)).size,
-    nr = cnt('red'),
-    ny = cnt('yellow');
-  return `<div class="land lcards"><header class="lbar"><button data-g="view" data-to="home">Home</button><h2>Cards</h2>
-  <div class="lfil" role="group" aria-label="Show">${LAND_FILTERS.map(([k, l]) => `<button data-g="cardfilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
-  <button data-g="errata" aria-pressed="${errataOn()}" title="Draws corrected numbers or text over card images that have not been redrawn yet">Errata overlay: ${errataOn() ? 'On' : 'Off'}</button></header>
-  <p class="lnote">Every card made so far: ${nr} red (the Mordanis deck) and ${ny} yellow (the Ciradyn deck, still being built). ${ne ? ne + ' card' + (ne === 1 ? '' : 's') + ' listed here ' + (ne === 1 ? 'has' : 'have') + ' an errata in the simulator: the rules are already changed and the picture is patched until new art arrives.' : 'No card has an errata right now.'}</p>
-  <div class="glist">${list.map(x => landRow(x)).join('') || '<p class="lnote">No cards match.</p>'}</div></div>`;
+            ? c.col === f
+            : c.type === f)
+    )
+      return false;
+    if (!q) return true;
+    return [landName(c), c.no, landTypeName(c), c.tribe || '', c.col || '', landText(c)]
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
+};
+function landTile(x) {
+  const c = x.card,
+    er = landErr(c),
+    hire = c.type === 'hire' || (c.cap && c.flipped) || c.type === 'destination',
+    chips = [
+      `<i class="chip ty">${landTypeName(c)}</i>`,
+      c.cap || c.type === 'destination' ? '' : `<i class="chip">Cost ${c.cost}</i>`,
+      hire ? `<i class="chip">Str ${c.str}</i>` : '',
+      hire ? `<i class="chip">TP ${c.tp === undefined ? 2 : c.tp}</i>` : '',
+    ].join('');
+  return `<button class="gtile c-${c.col || 'x'} ${er ? 'has-err' : ''}" data-g="cardopen" data-k="${landKey(x)}" aria-label="${esc(landName(c))}, open details"><span class="gpic tilt">${er ? '<span class="gbadge">Errata</span>' : ''}${landFace(c)}<span class="foil"></span></span><span class="gmeta"><b>${esc(landName(c))}</b><span class="gchips">${chips}</span></span></button>`;
 }
+function landModalHtml() {
+  if (!ui.cardOpen) return '';
+  const list = landFiltered(),
+    all = landCards(),
+    x = all.find(y => landKey(y) === ui.cardOpen);
+  if (!x) return '';
+  const c = x.card,
+    er = landErr(c),
+    i = list.findIndex(y => landKey(y) === ui.cardOpen),
+    facts = landFacts(x),
+    eb = er
+      ? `<div class="gerr" role="note"><b>Errata in the simulator</b><ul>${Object.keys(er)
+          .map(
+            f =>
+              `<li>${LAND_FIELDS[f] || f}: <em>${f === 'text' ? 'rewritten' : esc(er[f])}</em></li>`
+          )
+          .join(
+            ''
+          )}</ul><span>${errataOn() ? 'The picture shows the old print; the new values are drawn over it.' : 'The overlay is off, so you see the original picture.'}</span></div>`
+      : '';
+  return `<div class="lmodal c-${c.col || 'x'}" role="dialog" aria-modal="true" aria-label="${esc(landName(c))}" data-g="cardclose"><div class="lpanel" data-g="keep">
+  <button class="lx" data-g="cardclose" aria-label="Close">\u00d7</button>
+  <div class="lbig tilt">${landFace(c)}<span class="foil"></span></div>
+  <div class="linfo"><h2>${esc(landName(c))}</h2><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+  ${landText(c) ? `<div class="gtext">${landKw(landText(c))}</div>` : ''}${eb}
+  <div class="lnav">${i > 0 ? `<button data-g="cardnav" data-dir="-1">\u2039 Previous</button>` : '<span></span>'}${i >= 0 ? `<span class="lpos">${i + 1} / ${list.length}</span>` : ''}${i >= 0 && i < list.length - 1 ? `<button data-g="cardnav" data-dir="1">Next \u203a</button>` : '<span></span>'}</div></div></div></div>`;
+}
+const landCountText = () => {
+  const all = landCards(),
+    ne = all.filter(x => landErr(x.card)).length,
+    cnt = c => new Set(all.filter(x => x.card.col === c).map(x => x.card.no)).size;
+  return `${cnt('red')} red and ${cnt('yellow')} yellow cards so far. ${ne ? ne + ' with an errata in the simulator.' : 'No card has an errata right now.'}`;
+};
+function landCardsHtml() {
+  const f = ui.cardFilter || 'all',
+    list = landFiltered();
+  return `<div class="land lcards"><header class="lbar"><button data-g="view" data-to="home" class="lback" aria-label="Home">\u2039 Home</button><h2>Cards</h2>
+  <input id="cq" type="search" placeholder="Search name, text, number" value="${esc(ui.cardQ || '')}" aria-label="Search cards" autocomplete="off">
+  <div class="lfil" role="group" aria-label="Show">${LAND_FILTERS.map(([k, l]) => `<button data-g="cardfilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
+  <button data-g="errata" class="lerr" aria-pressed="${errataOn()}" title="Draws corrected numbers or text over card images that have not been redrawn yet">Errata overlay: ${errataOn() ? 'On' : 'Off'}</button></header>
+  <p class="lnote" id="lcount">${landCountText()}</p>
+  <div class="glist" id="glist">${list.map(landTile).join('') || '<p class="lnote">No cards match.</p>'}</div><div id="lmroot">${landModalHtml()}</div></div>`;
+}
+// Cards page updates that keep the search box focused and the scroll position.
+function landSetGrid() {
+  const g = document.getElementById('glist');
+  if (!g) return render();
+  const list = landFiltered();
+  g.innerHTML = list.map(landTile).join('') || '<p class="lnote">No cards match.</p>';
+  document
+    .querySelectorAll('.lfil [data-f]')
+    .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === (ui.cardFilter || 'all'))));
+}
+function landShowModal() {
+  const r = document.getElementById('lmroot');
+  if (!r) return;
+  r.innerHTML = landModalHtml();
+  document.body.classList.toggle('lmopen', !!ui.cardOpen);
+  const b = r.querySelector('.lx');
+  if (b) b.focus();
+}
+function landOpen(k) {
+  ui.cardOpen = k;
+  ui.cardOpener = document.activeElement;
+  landShowModal();
+}
+function landClose() {
+  ui.cardOpen = null;
+  landShowModal();
+  const o = ui.cardOpener;
+  ui.cardOpener = null;
+  if (o && o.focus && document.body.contains(o)) o.focus();
+}
+function landNav(d) {
+  const list = landFiltered(),
+    i = list.findIndex(y => landKey(y) === ui.cardOpen),
+    n = list[i + d];
+  if (n) {
+    ui.cardOpen = landKey(n);
+    landShowModal();
+  }
+}
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'cq') {
+    ui.cardQ = e.target.value;
+    landSetGrid();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (ui.view !== 'cards' || !ui.cardOpen) return;
+  if (e.key === 'Escape') landClose();
+  else if (e.key === 'ArrowLeft') landNav(-1);
+  else if (e.key === 'ArrowRight') landNav(1);
+});
+
+// ---- home ----
+const LAND_FAC = {
+  red: {
+    deck: 'Mordanis',
+    fan: ['st01-004', 'st01-001', 'st01-010'],
+    line: 'Fire and fury. Hit hard, cut down what stands in the way.',
+  },
+  yellow: {
+    deck: 'Ciradyn',
+    fan: ['st02-003', 'st02-001', 'st02-002'],
+    line: 'Wind and light. Let them swing, then punish what they left open.',
+  },
+};
+const landFanHtml = f =>
+  `<div class="fan fan-${f}" aria-hidden="true">${LAND_FAC[f].fan
+    .map(
+      (k, i) =>
+        `<div class="fc fc${i}"><div class="fci tilt">${ART.map[k] ? `<img alt="" draggable="false" src="${ART.map[k]}">` : '<div class="gcard noart"></div>'}<span class="foil"></span></div></div>`
+    )
+    .join('')}</div>`;
+const SVG_SWORDS =
+  '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M14 4h6v6M19 19 5 5M10 4H4v6"/><path d="m8 16-3 3m11-3 3 3"/></svg>';
+const SVG_CARDS =
+  '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="11" height="15" rx="2" transform="rotate(-10 8 13)"/><rect x="9" y="4" width="11" height="15" rx="2" transform="rotate(8 14 11)"/></svg>';
 function landHomeHtml() {
-  const fan = ['st01-004', 'st01-001', 'st01-010']
-    .map((k, i) => (ART.map[k] ? `<img class="fan f${i}" alt="" src="${ART.map[k]}">` : ''))
-    .join('');
-  const going = !ui.start && S.winner === null && S.turn > 1;
-  return `<div class="land lhome"><div class="lhero"><div class="ltitle"><h2>Grand Quest</h2><p>A playtest simulator for the card game. Try the red starter deck against a computer player, a friend, or watch two AIs play.</p></div><div class="lfan" aria-hidden="true">${fan}</div></div>
-  <nav class="lopts" aria-label="Where to go"><button class="lopt play" data-g="view" data-to="game"><b>${going ? 'Back to the game' : 'Play'}</b><span>${going ? 'Pick up the game in progress.' : 'Start a game: against the AI, hotseat, AI versus AI or online.'}</span></button>
-  <button class="lopt" data-g="view" data-to="cards"><b>Cards</b><span>Every card made so far with its full text, and which ones carry an errata.</span></button></nav>
-  <footer>Quest Fingering A</footer></div>`;
+  const f = ui.fac || 'red',
+    going = !ui.start && S.winner === null && S.turn > 1;
+  return `<div class="land lhome fac-${f}" data-fac="${f}"><canvas id="embers" aria-hidden="true"></canvas>
+  <div class="lglow" aria-hidden="true"></div>
+  <header class="ltop"><span class="lmark"><i></i>Quest Fingering A</span><nav><button data-g="view" data-to="cards">Cards</button><button data-g="view" data-to="game">${going ? 'Resume' : 'Play'}</button></nav></header>
+  <section class="lhero"><div class="lcopy"><h2 class="ltitle"><span>Grand</span><span>Quest</span></h2>
+  <p class="lsub">A playtest simulator for the card game. Play the AI, a friend, or watch two AIs fight it out.</p>
+  <div class="lfacs" role="group" aria-label="Featured deck">${Object.keys(LAND_FAC)
+    .map(
+      k =>
+        `<button data-g="fac" data-f="${k}" aria-pressed="${f === k}" class="lf-${k}"><i></i><b>${LAND_FAC[k].deck}</b><small>${k[0].toUpperCase() + k.slice(1)} deck</small></button>`
+    )
+    .join('')}</div>
+  <p class="lline" id="lline">${LAND_FAC[f].line}</p></div>
+  <div class="lstage" id="lstage"><div class="lrig">${landFanHtml('red')}${landFanHtml('yellow')}</div></div></section>
+  <nav class="ldoors" aria-label="Where to go"><button class="door play" data-g="view" data-to="game"><span class="dic">${SVG_SWORDS}</span><span class="dtx"><b>${going ? 'Back to the game' : 'Play'}</b><small>${going ? 'Pick up the game in progress.' : 'Against the AI, hotseat, AI versus AI or online.'}</small></span></button>
+  <button class="door" data-g="view" data-to="cards"><span class="dic">${SVG_CARDS}</span><span class="dtx"><b>Cards</b><small>Every card made so far, with full text and errata.</small></span></button></nav></div>`;
+}
+function landFac(f) {
+  ui.fac = f;
+  const h = document.querySelector('.lhome');
+  if (!h) return;
+  h.classList.remove('fac-red', 'fac-yellow');
+  h.classList.add('fac-' + f);
+  h.dataset.fac = f;
+  h.querySelectorAll('.lfacs [data-f]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.f === f))
+  );
+  const l = document.getElementById('lline');
+  if (l) l.textContent = LAND_FAC[f].line;
 }
 function landingRender() {
   hidePv();
-  const old = document.querySelector('#app .land'),
-    top = old ? old.scrollTop : 0;
   $('app').innerHTML = ui.view === 'cards' ? landCardsHtml() : landHomeHtml();
-  const n = document.querySelector('#app .land');
-  if (n) n.scrollTop = top;
-  document.title = ui.view === 'cards' ? 'Cards · Quest Fingering A' : 'Quest Fingering A';
+  document.body.classList.toggle('lmopen', ui.view === 'cards' && !!ui.cardOpen);
+  document.title = ui.view === 'cards' ? 'Cards \u00b7 Quest Fingering A' : 'Quest Fingering A';
+  if (typeof flairStart === 'function') flairStart();
 }

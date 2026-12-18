@@ -439,8 +439,13 @@ document.addEventListener('click', e => {
     }
     if (g === 'cardfilter') {
       ui.cardFilter = d.f;
-      return render();
+      return landSetGrid();
     }
+    if (g === 'cardopen') return landOpen(d.k);
+    if (g === 'cardclose') return landClose();
+    if (g === 'cardnav') return landNav(+d.dir);
+    if (g === 'fac') return landFac(d.f);
+    if (g === 'keep') return;
     if (g === 'capflip') {
       const i = +d.pi;
       ui.capFlip[i] = !ui.capFlip[i];
