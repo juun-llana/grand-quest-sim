@@ -336,3 +336,32 @@ button.pri:hover:not(:disabled) {
     display: none;
   }
 }
+
+/* ---- drag to play ---- */
+.dragghost {
+  position: fixed !important;
+  z-index: 200;
+  pointer-events: none;
+  margin: 0 !important;
+  opacity: 0.92;
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.55);
+  will-change: transform;
+}
+.dragsrc {
+  opacity: 0.35;
+}
+body.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+body.dragging * {
+  cursor: grabbing !important;
+}
+.dropok {
+  outline: 2px dashed rgba(233, 185, 74, 0.7);
+  outline-offset: -3px;
+}
+.dropover {
+  outline: 2px solid var(--gold);
+  background-color: rgba(233, 185, 74, 0.14);
+}
