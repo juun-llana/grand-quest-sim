@@ -6843,10 +6843,13 @@ const GQ = (() => {
       },
     ]);
   /* Ciradyn kill spell: punishes Hires that were left Rested */
-  /* Radiant Fox: first yellow Hire */
+  /* ST02-004 Radiant Fox (yellow Beast): [Optional] [On Recruit] Priority recruit 1 cost-2 Hire (not a Radiant Fox) from hand.
+     NORMAL recruit = the Recruit action, paying the cost. PRIORITY recruit = recruiting without paying the cost (op 'priorityRecruit').
+     Both are recruits: [On Recruit] abilities trigger and summoning sickness applies to either. */
   const FOX = {
     name: 'Radiant Fox',
-    no: 'PH-FOX',
+    no: 'ST02-004',
+    tribe: 'Beast',
     type: 'hire',
     cost: 2,
     str: 300,
@@ -6866,11 +6869,11 @@ const GQ = (() => {
             zone: 'hand',
             type: 'hire',
             cost: { min: 2, max: 2 },
-            notNo: 'PH-FOX',
+            notNo: 'ST02-004',
           },
         },
-        effect: [{ op: 'play', to: 't1' }],
-        text: '[Optional] [On Play]: Play 1 hire not named “Radiant Fox” with a cost of 2 from your hand.',
+        effect: [{ op: 'priorityRecruit', to: 't1' }],
+        text: '[Optional] [On Recruit]: Priority recruit 1 hire with a cost of 2, other than “Radiant Fox”, from your hand.',
       },
     ],
   };
@@ -6976,6 +6979,7 @@ const GQ = (() => {
   // Numbers that were renumbered (Crush the Weak got ST01-015, pushing Lava Slide, Castle and Sword up one): old saves are fixed by name.
   const RENUM = new Set([
     'PH-CIRADYN',
+    'PH-FOX',
     'TEMP-CRUSH',
     'ST01-015',
     'ST01-016',
@@ -8468,14 +8472,14 @@ const GQ = (() => {
         dealt(x.s, c, i.n, x.src);
       }),
     destroy: (x, i) => eachTgt(x, i, c => destroy(x.s, c.id)),
-    play: (x, i) =>
+    priorityRecruit: (x, i) =>
       eachTgt(x, i, (c, f) => {
         if (!f || f.z !== 'hand' || c.type !== 'hire') return;
         remove(x.s, c.id);
         c.rec = x.s.turn;
         c.rested = false;
         x.s.players[c.o].bg.push(c);
-        FL(x, x.s.players[c.o].name + ' plays ' + c.name + ' from hand (no cost)');
+        FL(x, x.s.players[c.o].name + ' priority recruits ' + c.name + ' from hand (no cost paid)');
         emit(x.s, 'recruit', { src: c.id, pi: c.o });
       }),
     rest: (x, i) =>
@@ -11958,7 +11962,7 @@ function runTests() {
     const mk = () => {
       const x = GQ.blank({ startCrystals: 6, threshold: 99 });
       x.phase = 'main';
-      const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-FOX');
+      const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-004');
       const F1 = GQ.fxAttach(x, GQ.mk(x, 0, 'Radiant Fox', 2, 300, 'hire', 1), e),
         F2 = GQ.fxAttach(x, GQ.mk(x, 0, 'Radiant Fox', 2, 300, 'hire', 1), e),
         T2 = GQ.mk(x, 0, 'Two', 2, 500, 'hire', 1),
@@ -11984,7 +11988,7 @@ function runTests() {
       while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
       const bg = y.players[0].bg.map(c => c.id);
       ok(
-        '54 Radiant Fox (cost 2, Str 300, 1 TP): On Play is optional and may put another cost-2 Hire (not named Radiant Fox) from hand into play for free; a cost-3 Hire is refused',
+        '54 Radiant Fox (cost 2, Str 300, 1 TP): [On Recruit] is optional and may Priority recruit (no cost paid) another cost-2 Hire (not Radiant Fox) from hand; a cost-3 Hire is refused',
         e.cost === 2 &&
           e.str === 300 &&
           e.tp === 1 &&
@@ -12007,7 +12011,7 @@ function runTests() {
       let n = 0;
       while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
       ok(
-        '54b Radiant Fox: the On Play can be declined, and the other Hire stays in hand',
+        '54b Radiant Fox: the On Recruit can be declined, and the other Hire stays in hand',
         !y.fx.ask && y.players[0].bg.length === 1 && y.players[0].hand.some(c => c.id === T2.id)
       );
     }
@@ -15792,6 +15796,34 @@ function runTests() {
         y.players[1].bg.find(c => c.id === E1.id).rested &&
         g.deck.length + g.hand.length === 40 &&
         GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-HIRE-8').n === 0
+    );
+  }
+  {
+    /* 103: Radiant Fox ST02-004. Priority recruit = recruit without paying the cost; a Normal recruit pays it. */
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-004'),
+      x = GQ.blank({ startCrystals: 2, threshold: 99 });
+    x.phase = 'main';
+    const F = GQ.fxAttach(x, GQ.mk(x, 0, 'Radiant Fox', 2, 300, 'hire', 1), e),
+      T = GQ.mk(x, 0, 'Two', 2, 500, 'hire', 1);
+    x.players[0].hand.push(F, T);
+    let y = GQ.act(x, { t: 'recruit', id: F.id });
+    let n = 0;
+    while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+    y = GQ.act(y, { t: 'fxConfirm', yes: true });
+    y = GQ.act(y, { t: 'fxTarget', id: T.id });
+    n = 0;
+    while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+    const p = y.players[0],
+      pc = p.bg.find(c => c.id === T.id);
+    ok(
+      '103 Radiant Fox (ST02-004, yellow Beast, cost 2, 300 Strength, 1 TP, 2 copies): the Normal recruit pays 2 Crystals, the Priority recruit of the other cost-2 Hire pays nothing, and that Hire is recruited (summoning sick) with the text using the term Priority recruit',
+      e.tribe === 'Beast' &&
+        e.n === 2 &&
+        p.keep.filter(k => !k.rested).length === 0 &&
+        !!pc &&
+        pc.rec === y.turn &&
+        /Priority recruit/.test(e.ab[0].text) &&
+        !GQ.DEF.decks.ciradyn.some(d => d.no === 'PH-FOX')
     );
   }
   return R.join('\n');
@@ -20759,7 +20791,7 @@ DESTINATION DAMAGE FROM EFFECTS: an effect that deals damage to a Destination (o
 HIRES: Cost, Strength (default 200 + 200 x cost, costs 1-8), TP = ceiling(cost/4) by default, multiplied by the TP scale (Config tpScale, default 5: a 2 TP Hire scores 10, the default goal is 40, and each Treasure circle shows the scale);  the New game box Flatten TP (Config flatTp, default off) makes every Hire and Captain score exactly 1 TP (tpDiv and tpRound in Config, applied on New game; a deck entry may give an explicit tp). Default deck: 4 copies of each cost 1-8, 4 Destroy Actions (cost 5), plus a Captain in the Captain zone. Normal attacks target only Rested opposing Battleground Hires; the attacking Hire takes no damage, only the defender is damaged (Config atkSafe, default on; off = old simultaneous damage); a Descended Captain is not a Hire for card targeting; damage accumulates and clears at End.
 SUMMONING SICKNESS (default on): a Hire cannot attack the turn it is recruited. Turn it off in the New game dialog or Config.
 CRYSTAL KEEP: each player starts with 2 outside Crystals; Player 1's both begin Rested (they refresh on Player 1's next turn). Charge one hand card per Main to add it Active and draw 1; paying a cost Rests Crystals; all go Active at your turn start.
-EFFECTS (foundation, no real cards yet): card data may carry keywords (kw), abilities (ab) and, for Actions, an effect (eff). Triggered abilities fire on recruit, attack, battle, destroyed, rest, ready, turnStart, turnEnd, damage, score, breach. Activated abilities are Main (your Main Phase, empty stack) or Swift (also in any Effect Window, including the opponent's turn). Passive abilities give continuous Strength, keywords or restrictions. COLON RULE: an ability's cost (everything before the colon) is paid immediately and never undone; its effect (after the colon) goes on a LIFO Effect Stack. In an Effect Window the turn player has priority first in a newly opened window, players alternate respond/pass, and after two passes in a row the whole stack resolves with no new window between entries; triggers created meanwhile wait and are placed afterwards (turn player first; you order your own). A player with no legal response is passed automatically (Config fxPause turns that off for step-through). Targets are re-checked on resolution and each instruction resolves independently. Full schema and extension guide: GRAND-QUEST-EFFECTS.md.
+RECRUITING: a Normal recruit is the Recruit action, paying the card's cost. A Priority recruit puts a Hire into your Battleground from an effect WITHOUT paying its cost. Both are recruits: [On Recruit] abilities trigger and the Hire has summoning sickness either way.\nEFFECTS (foundation, no real cards yet): card data may carry keywords (kw), abilities (ab) and, for Actions, an effect (eff). Triggered abilities fire on recruit, attack, battle, destroyed, rest, ready, turnStart, turnEnd, damage, score, breach. Activated abilities are Main (your Main Phase, empty stack) or Swift (also in any Effect Window, including the opponent's turn). Passive abilities give continuous Strength, keywords or restrictions. COLON RULE: an ability's cost (everything before the colon) is paid immediately and never undone; its effect (after the colon) goes on a LIFO Effect Stack. In an Effect Window the turn player has priority first in a newly opened window, players alternate respond/pass, and after two passes in a row the whole stack resolves with no new window between entries; triggers created meanwhile wait and are placed afterwards (turn player first; you order your own). A player with no legal response is passed automatically (Config fxPause turns that off for step-through). Targets are re-checked on resolution and each instruction resolves independently. Full schema and extension guide: GRAND-QUEST-EFFECTS.md.
 START: the New game dialog also sets Player 2's starting Treasure (default 0), a balance lever for the first-player advantage.
 DECKS: at New game each player picks a deck. Both decks: 4 each of costs 1-8, 4 Destroy Actions and four 100 Strength cost-2 Initiates. Captains: Mordanis or Ciradyn. Decks are editable JSON in the drawer.
 CIRADYN (ST02-001): [Main] once per turn, 1 Crystal: choose 1 Rested opposing Hire; it deals no combat damage this turn (so it can be attacked for free). Descend (5 Crystals) into a 1200 Strength / 1 TP Hire, which has summoning sickness like Mordanis; on that side the Hire also gets -100 Strength until end of turn. Leaving the field returns him to the Captain zone and locks Descend.

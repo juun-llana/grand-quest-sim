@@ -1174,7 +1174,7 @@ function runTests() {
     const mk = () => {
       const x = GQ.blank({ startCrystals: 6, threshold: 99 });
       x.phase = 'main';
-      const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-FOX');
+      const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-004');
       const F1 = GQ.fxAttach(x, GQ.mk(x, 0, 'Radiant Fox', 2, 300, 'hire', 1), e),
         F2 = GQ.fxAttach(x, GQ.mk(x, 0, 'Radiant Fox', 2, 300, 'hire', 1), e),
         T2 = GQ.mk(x, 0, 'Two', 2, 500, 'hire', 1),
@@ -1200,7 +1200,7 @@ function runTests() {
       while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
       const bg = y.players[0].bg.map(c => c.id);
       ok(
-        '54 Radiant Fox (cost 2, Str 300, 1 TP): On Play is optional and may put another cost-2 Hire (not named Radiant Fox) from hand into play for free; a cost-3 Hire is refused',
+        '54 Radiant Fox (cost 2, Str 300, 1 TP): [On Recruit] is optional and may Priority recruit (no cost paid) another cost-2 Hire (not Radiant Fox) from hand; a cost-3 Hire is refused',
         e.cost === 2 &&
           e.str === 300 &&
           e.tp === 1 &&
@@ -1223,7 +1223,7 @@ function runTests() {
       let n = 0;
       while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
       ok(
-        '54b Radiant Fox: the On Play can be declined, and the other Hire stays in hand',
+        '54b Radiant Fox: the On Recruit can be declined, and the other Hire stays in hand',
         !y.fx.ask && y.players[0].bg.length === 1 && y.players[0].hand.some(c => c.id === T2.id)
       );
     }
@@ -5008,6 +5008,34 @@ function runTests() {
         y.players[1].bg.find(c => c.id === E1.id).rested &&
         g.deck.length + g.hand.length === 40 &&
         GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-HIRE-8').n === 0
+    );
+  }
+  {
+    /* 103: Radiant Fox ST02-004. Priority recruit = recruit without paying the cost; a Normal recruit pays it. */
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-004'),
+      x = GQ.blank({ startCrystals: 2, threshold: 99 });
+    x.phase = 'main';
+    const F = GQ.fxAttach(x, GQ.mk(x, 0, 'Radiant Fox', 2, 300, 'hire', 1), e),
+      T = GQ.mk(x, 0, 'Two', 2, 500, 'hire', 1);
+    x.players[0].hand.push(F, T);
+    let y = GQ.act(x, { t: 'recruit', id: F.id });
+    let n = 0;
+    while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+    y = GQ.act(y, { t: 'fxConfirm', yes: true });
+    y = GQ.act(y, { t: 'fxTarget', id: T.id });
+    n = 0;
+    while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+    const p = y.players[0],
+      pc = p.bg.find(c => c.id === T.id);
+    ok(
+      '103 Radiant Fox (ST02-004, yellow Beast, cost 2, 300 Strength, 1 TP, 2 copies): the Normal recruit pays 2 Crystals, the Priority recruit of the other cost-2 Hire pays nothing, and that Hire is recruited (summoning sick) with the text using the term Priority recruit',
+      e.tribe === 'Beast' &&
+        e.n === 2 &&
+        p.keep.filter(k => !k.rested).length === 0 &&
+        !!pc &&
+        pc.rec === y.turn &&
+        /Priority recruit/.test(e.ab[0].text) &&
+        !GQ.DEF.decks.ciradyn.some(d => d.no === 'PH-FOX')
     );
   }
   return R.join('\n');

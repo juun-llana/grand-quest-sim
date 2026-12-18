@@ -475,10 +475,13 @@ const GQ = (() => {
       },
     ]);
   /* Ciradyn kill spell: punishes Hires that were left Rested */
-  /* Radiant Fox: first yellow Hire */
+  /* ST02-004 Radiant Fox (yellow Beast): [Optional] [On Recruit] Priority recruit 1 cost-2 Hire (not a Radiant Fox) from hand.
+     NORMAL recruit = the Recruit action, paying the cost. PRIORITY recruit = recruiting without paying the cost (op 'priorityRecruit').
+     Both are recruits: [On Recruit] abilities trigger and summoning sickness applies to either. */
   const FOX = {
     name: 'Radiant Fox',
-    no: 'PH-FOX',
+    no: 'ST02-004',
+    tribe: 'Beast',
     type: 'hire',
     cost: 2,
     str: 300,
@@ -498,11 +501,11 @@ const GQ = (() => {
             zone: 'hand',
             type: 'hire',
             cost: { min: 2, max: 2 },
-            notNo: 'PH-FOX',
+            notNo: 'ST02-004',
           },
         },
-        effect: [{ op: 'play', to: 't1' }],
-        text: '[Optional] [On Play]: Play 1 hire not named “Radiant Fox” with a cost of 2 from your hand.',
+        effect: [{ op: 'priorityRecruit', to: 't1' }],
+        text: '[Optional] [On Recruit]: Priority recruit 1 hire with a cost of 2, other than “Radiant Fox”, from your hand.',
       },
     ],
   };
@@ -608,6 +611,7 @@ const GQ = (() => {
   // Numbers that were renumbered (Crush the Weak got ST01-015, pushing Lava Slide, Castle and Sword up one): old saves are fixed by name.
   const RENUM = new Set([
     'PH-CIRADYN',
+    'PH-FOX',
     'TEMP-CRUSH',
     'ST01-015',
     'ST01-016',
@@ -2100,14 +2104,14 @@ const GQ = (() => {
         dealt(x.s, c, i.n, x.src);
       }),
     destroy: (x, i) => eachTgt(x, i, c => destroy(x.s, c.id)),
-    play: (x, i) =>
+    priorityRecruit: (x, i) =>
       eachTgt(x, i, (c, f) => {
         if (!f || f.z !== 'hand' || c.type !== 'hire') return;
         remove(x.s, c.id);
         c.rec = x.s.turn;
         c.rested = false;
         x.s.players[c.o].bg.push(c);
-        FL(x, x.s.players[c.o].name + ' plays ' + c.name + ' from hand (no cost)');
+        FL(x, x.s.players[c.o].name + ' priority recruits ' + c.name + ' from hand (no cost paid)');
         emit(x.s, 'recruit', { src: c.id, pi: c.o });
       }),
     rest: (x, i) =>
