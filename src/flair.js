@@ -37,7 +37,7 @@
     };
   }
   function fit(c) {
-    const d = Math.min(2, devicePixelRatio || 1);
+    const d = 1;
     W = c.clientWidth;
     H = c.clientHeight;
     c.width = W * d;
@@ -46,7 +46,7 @@
   }
   function fill() {
     mode = facOf();
-    const n = Math.round(Math.max(28, Math.min(90, (W * H) / 15000)));
+    const n = Math.round(Math.max(20, Math.min(40, (W * H) / 30000)));
     parts = Array.from({ length: n }, () => spawn(true));
   }
   function draw(c, dt) {
@@ -63,10 +63,8 @@
         const f = Math.max(0, Math.min(1, p.y / H)),
           al = p.a * Math.min(1, f * 1.6);
         g.fillStyle = `rgba(255,${Math.round(90 + p.hot * 130)},${Math.round(40 + p.hot * 60)},${al})`;
-        g.shadowColor = 'rgba(255,110,50,0.9)';
-        g.shadowBlur = 8;
         g.beginPath();
-        g.arc(p.x, p.y, p.r, 0, 6.283);
+        g.arc(p.x, p.y, p.r * 1.6, 0, 6.283);
         g.fill();
         if (p.y < -10) parts[i] = spawn(false);
       } else {
@@ -77,8 +75,6 @@
         g.strokeStyle = `rgba(255,236,150,${al})`;
         g.lineWidth = p.r;
         g.lineCap = 'round';
-        g.shadowColor = 'rgba(255,217,74,0.8)';
-        g.shadowBlur = 6;
         g.beginPath();
         g.moveTo(p.x, p.y);
         g.lineTo(p.x - p.l, p.y + p.l * 0.06);
@@ -87,7 +83,6 @@
       }
     }
     g.globalCompositeOperation = 'source-over';
-    g.shadowBlur = 0;
   }
   function loop(now) {
     const c = document.getElementById('embers');
@@ -97,7 +92,11 @@
     }
     if (c.clientWidth !== W || c.clientHeight !== H) fit(c);
     if (facOf() !== mode) fill();
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    if (now - last < 32) {
+      raf = requestAnimationFrame(loop);
+      return;
+    }
+    const dt = Math.min(0.08, (now - last) / 1000 || 0.032);
     last = now;
     draw(c, dt);
     raf = requestAnimationFrame(loop);

@@ -300,7 +300,6 @@ button.pri:hover:not(:disabled) {
 #drawer {
   background: var(--glass);
   border-color: rgba(233, 185, 74, 0.3);
-  backdrop-filter: blur(8px);
 }
 
 /* ---- dialogs ---- */
@@ -311,7 +310,6 @@ button.pri:hover:not(:disabled) {
   background:
     radial-gradient(ellipse at 50% 20%, rgba(233, 185, 74, 0.12), transparent 60%),
     rgba(4, 7, 12, 0.88);
-  backdrop-filter: blur(6px);
 }
 #start .box,
 #win .box,
