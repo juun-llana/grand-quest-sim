@@ -265,11 +265,9 @@ button.pri:hover:not(:disabled) {
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
 }
 .slot:hover .card {
-  transform: translateY(-6px) scale(1.04);
   box-shadow:
-    0 16px 28px rgba(0, 0, 0, 0.6),
-    0 0 18px rgba(255, 226, 140, 0.3);
-  z-index: 3;
+    0 6px 14px rgba(0, 0, 0, 0.5),
+    0 0 14px rgba(255, 226, 140, 0.3);
 }
 .slot.sel .card,
 .slot.atk .card {

@@ -5403,11 +5403,9 @@ button.pri:hover:not(:disabled) {
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
 }
 .slot:hover .card {
-  transform: translateY(-6px) scale(1.04);
   box-shadow:
-    0 16px 28px rgba(0, 0, 0, 0.6),
-    0 0 18px rgba(255, 226, 140, 0.3);
-  z-index: 3;
+    0 6px 14px rgba(0, 0, 0, 0.5),
+    0 0 14px rgba(255, 226, 140, 0.3);
 }
 .slot.sel .card,
 .slot.atk .card {
@@ -5747,18 +5745,6 @@ body.landv {
 .fc2 {
   transform: translate(72%, 6%) rotate(11deg) translateZ(0);
 }
-.fc:hover {
-  z-index: 5;
-}
-.fc0:hover {
-  transform: translate(-76%, -4%) rotate(-8deg) scale(1.06);
-}
-.fc1:hover {
-  transform: translate(0, -9%) scale(1.06) translateZ(40px);
-}
-.fc2:hover {
-  transform: translate(76%, -4%) rotate(8deg) scale(1.06);
-}
 .fci {
   position: absolute;
   inset: 0;
@@ -5792,7 +5778,7 @@ body.landv {
 
 /* ---- tilt + foil, shared by every card picture ---- */
 .tilt {
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform: none;
   transition: transform 0.18s ease-out;
   will-change: transform;
 }

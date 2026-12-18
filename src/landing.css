@@ -220,18 +220,6 @@ body.landv {
 .fc2 {
   transform: translate(72%, 6%) rotate(11deg) translateZ(0);
 }
-.fc:hover {
-  z-index: 5;
-}
-.fc0:hover {
-  transform: translate(-76%, -4%) rotate(-8deg) scale(1.06);
-}
-.fc1:hover {
-  transform: translate(0, -9%) scale(1.06) translateZ(40px);
-}
-.fc2:hover {
-  transform: translate(76%, -4%) rotate(8deg) scale(1.06);
-}
 .fci {
   position: absolute;
   inset: 0;
@@ -265,7 +253,7 @@ body.landv {
 
 /* ---- tilt + foil, shared by every card picture ---- */
 .tilt {
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform: none;
   transition: transform 0.18s ease-out;
   will-change: transform;
 }
