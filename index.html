@@ -21023,7 +21023,22 @@ function landNav(d) {
     n = list[i + d];
   if (n) {
     ui.cardOpen = landKey(n);
-    landShowModal();
+    /* swap only what is inside the open panel, so the window does not close and pop open again */
+    const r = document.getElementById('lmroot'),
+      oldM = r && r.querySelector('.lmodal'),
+      oldP = oldM && oldM.querySelector('.lpanel');
+    if (!oldP) return landShowModal();
+    const t = document.createElement('div');
+    t.innerHTML = landModalHtml();
+    const newM = t.querySelector('.lmodal'),
+      newP = t.querySelector('.lpanel');
+    oldM.className = newM.className;
+    oldP.innerHTML = newP.innerHTML;
+    oldP.scrollTop = 0;
+    const b = oldP.querySelector('.lnav button:not(:disabled)') || oldP.querySelector('.lx');
+    const side = oldP.querySelector(d > 0 ? '[data-dir="1"]' : '[data-dir="-1"]');
+    const f = side && !side.disabled ? side : b;
+    if (f) f.focus();
   }
 }
 document.addEventListener('input', e => {
