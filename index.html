@@ -5164,16 +5164,6 @@ body {
     radial-gradient(ellipse 60% 45% at 84% 4%, rgba(255, 90, 58, 0.17), transparent 70%),
     radial-gradient(ellipse at 50% 40%, #1c2a3b, #0a1018 72%);
 }
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: var(--noise);
-  opacity: 0.9;
-  mix-blend-mode: soft-light;
-  pointer-events: none;
-  z-index: 0;
-}
 #app {
   position: relative;
   z-index: 1;
@@ -5259,23 +5249,6 @@ button.pri:hover:not(:disabled) {
     0 0 0 1px rgba(233, 185, 74, 0.55),
     0 0 26px rgba(233, 185, 74, 0.3),
     0 10px 30px rgba(0, 0, 0, 0.35);
-  animation: lamp 3.2s ease-in-out infinite alternate;
-}
-@keyframes lamp {
-  from {
-    box-shadow:
-      var(--rim),
-      0 0 0 1px rgba(233, 185, 74, 0.45),
-      0 0 18px rgba(233, 185, 74, 0.18),
-      0 10px 30px rgba(0, 0, 0, 0.35);
-  }
-  to {
-    box-shadow:
-      var(--rim),
-      0 0 0 1px rgba(255, 220, 130, 0.75),
-      0 0 34px rgba(233, 185, 74, 0.38),
-      0 10px 30px rgba(0, 0, 0, 0.35);
-  }
 }
 .zone {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.16));
@@ -5384,22 +5357,12 @@ button.pri:hover:not(:disabled) {
   box-shadow:
     0 0 10px rgba(120, 205, 255, 0.75),
     inset 0 1px 1px rgba(255, 255, 255, 0.5);
-  animation: gemglow 2.6s ease-in-out infinite alternate;
-}
-@keyframes gemglow {
-  to {
-    box-shadow:
-      0 0 16px rgba(120, 205, 255, 0.95),
-      inset 0 1px 1px rgba(255, 255, 255, 0.6);
-  }
 }
 
 /* ---- cards on the table ---- */
 .slot .card {
   transition:
-    transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.16s,
-    filter 0.16s;
+    box-shadow 0.16s;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
 }
 .slot:hover .card {
@@ -5480,17 +5443,7 @@ button.pri:hover:not(:disabled) {
   color: transparent;
 }
 #win .box {
-  animation:
-    pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15),
-    winglow 2.4s ease-in-out 0.4s infinite alternate;
-}
-@keyframes winglow {
-  to {
-    box-shadow:
-      var(--rim),
-      0 24px 70px rgba(0, 0, 0, 0.7),
-      0 0 90px rgba(233, 185, 74, 0.4);
-  }
+  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 
 /* ---- top bar, scrollbars ---- */
