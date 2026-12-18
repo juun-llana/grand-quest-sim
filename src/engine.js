@@ -673,7 +673,7 @@ const GQ = (() => {
     mulligan:
       'Opening mulligan: before turn 1 each player (first player first) may shuffle their hand back and draw a fresh hand, once per game',
     autoDraw:
-      'Run the draw / resources step automatically at the start of each turn (off = press the button)',
+      'Run the draw step automatically at the start of each turn (off = press the button)',
     threshold: 'Winning Treasure (reached by any scoring Destination attack, including a breach)',
     destMax:
       'Destination maximum Strength (applies to New game; edit a live one with the Destination buttons)',
@@ -1057,7 +1057,7 @@ const GQ = (() => {
       L(s, 'rested ' + c.cost + ' Crystal(s) in the Keep');
     } else L(s, 'MANUAL PAYMENT: pay cost ' + c.cost + ' yourself');
   }
-  // The draw / resources step, then the Main phase starts.
+  // The draw step, then the Main phase starts.
   function beginMain(s) {
     const p = s.players[s.cur];
     // The first player does not draw on their first turn (the resource gain below still happens).
@@ -1076,7 +1076,7 @@ const GQ = (() => {
       p.ae.pool += g;
     }
     s.phase = 'main';
-    L(s, 'draw/resources step; Main begins');
+    L(s, 'draw step; Main begins');
   }
   // Start of the current player's turn: they win if they already have the winning Treasure,
   // otherwise their Crystals and Hires Ready, and the draw step is queued.

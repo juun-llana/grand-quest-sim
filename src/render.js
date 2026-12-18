@@ -150,7 +150,7 @@ function render() {
       (!NET.on || S.cur === NET.me) &&
       !fxDealing(),
     win = S.winner !== null && !ui.winDismissed && !ui.start,
-    steps = ['Ready', 'Draw / resources', 'Main', 'End'],
+    steps = ['Ready', 'Draw', 'Main', 'End'],
     si = S.phase === 'draw' ? 1 : 2;
   if (S.winner === null) {
     ui.winDismissed = false;
@@ -425,7 +425,7 @@ function tools() {
   if (bp) {
     h += `<b>${esc(S.players[1 - cur].name)}: select an Active Blocker Hire, then</b> ${B('block')}Block</button><button data-do="decline">Decline (attack resolves)</button>`;
   } else {
-    if (S.phase === 'draw') h += B('beginMain') + 'Draw / resources → Main</button>';
+    if (S.phase === 'draw') h += B('beginMain') + 'Draw → Main</button>';
     if (f && f.pi === cur && S.phase === 'main') {
       const c = f.c;
       if (f.z !== 'bg' && f.z !== 'hand' && f.z !== 'capz')
@@ -456,7 +456,7 @@ function hint() {
   if (S.phase === 'mull')
     return 'Look at your opening hand, then keep it or take your one mulligan.';
   if (S.phase === 'draw')
-    return 'Start of turn: resolve the draw and resources step to begin Main.';
+    return 'Start of turn: draw to begin Main.';
   return 'Main: select a hand card to recruit, charge or play; click a Battleground Hire to attack (sword) or use its effect (star); or end the turn.';
 }
 // The card inspector / editor (Debug).
