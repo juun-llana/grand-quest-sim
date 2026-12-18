@@ -6963,6 +6963,21 @@ const GQ = (() => {
       { op: 'destroy', to: 't2' },
     ],
   };
+  /* ST02-013 Stratos Shield (yellow Action, cost 1): [Counter Attack] switch the attack target to a Rested Hire in your Battleground.
+     It answers a Hire attack or a Destination attack, goes before any Blocker decision, and the new target must be a different Rested Hire of yours (so a Destination attack becomes a Hire attack). New card: it ADDS to the deck (the deck grows towards 50). */
+  const STRATOS = {
+    name: 'Stratos Shield',
+    type: 'action',
+    cost: 1,
+    n: 2,
+    col: 'yellow',
+    no: 'ST02-013',
+    timing: 'counter',
+    cAny: true,
+    text: '[Counter Attack]: Switch the attack target to a resting hire in your Battleground.',
+    tg: { t1: { owner: 'you', zone: 'bg', type: 'hire', is: 'rested', notAtkTgt: true } },
+    eff: [{ op: 'redirect', to: 't1' }],
+  };
   const SEVER = {
     name: 'Severance',
     no: 'PH-SEVER',
@@ -6993,6 +7008,7 @@ const GQ = (() => {
     SEVER,
     SUNBLADE,
     STORM,
+    STRATOS,
     { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 2 },
     {
       name: 'Ciradyn',
@@ -7739,6 +7755,7 @@ const GQ = (() => {
     if (e.armor) c.armor = e.armor;
     if (e.eq !== undefined) c.eq = e.eq;
     if (e.eqTg) c.eqTg = clone(e.eqTg);
+    if (e.cAny) c.cAny = true;
     if (e.text) c.text = e.text;
     if (e.ab && e.ab.length) {
       c.ab = clone(e.ab);
@@ -7779,6 +7796,7 @@ const GQ = (() => {
         effect: c.eff,
         text: c.text,
         cond: c.cond,
+        cAny: c.cAny,
       });
     if (c.type === 'sustainable')
       a.push({
@@ -7888,6 +7906,8 @@ const GQ = (() => {
     if (sp.distinct && ch && ch[sp.distinct] === c.id)
       return false; /* distinct:'t1' = not the card already chosen for slot t1 */
     // target rules name cards by CARD NUMBER (never by name): notNo = not these cards, no = only these
+    if (sp.notAtkTgt && s && s.fx.win && s.fx.win.after && s.fx.win.after.target === c.id)
+      return false; /* notAtkTgt: not the card the declared attack is already aimed at */
     if (sp.notNo && [].concat(sp.notNo).includes(c.no)) return false;
     if (sp.no && ![].concat(sp.no).includes(c.no)) return false;
     if (sp.col && c.col !== sp.col) return false;
@@ -8191,7 +8211,7 @@ const GQ = (() => {
       return !w && !fx.stack.length && pi === s.cur && s.phase === 'main' && !s.pending && !fx.ask;
     if (ab.timing === 'swift')
       return !!w || (pi === s.cur && s.phase === 'main' && !s.pending && !fx.ask);
-    if (ab.timing === 'counter') return !!defCard(s, pi);
+    if (ab.timing === 'counter') return ab.cAny ? !!atkOpen(s, pi) : !!defCard(s, pi);
     return false;
   }
   /* [Counter Attack]: only the defender, and only while the declared attack is still the last thing that happened: the window opened by the attack (a Hire attack or a Destination attack) with no response put on the stack yet. A Blocker blocking, or any response, replaces the attack as the last action, so it is too late. The defending card is the attacked Hire, or the Destination when a Destination is attacked. */
@@ -8202,6 +8222,18 @@ const GQ = (() => {
     if (af.k === 'attackHire') {
       const f = tryFind(s, af.target);
       return f && f.z === 'bg' && f.pi === pi && f.c.type === 'hire' ? f : null;
+    }
+    return null;
+  }
+  /* A Counter Attack with cAny (Stratos Shield) may also answer a Destination attack: the window opened by ANY declared attack, still with nothing put on the stack, and only for the player being attacked. */
+  function atkOpen(s, pi) {
+    const w = s.fx.win,
+      af = w && w.after;
+    if (!af || pi === s.cur || s.fx.ask || w.resp) return null;
+    if (af.k === 'attackDest') return af;
+    if (af.k === 'attackHire') {
+      const f = tryFind(s, af.target);
+      return f && f.z === 'bg' && f.pi === pi ? af : null;
     }
     return null;
   }
@@ -8534,6 +8566,18 @@ const GQ = (() => {
         x.s.players[c.o].bg.push(c);
         FL(x, x.s.players[c.o].name + ' priority recruits ' + c.name + ' from hand (no cost paid)');
         emit(x.s, 'recruit', { src: c.id, pi: c.o });
+      }),
+    /* redirect (Stratos Shield): the declared attack now hits the chosen card (a Rested Hire of the defender); a Destination attack becomes a Hire attack. */
+    redirect: (x, i) =>
+      eachTgt(x, i, c => {
+        const w = x.s.fx.win,
+          af = w && w.after;
+        if (!af || (af.k !== 'attackHire' && af.k !== 'attackDest')) {
+          FL(x, 'There is no attack to switch');
+          return;
+        }
+        w.after = { k: 'attackHire', id: af.id, target: c.id, win: af.win };
+        FL(x, 'The attack is switched to ' + c.name);
       }),
     rest: (x, i) =>
       eachTgt(x, i, c => {
@@ -9484,7 +9528,50 @@ const GQ = (() => {
       return { t: 'fxTarget', id: pick.c.id };
     }
     if (fx.win && fx.win.pi === seat)
-      return aiCounter(s, seat) || aiSwift(s, seat) || { t: 'fxPass' };
+      return aiRedirect(s, seat) || aiCounter(s, seat) || aiSwift(s, seat) || { t: 'fxPass' };
+    return null;
+  }
+  /* AI use of Stratos Shield (a redirect Counter Attack). Hire attack: switch when the other Rested Hire is a clearly better matchup (it kills the attacker or survives while the first target would die). Destination attack with no free Blocker: sacrifice-protect when a Rested Hire survives or trades well, or when the Destination would be breached. */
+  function aiRedirect(s, seat) {
+    const fx = s.fx,
+      w = fx.win,
+      af = w && w.after;
+    if (!af || fx.stack.length || fx.ask || !atkOpen(s, seat)) return null;
+    const fa = tryFind(s, af.id);
+    if (!fa || fa.z !== 'bg') return null;
+    const me = s.players[seat],
+      hvv = c => 4 * (c.cost || 0),
+      A = fa.c,
+      ap = pw(A);
+    for (const r of legalResp(s, seat)) {
+      const f = tryFind(s, r.id),
+        ab = f && abilities(f.c).find(x => x.id === r.ab);
+      if (!ab || ab.timing !== 'counter' || !(ab.effect || []).some(q => q.op === 'redirect'))
+        continue;
+      const outcome = T => {
+        const tDies = ap - (T.armor || 0) >= st(T) - T.dmg,
+          aDies = !s.cfg.atkSafe && (T.nd ? 0 : pw(T)) >= st(A) - A.dmg;
+        return (aDies ? hvv(A) : 0) - (tDies ? hvv(T) : 0);
+      };
+      const cands = me.bg.filter(
+        c => c.type === 'hire' && !c.cap && c.rested && c.id !== af.target
+      );
+      let best = null;
+      for (const c of cands) {
+        const v = outcome(c);
+        if (!best || v > best.v) best = { c, v };
+      }
+      if (!best) continue;
+      let go = false;
+      if (af.k === 'attackHire') {
+        const cur = tryFind(s, af.target);
+        go = !!cur && best.v > outcome(cur.c) + 1e-9 && best.v >= 0;
+      } else if (!blockers(me).length) {
+        const breach = me.dest.cur - ap <= 0;
+        go = best.v >= -(ap / 200 + (breach ? 10 : 0));
+      }
+      if (go) return { t: 'activate', id: r.id, ab: r.ab, targets: { t1: best.c.id } };
+    }
     return null;
   }
   /* AI use of a [Counter Attack] card, only right after an attack is declared. Hire attack: only when the extra Strength makes the defending Hire destroy an attacker it would not otherwise destroy. Destination attack (when it has no Blocker to use for free): only when the extra Strength stops a breach, or cancels a follow-up hit. */
@@ -10806,7 +10893,7 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD },
+    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS },
     CARD,
     DEF,
     CFGNOTE,
@@ -10856,6 +10943,7 @@ const GQ = (() => {
 
 /* ================= ACCEPTANCE TESTS ================= */
 function runTests() {
+  const YN = 42; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
   const R = [],
     ok = (n, c) => R.push((c ? 'PASS ' : 'FAIL ') + n);
   const setup = c => {
@@ -11163,10 +11251,10 @@ function runTests() {
       dc = dm.players[1],
       ini = [...dc.deck, ...dc.hand].filter(c => c.no === 'PH-INITIATE');
     ok(
-      '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 40 cards (two 100 Strength cost-2 Initiates, since Sunblade replaced two) + Ciradyn; mixed matches allowed',
+      '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 42 cards (two 100 Strength cost-2 Initiates, since Sunblade replaced two) + Ciradyn; mixed matches allowed',
       dm.players[0].deck.length + dm.players[0].hand.length === 50 &&
         dm.players[0].capz[0].cn === 'Mordanis' &&
-        dc.deck.length + dc.hand.length === 40 &&
+        dc.deck.length + dc.hand.length === YN &&
         ini.length === 2 &&
         ini[0].str === 100 &&
         ini[0].cost === 2 &&
@@ -15811,7 +15899,7 @@ function runTests() {
         !ch.text &&
         gy.deck.concat(gy.hand).filter(c => c.no === 'ST02-002').length === 4 &&
         gy.deck.concat(gy.hand).filter(c => c.no === 'PH-HIRE-1').length === 0 &&
-        gy.deck.length + gy.hand.length === 40 &&
+        gy.deck.length + gy.hand.length === YN &&
         cir.frontName === 'Gale Knight, Ciradyn' &&
         cir.backName === 'Gale Knight, Ciradyn' &&
         /^\[Main\] \[Once Per Turn\] \(1\) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength\.$/.test(
@@ -15859,7 +15947,7 @@ function runTests() {
         pick &&
         pick.id === E1.id &&
         y.players[1].bg.find(c => c.id === E1.id).rested &&
-        g.deck.length + g.hand.length === 40 &&
+        g.deck.length + g.hand.length === YN &&
         GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-HIRE-8').n === 0
     );
   }
@@ -15926,7 +16014,7 @@ function runTests() {
         GQ.st(Y2) === 800 &&
         GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
           GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
-          40
+          YN
     );
   }
   {
@@ -15975,8 +16063,109 @@ function runTests() {
         y.players[0].keep.filter(k => k.rested).length === 7 &&
         GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
           GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
-          40
+          YN
     );
+  }
+  {
+    /* 106: Stratos Shield ST02-013, a Counter Attack that switches the attack target to a different Rested Hire of the defender */
+    const SS = GQ.CARDS.STRATOS,
+      mk = (dest, restedB) => {
+        const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
+        x.phase = 'main';
+        x.turn = 7;
+        x.cur = 0;
+        x.players[0].charged = true;
+        const A = GQ.mk(x, 0, 'Attacker', 2, 700, 'hire', 1);
+        A.rec = -1;
+        x.players[0].bg.push(A);
+        const T = GQ.mk(x, 1, 'Target', 2, 500, 'hire', 1),
+          B = GQ.mk(x, 1, 'Other', 2, 1500, 'hire', 1);
+        T.rec = B.rec = -1;
+        T.rested = true;
+        B.rested = restedB;
+        x.players[1].bg.push(T, B);
+        x.players[1].dest.cur = dest;
+        const P = GQ.fxAttach(x, GQ.mk(x, 1, 'Stratos Shield', 1, 0, 'action'), SS);
+        x.players[1].hand.push(P);
+        return { x, A, T, B, P };
+      },
+      pass = y => {
+        let n = 0;
+        while (y.fx.win && n++ < 8) y = GQ.act(y, { t: 'fxPass' });
+        return y;
+      },
+      thr = f => {
+        try {
+          f();
+          return false;
+        } catch (er) {
+          return true;
+        }
+      },
+      hp = (y, id) => y.players[1].bg.find(c => c.id === id);
+    ok(
+      '106a Card data: Stratos Shield ST02-013, yellow Action, cost 1, [Counter Attack] switch the attack target to a resting hire, 2 copies in the yellow deck',
+      SS.no === 'ST02-013' &&
+        SS.cost === 1 &&
+        SS.timing === 'counter' &&
+        /Switch the attack target/.test(SS.text) &&
+        GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.concat(
+          GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand
+        ).length === YN
+    );
+    {
+      const { x, A, T, B, P } = mk(2000, true);
+      let y = GQ.act(x, { t: 'attack', id: A.id, target: T.id });
+      const same = thr(() =>
+        GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: T.id } })
+      );
+      y = pass(GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: B.id } }));
+      ok(
+        '106b Hire attack: the attack is switched from the Rested target to another Rested Hire (it cannot be switched to the same Hire); the new target takes the damage and the first one is untouched',
+        same && hp(y, T.id).dmg === 0 && hp(y, B.id).dmg === 700 && y.players[0].bg.length === 0
+      );
+    }
+    {
+      const { x, A, B, P } = mk(2000, true);
+      let y = GQ.act(x, { t: 'attackDest', id: A.id });
+      const offered = GQ.legalResp(y, 1).some(r => r.id === P.id);
+      y = pass(GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: B.id } }));
+      ok(
+        '106c Destination attack: Stratos Shield is offered, the attack becomes a Hire attack on the chosen Rested Hire, and the Destination takes no damage',
+        offered && y.players[1].dest.cur === 2000 && hp(y, B.id).dmg === 700
+      );
+    }
+    {
+      const { x, A, P } = mk(2000, false);
+      let y = GQ.act(x, { t: 'attackDest', id: A.id });
+      const offered = GQ.legalResp(y, 1).some(r => r.id === P.id);
+      ok(
+        '106d With no Rested Hire to switch to, Stratos Shield cannot be played (an Active Hire is not a legal target)',
+        !offered || thr(() => GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: {} }))
+      );
+    }
+    {
+      const { x } = mk(2000, true);
+      let g = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] }),
+        n = 0,
+        er = '';
+      try {
+        while (g.winner === null && n < 6000) {
+          const a = GQ.ai(g, 0) || GQ.ai(g, 1);
+          if (!a) break;
+          g = GQ.act(g, a);
+          n++;
+        }
+      } catch (e) {
+        er = e.message;
+      }
+      ok(
+        '106e AI vs AI with Stratos Shield in the yellow deck plays ' +
+          n +
+          ' legal steps without error',
+        !er && n > 10
+      );
+    }
   }
   return R.join('\n');
 }

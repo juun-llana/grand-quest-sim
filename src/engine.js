@@ -595,6 +595,21 @@ const GQ = (() => {
       { op: 'destroy', to: 't2' },
     ],
   };
+  /* ST02-013 Stratos Shield (yellow Action, cost 1): [Counter Attack] switch the attack target to a Rested Hire in your Battleground.
+     It answers a Hire attack or a Destination attack, goes before any Blocker decision, and the new target must be a different Rested Hire of yours (so a Destination attack becomes a Hire attack). New card: it ADDS to the deck (the deck grows towards 50). */
+  const STRATOS = {
+    name: 'Stratos Shield',
+    type: 'action',
+    cost: 1,
+    n: 2,
+    col: 'yellow',
+    no: 'ST02-013',
+    timing: 'counter',
+    cAny: true,
+    text: '[Counter Attack]: Switch the attack target to a resting hire in your Battleground.',
+    tg: { t1: { owner: 'you', zone: 'bg', type: 'hire', is: 'rested', notAtkTgt: true } },
+    eff: [{ op: 'redirect', to: 't1' }],
+  };
   const SEVER = {
     name: 'Severance',
     no: 'PH-SEVER',
@@ -625,6 +640,7 @@ const GQ = (() => {
     SEVER,
     SUNBLADE,
     STORM,
+    STRATOS,
     { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 2 },
     {
       name: 'Ciradyn',
@@ -1371,6 +1387,7 @@ const GQ = (() => {
     if (e.armor) c.armor = e.armor;
     if (e.eq !== undefined) c.eq = e.eq;
     if (e.eqTg) c.eqTg = clone(e.eqTg);
+    if (e.cAny) c.cAny = true;
     if (e.text) c.text = e.text;
     if (e.ab && e.ab.length) {
       c.ab = clone(e.ab);
@@ -1411,6 +1428,7 @@ const GQ = (() => {
         effect: c.eff,
         text: c.text,
         cond: c.cond,
+        cAny: c.cAny,
       });
     if (c.type === 'sustainable')
       a.push({
@@ -1520,6 +1538,8 @@ const GQ = (() => {
     if (sp.distinct && ch && ch[sp.distinct] === c.id)
       return false; /* distinct:'t1' = not the card already chosen for slot t1 */
     // target rules name cards by CARD NUMBER (never by name): notNo = not these cards, no = only these
+    if (sp.notAtkTgt && s && s.fx.win && s.fx.win.after && s.fx.win.after.target === c.id)
+      return false; /* notAtkTgt: not the card the declared attack is already aimed at */
     if (sp.notNo && [].concat(sp.notNo).includes(c.no)) return false;
     if (sp.no && ![].concat(sp.no).includes(c.no)) return false;
     if (sp.col && c.col !== sp.col) return false;
@@ -1823,7 +1843,7 @@ const GQ = (() => {
       return !w && !fx.stack.length && pi === s.cur && s.phase === 'main' && !s.pending && !fx.ask;
     if (ab.timing === 'swift')
       return !!w || (pi === s.cur && s.phase === 'main' && !s.pending && !fx.ask);
-    if (ab.timing === 'counter') return !!defCard(s, pi);
+    if (ab.timing === 'counter') return ab.cAny ? !!atkOpen(s, pi) : !!defCard(s, pi);
     return false;
   }
   /* [Counter Attack]: only the defender, and only while the declared attack is still the last thing that happened: the window opened by the attack (a Hire attack or a Destination attack) with no response put on the stack yet. A Blocker blocking, or any response, replaces the attack as the last action, so it is too late. The defending card is the attacked Hire, or the Destination when a Destination is attacked. */
@@ -1834,6 +1854,18 @@ const GQ = (() => {
     if (af.k === 'attackHire') {
       const f = tryFind(s, af.target);
       return f && f.z === 'bg' && f.pi === pi && f.c.type === 'hire' ? f : null;
+    }
+    return null;
+  }
+  /* A Counter Attack with cAny (Stratos Shield) may also answer a Destination attack: the window opened by ANY declared attack, still with nothing put on the stack, and only for the player being attacked. */
+  function atkOpen(s, pi) {
+    const w = s.fx.win,
+      af = w && w.after;
+    if (!af || pi === s.cur || s.fx.ask || w.resp) return null;
+    if (af.k === 'attackDest') return af;
+    if (af.k === 'attackHire') {
+      const f = tryFind(s, af.target);
+      return f && f.z === 'bg' && f.pi === pi ? af : null;
     }
     return null;
   }
@@ -2166,6 +2198,18 @@ const GQ = (() => {
         x.s.players[c.o].bg.push(c);
         FL(x, x.s.players[c.o].name + ' priority recruits ' + c.name + ' from hand (no cost paid)');
         emit(x.s, 'recruit', { src: c.id, pi: c.o });
+      }),
+    /* redirect (Stratos Shield): the declared attack now hits the chosen card (a Rested Hire of the defender); a Destination attack becomes a Hire attack. */
+    redirect: (x, i) =>
+      eachTgt(x, i, c => {
+        const w = x.s.fx.win,
+          af = w && w.after;
+        if (!af || (af.k !== 'attackHire' && af.k !== 'attackDest')) {
+          FL(x, 'There is no attack to switch');
+          return;
+        }
+        w.after = { k: 'attackHire', id: af.id, target: c.id, win: af.win };
+        FL(x, 'The attack is switched to ' + c.name);
       }),
     rest: (x, i) =>
       eachTgt(x, i, c => {
@@ -3116,7 +3160,50 @@ const GQ = (() => {
       return { t: 'fxTarget', id: pick.c.id };
     }
     if (fx.win && fx.win.pi === seat)
-      return aiCounter(s, seat) || aiSwift(s, seat) || { t: 'fxPass' };
+      return aiRedirect(s, seat) || aiCounter(s, seat) || aiSwift(s, seat) || { t: 'fxPass' };
+    return null;
+  }
+  /* AI use of Stratos Shield (a redirect Counter Attack). Hire attack: switch when the other Rested Hire is a clearly better matchup (it kills the attacker or survives while the first target would die). Destination attack with no free Blocker: sacrifice-protect when a Rested Hire survives or trades well, or when the Destination would be breached. */
+  function aiRedirect(s, seat) {
+    const fx = s.fx,
+      w = fx.win,
+      af = w && w.after;
+    if (!af || fx.stack.length || fx.ask || !atkOpen(s, seat)) return null;
+    const fa = tryFind(s, af.id);
+    if (!fa || fa.z !== 'bg') return null;
+    const me = s.players[seat],
+      hvv = c => 4 * (c.cost || 0),
+      A = fa.c,
+      ap = pw(A);
+    for (const r of legalResp(s, seat)) {
+      const f = tryFind(s, r.id),
+        ab = f && abilities(f.c).find(x => x.id === r.ab);
+      if (!ab || ab.timing !== 'counter' || !(ab.effect || []).some(q => q.op === 'redirect'))
+        continue;
+      const outcome = T => {
+        const tDies = ap - (T.armor || 0) >= st(T) - T.dmg,
+          aDies = !s.cfg.atkSafe && (T.nd ? 0 : pw(T)) >= st(A) - A.dmg;
+        return (aDies ? hvv(A) : 0) - (tDies ? hvv(T) : 0);
+      };
+      const cands = me.bg.filter(
+        c => c.type === 'hire' && !c.cap && c.rested && c.id !== af.target
+      );
+      let best = null;
+      for (const c of cands) {
+        const v = outcome(c);
+        if (!best || v > best.v) best = { c, v };
+      }
+      if (!best) continue;
+      let go = false;
+      if (af.k === 'attackHire') {
+        const cur = tryFind(s, af.target);
+        go = !!cur && best.v > outcome(cur.c) + 1e-9 && best.v >= 0;
+      } else if (!blockers(me).length) {
+        const breach = me.dest.cur - ap <= 0;
+        go = best.v >= -(ap / 200 + (breach ? 10 : 0));
+      }
+      if (go) return { t: 'activate', id: r.id, ab: r.ab, targets: { t1: best.c.id } };
+    }
     return null;
   }
   /* AI use of a [Counter Attack] card, only right after an attack is declared. Hire attack: only when the extra Strength makes the defending Hire destroy an attacker it would not otherwise destroy. Destination attack (when it has no Blocker to use for free): only when the extra Strength stops a breach, or cancels a follow-up hit. */
@@ -4438,7 +4525,7 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD },
+    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS },
     CARD,
     DEF,
     CFGNOTE,

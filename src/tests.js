@@ -3,6 +3,7 @@
 
 /* ================= ACCEPTANCE TESTS ================= */
 function runTests() {
+  const YN = 42; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
   const R = [],
     ok = (n, c) => R.push((c ? 'PASS ' : 'FAIL ') + n);
   const setup = c => {
@@ -310,10 +311,10 @@ function runTests() {
       dc = dm.players[1],
       ini = [...dc.deck, ...dc.hand].filter(c => c.no === 'PH-INITIATE');
     ok(
-      '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 40 cards (two 100 Strength cost-2 Initiates, since Sunblade replaced two) + Ciradyn; mixed matches allowed',
+      '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 42 cards (two 100 Strength cost-2 Initiates, since Sunblade replaced two) + Ciradyn; mixed matches allowed',
       dm.players[0].deck.length + dm.players[0].hand.length === 50 &&
         dm.players[0].capz[0].cn === 'Mordanis' &&
-        dc.deck.length + dc.hand.length === 40 &&
+        dc.deck.length + dc.hand.length === YN &&
         ini.length === 2 &&
         ini[0].str === 100 &&
         ini[0].cost === 2 &&
@@ -4958,7 +4959,7 @@ function runTests() {
         !ch.text &&
         gy.deck.concat(gy.hand).filter(c => c.no === 'ST02-002').length === 4 &&
         gy.deck.concat(gy.hand).filter(c => c.no === 'PH-HIRE-1').length === 0 &&
-        gy.deck.length + gy.hand.length === 40 &&
+        gy.deck.length + gy.hand.length === YN &&
         cir.frontName === 'Gale Knight, Ciradyn' &&
         cir.backName === 'Gale Knight, Ciradyn' &&
         /^\[Main\] \[Once Per Turn\] \(1\) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength\.$/.test(
@@ -5006,7 +5007,7 @@ function runTests() {
         pick &&
         pick.id === E1.id &&
         y.players[1].bg.find(c => c.id === E1.id).rested &&
-        g.deck.length + g.hand.length === 40 &&
+        g.deck.length + g.hand.length === YN &&
         GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-HIRE-8').n === 0
     );
   }
@@ -5073,7 +5074,7 @@ function runTests() {
         GQ.st(Y2) === 800 &&
         GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
           GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
-          40
+          YN
     );
   }
   {
@@ -5122,8 +5123,109 @@ function runTests() {
         y.players[0].keep.filter(k => k.rested).length === 7 &&
         GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
           GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
-          40
+          YN
     );
+  }
+  {
+    /* 106: Stratos Shield ST02-013, a Counter Attack that switches the attack target to a different Rested Hire of the defender */
+    const SS = GQ.CARDS.STRATOS,
+      mk = (dest, restedB) => {
+        const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
+        x.phase = 'main';
+        x.turn = 7;
+        x.cur = 0;
+        x.players[0].charged = true;
+        const A = GQ.mk(x, 0, 'Attacker', 2, 700, 'hire', 1);
+        A.rec = -1;
+        x.players[0].bg.push(A);
+        const T = GQ.mk(x, 1, 'Target', 2, 500, 'hire', 1),
+          B = GQ.mk(x, 1, 'Other', 2, 1500, 'hire', 1);
+        T.rec = B.rec = -1;
+        T.rested = true;
+        B.rested = restedB;
+        x.players[1].bg.push(T, B);
+        x.players[1].dest.cur = dest;
+        const P = GQ.fxAttach(x, GQ.mk(x, 1, 'Stratos Shield', 1, 0, 'action'), SS);
+        x.players[1].hand.push(P);
+        return { x, A, T, B, P };
+      },
+      pass = y => {
+        let n = 0;
+        while (y.fx.win && n++ < 8) y = GQ.act(y, { t: 'fxPass' });
+        return y;
+      },
+      thr = f => {
+        try {
+          f();
+          return false;
+        } catch (er) {
+          return true;
+        }
+      },
+      hp = (y, id) => y.players[1].bg.find(c => c.id === id);
+    ok(
+      '106a Card data: Stratos Shield ST02-013, yellow Action, cost 1, [Counter Attack] switch the attack target to a resting hire, 2 copies in the yellow deck',
+      SS.no === 'ST02-013' &&
+        SS.cost === 1 &&
+        SS.timing === 'counter' &&
+        /Switch the attack target/.test(SS.text) &&
+        GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.concat(
+          GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand
+        ).length === YN
+    );
+    {
+      const { x, A, T, B, P } = mk(2000, true);
+      let y = GQ.act(x, { t: 'attack', id: A.id, target: T.id });
+      const same = thr(() =>
+        GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: T.id } })
+      );
+      y = pass(GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: B.id } }));
+      ok(
+        '106b Hire attack: the attack is switched from the Rested target to another Rested Hire (it cannot be switched to the same Hire); the new target takes the damage and the first one is untouched',
+        same && hp(y, T.id).dmg === 0 && hp(y, B.id).dmg === 700 && y.players[0].bg.length === 0
+      );
+    }
+    {
+      const { x, A, B, P } = mk(2000, true);
+      let y = GQ.act(x, { t: 'attackDest', id: A.id });
+      const offered = GQ.legalResp(y, 1).some(r => r.id === P.id);
+      y = pass(GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: B.id } }));
+      ok(
+        '106c Destination attack: Stratos Shield is offered, the attack becomes a Hire attack on the chosen Rested Hire, and the Destination takes no damage',
+        offered && y.players[1].dest.cur === 2000 && hp(y, B.id).dmg === 700
+      );
+    }
+    {
+      const { x, A, P } = mk(2000, false);
+      let y = GQ.act(x, { t: 'attackDest', id: A.id });
+      const offered = GQ.legalResp(y, 1).some(r => r.id === P.id);
+      ok(
+        '106d With no Rested Hire to switch to, Stratos Shield cannot be played (an Active Hire is not a legal target)',
+        !offered || thr(() => GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: {} }))
+      );
+    }
+    {
+      const { x } = mk(2000, true);
+      let g = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] }),
+        n = 0,
+        er = '';
+      try {
+        while (g.winner === null && n < 6000) {
+          const a = GQ.ai(g, 0) || GQ.ai(g, 1);
+          if (!a) break;
+          g = GQ.act(g, a);
+          n++;
+        }
+      } catch (e) {
+        er = e.message;
+      }
+      ok(
+        '106e AI vs AI with Stratos Shield in the yellow deck plays ' +
+          n +
+          ' legal steps without error',
+        !er && n > 10
+      );
+    }
   }
   return R.join('\n');
 }
