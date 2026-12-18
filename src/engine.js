@@ -509,6 +509,27 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST02-017 Sunblade (yellow Equipment, Knight): [Equip 2] - Yellow hire. [Permanent] +300 Strength. Same build as Laval Sword; 2 copies (two placeholder Initiates cut out to keep the deck at 40). */
+  const SUNBLADE = {
+    name: 'Sunblade',
+    type: 'equipment',
+    cost: 2,
+    eq: 2,
+    n: 2,
+    col: 'yellow',
+    tribe: 'Knight',
+    no: 'ST02-017',
+    eqTg: { col: 'yellow' },
+    text: '[Equip 2] - Yellow hire.\n\n[Permanent] The equipped card has +300 strength.',
+    ab: [
+      {
+        id: 'sunblade',
+        kind: 'passive',
+        mod: { op: 'strength', n: 300, to: 'attached' },
+        text: '[Permanent] The equipped card has +300 strength.',
+      },
+    ],
+  };
   /* ST02-002 Cloud Hatchling (yellow): vanilla cost-1 Hire. It replaces the placeholder cost-1 Hire (same 4 copies). */
   const CLOUD = {
     name: 'Cloud Hatchling',
@@ -571,7 +592,8 @@ const GQ = (() => {
     RESTER,
     FOX,
     SEVER,
-    { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 4 },
+    SUNBLADE,
+    { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 2 },
     {
       name: 'Ciradyn',
       no: 'ST02-001',

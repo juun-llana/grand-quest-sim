@@ -6877,6 +6877,27 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST02-017 Sunblade (yellow Equipment, Knight): [Equip 2] - Yellow hire. [Permanent] +300 Strength. Same build as Laval Sword; 2 copies (two placeholder Initiates cut out to keep the deck at 40). */
+  const SUNBLADE = {
+    name: 'Sunblade',
+    type: 'equipment',
+    cost: 2,
+    eq: 2,
+    n: 2,
+    col: 'yellow',
+    tribe: 'Knight',
+    no: 'ST02-017',
+    eqTg: { col: 'yellow' },
+    text: '[Equip 2] - Yellow hire.\n\n[Permanent] The equipped card has +300 strength.',
+    ab: [
+      {
+        id: 'sunblade',
+        kind: 'passive',
+        mod: { op: 'strength', n: 300, to: 'attached' },
+        text: '[Permanent] The equipped card has +300 strength.',
+      },
+    ],
+  };
   /* ST02-002 Cloud Hatchling (yellow): vanilla cost-1 Hire. It replaces the placeholder cost-1 Hire (same 4 copies). */
   const CLOUD = {
     name: 'Cloud Hatchling',
@@ -6939,7 +6960,8 @@ const GQ = (() => {
     RESTER,
     FOX,
     SEVER,
-    { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 4 },
+    SUNBLADE,
+    { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 2 },
     {
       name: 'Ciradyn',
       no: 'ST02-001',
@@ -11098,11 +11120,11 @@ function runTests() {
       dc = dm.players[1],
       ini = [...dc.deck, ...dc.hand].filter(c => c.no === 'PH-INITIATE');
     ok(
-      '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 40 cards (four 100 Strength cost-2 Initiates) + Ciradyn; mixed matches allowed',
+      '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 40 cards (two 100 Strength cost-2 Initiates, since Sunblade replaced two) + Ciradyn; mixed matches allowed',
       dm.players[0].deck.length + dm.players[0].hand.length === 50 &&
         dm.players[0].capz[0].cn === 'Mordanis' &&
         dc.deck.length + dc.hand.length === 40 &&
-        ini.length === 4 &&
+        ini.length === 2 &&
         ini[0].str === 100 &&
         ini[0].cost === 2 &&
         dc.capz[0].cn === 'Ciradyn' &&
@@ -12599,7 +12621,7 @@ function runTests() {
         lb = gd.filter(c => c.no === 'ST01-004'),
         gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] });
       ok(
-        '66 Lava Bat (ST01-004): in the Mordanis deck as a red Beast Hire, cost 2, Strength 500, TP 1 (5 at the default scale), a Swift activated ability that Rests it; it replaces the four placeholder Initiates (the deck is now 50); the Ciradyn deck is untouched',
+        '66 Lava Bat (ST01-004): in the Mordanis deck as a red Beast Hire, cost 2, Strength 500, TP 1 (5 at the default scale), a Swift activated ability that Rests it; it replaces the four placeholder Initiates (the deck is now 50); the Ciradyn deck keeps its placeholder Initiates (two left after Sunblade)',
         lb.length === 4 &&
           lb.every(
             c =>
@@ -12616,7 +12638,7 @@ function runTests() {
           gd.filter(c => c.no === 'PH-INITIATE').length === 0 &&
           g.players[0].deck.length + g.players[0].hand.length === 50 &&
           gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-INITIATE')
-            .length === 4
+            .length === 2
       );
       {
         const { x, L } = mkL();
@@ -15824,6 +15846,44 @@ function runTests() {
         pc.rec === y.turn &&
         /Priority recruit/.test(e.ab[0].text) &&
         !GQ.DEF.decks.ciradyn.some(d => d.no === 'PH-FOX')
+    );
+  }
+  {
+    /* 104: Sunblade ST02-017, yellow Equipment: Equip 2 on a yellow Hire only, +300 Strength. */
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-017'),
+      x = GQ.blank({ startCrystals: 4, threshold: 99 });
+    x.phase = 'main';
+    const Y = GQ.mk(x, 0, 'Y', 2, 500, 'hire', 1),
+      R = GQ.mk(x, 0, 'R', 2, 500, 'hire', 1);
+    Y.col = 'yellow';
+    R.col = 'red';
+    x.players[0].bg.push(Y, R);
+    const S1 = GQ.fxAttach(x, GQ.mk(x, 0, 'Sunblade', 2, 0, 'equipment', 1), e);
+    S1.eqTg = { col: 'yellow' };
+    x.players[0].camp.push(S1);
+    const ok1 = (() => {
+      try {
+        GQ.act(x, { t: 'activate', id: S1.id, ab: 'equip', targets: { t1: R.id } });
+        return false;
+      } catch (er) {
+        return true;
+      }
+    })();
+    let y = GQ.act(x, { t: 'activate', id: S1.id, ab: 'equip', targets: { t1: Y.id } });
+    let n = 0;
+    while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+    const Y2 = y.players[0].bg.find(c => c.id === Y.id);
+    ok(
+      '104 Sunblade (ST02-017, yellow Equipment, Knight, [Equip 2] yellow hire, [Permanent] +300 Strength, 2 copies): it cannot equip a red Hire, equipping a yellow Hire costs 2 and raises 500 to 800, and the Ciradyn deck stays 40',
+      e.type === 'equipment' &&
+        e.eq === 2 &&
+        e.n === 2 &&
+        e.tribe === 'Knight' &&
+        ok1 &&
+        GQ.st(Y2) === 800 &&
+        GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
+          GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
+          40
     );
   }
   return R.join('\n');
