@@ -685,7 +685,7 @@ document.addEventListener('mouseover', e => {
     pv.classList.contains('cap') &&
     !(t && t.dataset.id === (pv.querySelector('[data-cid]') || {}).dataset?.cid)
   ) {
-    pvT = setTimeout(go, 450);
+    pvT = setTimeout(go, 180);
   } else go();
 });
 document.addEventListener('mouseout', e => {
