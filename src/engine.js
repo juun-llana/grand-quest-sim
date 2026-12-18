@@ -566,6 +566,35 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST02-015 Giant Thunderstorm (yellow Action, Thunder, cost 7): [Activate Main] choose up to 2 RESTED Hires with cost 5 or less on the opponent's field: destroy them.
+     "Up to 2" = one required target plus one optional different one (same as Lava Slide). 2 copies; two placeholder Hire 7 were cut out to keep the deck at 40. */
+  const STORM = {
+    name: 'Giant Thunderstorm',
+    type: 'action',
+    cost: 7,
+    n: 2,
+    col: 'yellow',
+    tribe: 'Thunder',
+    no: 'ST02-015',
+    timing: 'main',
+    text: "[Activate Main] Choose up to 2 rested hires with a cost of 5 or less on your opponent's field: Destroy the chosen hires.",
+    tg: {
+      t1: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested', cost: { max: 5 } },
+      t2: {
+        owner: 'opp',
+        zone: 'bg',
+        type: 'hire',
+        is: 'rested',
+        cost: { max: 5 },
+        opt: true,
+        distinct: 't1',
+      },
+    },
+    eff: [
+      { op: 'destroy', to: 't1' },
+      { op: 'destroy', to: 't2' },
+    ],
+  };
   const SEVER = {
     name: 'Severance',
     no: 'PH-SEVER',
@@ -586,13 +615,16 @@ const GQ = (() => {
         ? Object.assign({}, h, { n: h.n - FOX.n })
         : h.cost === 8
           ? Object.assign({}, h, { n: h.n - RESTER.n })
-          : h
+          : h.cost === 7
+            ? Object.assign({}, h, { n: h.n - STORM.n })
+            : h
   ).concat([
     CLOUD,
     RESTER,
     FOX,
     SEVER,
     SUNBLADE,
+    STORM,
     { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 2 },
     {
       name: 'Ciradyn',
@@ -698,8 +730,7 @@ const GQ = (() => {
     firstDraw: 'Let the first player draw on their first turn (off = they skip that draw)',
     mulligan:
       'Opening mulligan: before turn 1 each player (first player first) may shuffle their hand back and draw a fresh hand, once per game',
-    autoDraw:
-      'Run the draw step automatically at the start of each turn (off = press the button)',
+    autoDraw: 'Run the draw step automatically at the start of each turn (off = press the button)',
     threshold: 'Winning Treasure (reached by any scoring Destination attack, including a breach)',
     destMax:
       'Destination maximum Strength (applies to New game; edit a live one with the Destination buttons)',
@@ -3596,6 +3627,14 @@ const GQ = (() => {
           st(t) > ac.tg.t1.str.max
         )
           continue;
+        if (
+          ac.tg &&
+          ac.tg.t1 &&
+          ac.tg.t1.cost &&
+          ac.tg.t1.cost.max !== undefined &&
+          t.cost > ac.tg.t1.cost.max
+        )
+          continue;
         let t2 = null;
         if (ac.eff && !rel && ac.tg && ac.tg.t2 && ac.tg.t2.owner === 'opp') {
           t2 =
@@ -3607,7 +3646,11 @@ const GQ = (() => {
                   c.id !== t.id &&
                   (ac.tg.t2.str && ac.tg.t2.str.max !== undefined
                     ? st(c) <= ac.tg.t2.str.max
-                    : true)
+                    : true) &&
+                  (!ac.tg.t2.cost ||
+                    ac.tg.t2.cost.max === undefined ||
+                    c.cost <= ac.tg.t2.cost.max) &&
+                  (![].concat(ac.tg.t2.is || []).includes('rested') || c.rested)
               )
               .sort((x, y) => hv(y) - hv(x))[0] || null;
         }

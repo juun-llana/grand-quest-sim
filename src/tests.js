@@ -5076,5 +5076,54 @@ function runTests() {
           40
     );
   }
+  {
+    /* 105: Giant Thunderstorm ST02-015 */
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-015'),
+      x = GQ.blank({ startCrystals: 8, threshold: 99 });
+    x.phase = 'main';
+    x.turn = 9;
+    x.cur = 0;
+    const mkE = (cost, rested) => {
+        const h = GQ.mk(x, 1, 'E' + cost, cost, 500, 'hire', 1);
+        h.rec = -1;
+        h.rested = rested;
+        x.players[1].bg.push(h);
+        return h;
+      },
+      A = mkE(5, true),
+      B = mkE(3, true),
+      C = mkE(6, true),
+      D = mkE(2, false);
+    const G = GQ.fxAttach(x, GQ.mk(x, 0, 'Giant Thunderstorm', 7, 0, 'action'), e);
+    x.players[0].hand.push(G);
+    const thr = tg => {
+      try {
+        GQ.act(x, { t: 'activate', id: G.id, ab: 'play', targets: tg });
+        return false;
+      } catch (er) {
+        return true;
+      }
+    };
+    let y = GQ.act(x, { t: 'activate', id: G.id, ab: 'play', targets: { t1: A.id, t2: B.id } });
+    let n = 0;
+    while (y.fx.win && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
+    const inB = id => y.players[1].bg.some(c => c.id === id);
+    ok(
+      '105 Giant Thunderstorm (ST02-015, yellow Thunder Action, cost 7, 2 copies): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 40',
+      e.cost === 7 &&
+        e.tribe === 'Thunder' &&
+        e.n === 2 &&
+        thr({ t1: C.id }) &&
+        thr({ t1: D.id }) &&
+        !inB(A.id) &&
+        !inB(B.id) &&
+        inB(C.id) &&
+        inB(D.id) &&
+        y.players[0].keep.filter(k => k.rested).length === 7 &&
+        GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
+          GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
+          40
+    );
+  }
   return R.join('\n');
 }
