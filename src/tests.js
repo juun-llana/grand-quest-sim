@@ -4971,8 +4971,8 @@ function runTests() {
     x.phase = 'main';
     const R = GQ.fxAttach(
       x,
-      GQ.mk(x, 0, 'Placeholder Rester', 1, 300, 'hire', 1),
-      GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-RESTER')
+      GQ.mk(x, 0, 'Quickstep Scout', 1, 400, 'hire', 1),
+      GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-003')
     );
     x.players[0].hand.push(R);
     const mkE = (str, rested) => {
@@ -4994,12 +4994,13 @@ function runTests() {
         y = GQ.act(y, pick);
       } else y = k ? GQ.act(y, { t: 'fxConfirm', yes: true }) : GQ.act(y, { t: 'fxPass' });
     }
-    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-RESTER'),
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-003'),
       g = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0];
     ok(
-      '102 Placeholder Rester (yellow, cost 1, 300 Strength, 1 TP, 2 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 40 (Hire 8 cut to 2 copies)',
+      '102 Quickstep Scout (ST02-003, yellow Human, cost 1, 400 Strength, 1 TP, 2 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 40 (Hire 8 cut to 2 copies)',
       e.cost === 1 &&
-        e.str === 300 &&
+        e.str === 400 &&
+        e.tribe === 'Human' &&
         e.tp === 1 &&
         e.n === 2 &&
         pick &&

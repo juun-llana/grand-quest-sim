@@ -518,15 +518,16 @@ const GQ = (() => {
     tribe: 'Beast',
     n: 4,
   };
-  /* PH-RESTER (placeholder name and number until the real card exists): yellow cost-1 Hire, 300 Strength, [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). */
+  /* ST02-003 Quickstep Scout (yellow): cost-1 Hire, 400 Strength, [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). 2 copies; Hire 8 was cut to 2 copies to keep the deck at 40. */
   const RESTER = {
-    name: 'Placeholder Rester',
-    no: 'PH-RESTER',
+    name: 'Quickstep Scout',
+    no: 'ST02-003',
     type: 'hire',
     cost: 1,
-    str: 300,
+    str: 400,
     tp: 1,
     col: 'yellow',
+    tribe: 'Human',
     n: 2,
     ab: [
       {
@@ -537,7 +538,7 @@ const GQ = (() => {
         optional: true,
         targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire' } },
         effect: [{ op: 'rest', to: 't1' }],
-        text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground: Rest the chosen hire.",
+        text: '[Optional] [On Recruit] Choose 1 hire in your opponent\u2019s Battleground: Rest the chosen hire.',
       },
     ],
   };
