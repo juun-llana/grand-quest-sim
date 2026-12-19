@@ -594,6 +594,32 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST02-006 Thunder Roc (yellow Beast Hire, cost 2, 400, 1 TP; printed 2 TP lowered to 1 by the designer): same trigger as Klaudrake (rested by YOUR cards, effect or cost, never the opponent's, never attacking). Choose 1 RESTED enemy hire with cost 5 or less (rested added by the designer): it does not switch to active mode during its owner's next Ready Phase. 2 copies, added on top (deck grows towards 50). */
+  const ROC = {
+    name: 'Thunder Roc',
+    no: 'ST02-006',
+    type: 'hire',
+    cost: 2,
+    str: 400,
+    tp: 1,
+    col: 'yellow',
+    tribe: 'Beast',
+    n: 2,
+    ab: [
+      {
+        id: 'roc',
+        kind: 'triggered',
+        on: 'rest',
+        role: 'src',
+        who: 'self',
+        optional: true,
+        cond: [{ c: 'byYou' }],
+        targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested', cost: { max: 5 } } },
+        effect: [{ op: 'freeze', to: 't1' }],
+        text: '[Optional] [On Rest] When your cards\u2019 effects switch this hire to rest mode (including as a cost), choose 1 rested hire with a cost of 5 or less in your opponent\u2019s Battleground: The chosen hire does not switch to active mode during your opponent\u2019s next Ready Phase.',
+      },
+    ],
+  };
   const RESTER = {
     name: 'Quickstep Scout',
     no: 'ST02-003',
@@ -689,6 +715,7 @@ const GQ = (() => {
     RESTER,
     CHARIOT,
     KLAUDRAKE,
+    ROC,
     FOX,
     SEVER,
     SUNBLADE,
@@ -1090,6 +1117,7 @@ const GQ = (() => {
       c = f.c;
     c.dmg = 0;
     c.rested = false;
+    c.frz = false;
     c.bonus = 0;
     c.bb = 0;
     c.pc = 0;
@@ -1218,6 +1246,12 @@ const GQ = (() => {
     }
     p.keep.forEach(c => (c.rested = false));
     p.bg.forEach(c => {
+      if (c.frz) {
+        /* Thunder Roc: this Hire does not switch to active mode in this Ready step (once) */
+        c.frz = false;
+        if (c.rested) L(s, c.name + ' stays Rested (it does not ready this turn)');
+        return;
+      }
       if (c.rested) emit(s, 'ready', { src: c.id });
       c.rested = false;
     });
@@ -2264,6 +2298,12 @@ const GQ = (() => {
         }
         w.after = { k: 'attackHire', id: af.id, target: c.id, win: af.win };
         FL(x, 'The attack is switched to ' + c.name);
+      }),
+    /* freeze (Thunder Roc): the chosen Rested Hire will not switch to active mode in its owner's next Ready step */
+    freeze: (x, i) =>
+      eachTgt(x, i, c => {
+        c.frz = true;
+        FL(x, c.name + " does not ready during its owner's next Ready step");
       }),
     rest: (x, i) =>
       eachTgt(x, i, c => {
@@ -4579,7 +4619,7 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT, KLAUDRAKE },
+    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT, KLAUDRAKE, ROC },
     CARD,
     DEF,
     CFGNOTE,

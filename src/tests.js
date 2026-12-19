@@ -3,7 +3,7 @@
 
 /* ================= ACCEPTANCE TESTS ================= */
 function runTests() {
-  const YN = 46; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
+  const YN = 48; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
   const R = [],
     ok = (n, c) => R.push((c ? 'PASS ' : 'FAIL ') + n);
   const setup = c => {
@@ -5400,6 +5400,84 @@ function runTests() {
       ok(
         '108e Klaudrake resting because it ATTACKED does not trigger its ability',
         GQ.st(y.players[0].bg.find(c => c.id === K.id)) === 500
+      );
+    }
+  }
+  {
+    /* 109: Thunder Roc ST02-006 */
+    const RC = GQ.CARDS.ROC,
+      mkR = () => {
+        const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
+        x.phase = 'main';
+        x.turn = 7;
+        x.cur = 0;
+        x.players[0].charged = true;
+        const K = GQ.fxAttach(x, GQ.mk(x, 0, 'Thunder Roc', 2, 400, 'hire', 1), RC),
+          W = GQ.mk(x, 0, 'Winder', 2, 600, 'hire', 1),
+          Ta = GQ.mk(x, 1, 'Small', 3, 500, 'hire', 1),
+          Tb = GQ.mk(x, 1, 'Big', 6, 900, 'hire', 1),
+          Tc = GQ.mk(x, 1, 'Awake', 2, 500, 'hire', 1);
+        [K, W, Ta, Tb, Tc].forEach(c => (c.rec = -1));
+        Ta.rested = Tb.rested = true;
+        x.players[0].bg.push(K, W);
+        x.players[1].bg.push(Ta, Tb, Tc);
+        const wf = GQ.fxAttach(x, W, {
+          ab: [
+            {
+              id: 'w',
+              kind: 'activated',
+              timing: 'main',
+              cost: [{ op: 'restTarget', to: 't1' }],
+              targets: { t1: { owner: 'you', zone: 'bg', type: 'hire', not: 'self' } },
+              effect: [],
+              text: 'test',
+            },
+          ],
+        });
+        return { x, K, wf, Ta, Tb, Tc };
+      };
+    ok(
+      '109a Card data: Thunder Roc ST02-006, yellow Beast Hire, cost 2, 400 Strength, 1 TP (printed 2), 2 copies; the text targets a RESTED hire with a cost of 5 or less',
+      RC.no === 'ST02-006' &&
+        RC.tribe === 'Beast' &&
+        RC.cost === 2 &&
+        RC.str === 400 &&
+        RC.tp === 1 &&
+        RC.n === 2 &&
+        /rested hire with a cost of 5 or less/.test(RC.ab[0].text) &&
+        RC.ab[0].targets.t1.is === 'rested'
+    );
+    {
+      const { x, K, wf, Ta, Tb, Tc } = mkR();
+      let y = GQ.act(x, { t: 'activate', id: wf.id, ab: 'w', targets: { t1: K.id } });
+      let legal = null,
+        n = 0;
+      while (n++ < 12 && (y.fx.ask || y.fx.win)) {
+        const q = y.fx.ask;
+        if (q && q.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+        else if (q && q.k === 'target') {
+          legal = q.legal.slice();
+          y = GQ.act(y, { t: 'fxTarget', id: Ta.id });
+        } else if (q) break;
+        else y = GQ.act(y, { t: 'fxPass' });
+      }
+      const frozen = y.players[1].bg.find(c => c.id === Ta.id);
+      /* the opponent's next turn: Ta stays Rested, the other Rested hire readies; the turn after, Ta readies */
+      let z = GQ.act(y, { t: 'end' });
+      n = 0;
+      while (n++ < 12 && (z.fx.win || z.fx.ask))
+        z = GQ.act(z, z.fx.ask ? { t: 'fxConfirm', yes: false } : { t: 'fxPass' });
+      const t1 = z.players[1].bg,
+        kept = t1.find(c => c.id === Ta.id).rested && !t1.find(c => c.id === Tb.id).rested;
+      ok(
+        '109b Thunder Roc rested as the cost of your own card: only a RESTED cost-5-or-less enemy Hire is a legal choice, and the chosen one stays Rested through its owner\u2019s next Ready step while others ready',
+        !!legal &&
+          legal.includes(Ta.id) &&
+          !legal.includes(Tb.id) &&
+          !legal.includes(Tc.id) &&
+          frozen.frz === true &&
+          kept &&
+          t1.find(c => c.id === Ta.id).frz === false
       );
     }
   }

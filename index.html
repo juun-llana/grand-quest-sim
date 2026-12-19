@@ -6962,6 +6962,32 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST02-006 Thunder Roc (yellow Beast Hire, cost 2, 400, 1 TP; printed 2 TP lowered to 1 by the designer): same trigger as Klaudrake (rested by YOUR cards, effect or cost, never the opponent's, never attacking). Choose 1 RESTED enemy hire with cost 5 or less (rested added by the designer): it does not switch to active mode during its owner's next Ready Phase. 2 copies, added on top (deck grows towards 50). */
+  const ROC = {
+    name: 'Thunder Roc',
+    no: 'ST02-006',
+    type: 'hire',
+    cost: 2,
+    str: 400,
+    tp: 1,
+    col: 'yellow',
+    tribe: 'Beast',
+    n: 2,
+    ab: [
+      {
+        id: 'roc',
+        kind: 'triggered',
+        on: 'rest',
+        role: 'src',
+        who: 'self',
+        optional: true,
+        cond: [{ c: 'byYou' }],
+        targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested', cost: { max: 5 } } },
+        effect: [{ op: 'freeze', to: 't1' }],
+        text: '[Optional] [On Rest] When your cards\u2019 effects switch this hire to rest mode (including as a cost), choose 1 rested hire with a cost of 5 or less in your opponent\u2019s Battleground: The chosen hire does not switch to active mode during your opponent\u2019s next Ready Phase.',
+      },
+    ],
+  };
   const RESTER = {
     name: 'Quickstep Scout',
     no: 'ST02-003',
@@ -7057,6 +7083,7 @@ const GQ = (() => {
     RESTER,
     CHARIOT,
     KLAUDRAKE,
+    ROC,
     FOX,
     SEVER,
     SUNBLADE,
@@ -7458,6 +7485,7 @@ const GQ = (() => {
       c = f.c;
     c.dmg = 0;
     c.rested = false;
+    c.frz = false;
     c.bonus = 0;
     c.bb = 0;
     c.pc = 0;
@@ -7586,6 +7614,12 @@ const GQ = (() => {
     }
     p.keep.forEach(c => (c.rested = false));
     p.bg.forEach(c => {
+      if (c.frz) {
+        /* Thunder Roc: this Hire does not switch to active mode in this Ready step (once) */
+        c.frz = false;
+        if (c.rested) L(s, c.name + ' stays Rested (it does not ready this turn)');
+        return;
+      }
       if (c.rested) emit(s, 'ready', { src: c.id });
       c.rested = false;
     });
@@ -8632,6 +8666,12 @@ const GQ = (() => {
         }
         w.after = { k: 'attackHire', id: af.id, target: c.id, win: af.win };
         FL(x, 'The attack is switched to ' + c.name);
+      }),
+    /* freeze (Thunder Roc): the chosen Rested Hire will not switch to active mode in its owner's next Ready step */
+    freeze: (x, i) =>
+      eachTgt(x, i, c => {
+        c.frz = true;
+        FL(x, c.name + " does not ready during its owner's next Ready step");
       }),
     rest: (x, i) =>
       eachTgt(x, i, c => {
@@ -10947,7 +10987,7 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT, KLAUDRAKE },
+    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT, KLAUDRAKE, ROC },
     CARD,
     DEF,
     CFGNOTE,
@@ -10997,7 +11037,7 @@ const GQ = (() => {
 
 /* ================= ACCEPTANCE TESTS ================= */
 function runTests() {
-  const YN = 46; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
+  const YN = 48; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
   const R = [],
     ok = (n, c) => R.push((c ? 'PASS ' : 'FAIL ') + n);
   const setup = c => {
@@ -16397,6 +16437,84 @@ function runTests() {
       );
     }
   }
+  {
+    /* 109: Thunder Roc ST02-006 */
+    const RC = GQ.CARDS.ROC,
+      mkR = () => {
+        const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
+        x.phase = 'main';
+        x.turn = 7;
+        x.cur = 0;
+        x.players[0].charged = true;
+        const K = GQ.fxAttach(x, GQ.mk(x, 0, 'Thunder Roc', 2, 400, 'hire', 1), RC),
+          W = GQ.mk(x, 0, 'Winder', 2, 600, 'hire', 1),
+          Ta = GQ.mk(x, 1, 'Small', 3, 500, 'hire', 1),
+          Tb = GQ.mk(x, 1, 'Big', 6, 900, 'hire', 1),
+          Tc = GQ.mk(x, 1, 'Awake', 2, 500, 'hire', 1);
+        [K, W, Ta, Tb, Tc].forEach(c => (c.rec = -1));
+        Ta.rested = Tb.rested = true;
+        x.players[0].bg.push(K, W);
+        x.players[1].bg.push(Ta, Tb, Tc);
+        const wf = GQ.fxAttach(x, W, {
+          ab: [
+            {
+              id: 'w',
+              kind: 'activated',
+              timing: 'main',
+              cost: [{ op: 'restTarget', to: 't1' }],
+              targets: { t1: { owner: 'you', zone: 'bg', type: 'hire', not: 'self' } },
+              effect: [],
+              text: 'test',
+            },
+          ],
+        });
+        return { x, K, wf, Ta, Tb, Tc };
+      };
+    ok(
+      '109a Card data: Thunder Roc ST02-006, yellow Beast Hire, cost 2, 400 Strength, 1 TP (printed 2), 2 copies; the text targets a RESTED hire with a cost of 5 or less',
+      RC.no === 'ST02-006' &&
+        RC.tribe === 'Beast' &&
+        RC.cost === 2 &&
+        RC.str === 400 &&
+        RC.tp === 1 &&
+        RC.n === 2 &&
+        /rested hire with a cost of 5 or less/.test(RC.ab[0].text) &&
+        RC.ab[0].targets.t1.is === 'rested'
+    );
+    {
+      const { x, K, wf, Ta, Tb, Tc } = mkR();
+      let y = GQ.act(x, { t: 'activate', id: wf.id, ab: 'w', targets: { t1: K.id } });
+      let legal = null,
+        n = 0;
+      while (n++ < 12 && (y.fx.ask || y.fx.win)) {
+        const q = y.fx.ask;
+        if (q && q.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+        else if (q && q.k === 'target') {
+          legal = q.legal.slice();
+          y = GQ.act(y, { t: 'fxTarget', id: Ta.id });
+        } else if (q) break;
+        else y = GQ.act(y, { t: 'fxPass' });
+      }
+      const frozen = y.players[1].bg.find(c => c.id === Ta.id);
+      /* the opponent's next turn: Ta stays Rested, the other Rested hire readies; the turn after, Ta readies */
+      let z = GQ.act(y, { t: 'end' });
+      n = 0;
+      while (n++ < 12 && (z.fx.win || z.fx.ask))
+        z = GQ.act(z, z.fx.ask ? { t: 'fxConfirm', yes: false } : { t: 'fxPass' });
+      const t1 = z.players[1].bg,
+        kept = t1.find(c => c.id === Ta.id).rested && !t1.find(c => c.id === Tb.id).rested;
+      ok(
+        '109b Thunder Roc rested as the cost of your own card: only a RESTED cost-5-or-less enemy Hire is a legal choice, and the chosen one stays Rested through its owner\u2019s next Ready step while others ready',
+        !!legal &&
+          legal.includes(Ta.id) &&
+          !legal.includes(Tb.id) &&
+          !legal.includes(Tc.id) &&
+          frozen.frz === true &&
+          kept &&
+          t1.find(c => c.id === Ta.id).frz === false
+      );
+    }
+  }
   return R.join('\n');
 }
 // SHARED UI STATE: the three globals (S, hist, ui) and small helpers used by every other UI file.
@@ -21362,7 +21480,7 @@ DESTINATION DAMAGE FROM EFFECTS: an effect that deals damage to a Destination (o
 HIRES: Cost, Strength (default 200 + 200 x cost, costs 1-8), TP = ceiling(cost/4) by default, multiplied by the TP scale (Config tpScale, default 5: a 2 TP Hire scores 10, the default goal is 40, and each Treasure circle shows the scale);  the New game box Flatten TP (Config flatTp, default off) makes every Hire and Captain score exactly 1 TP (tpDiv and tpRound in Config, applied on New game; a deck entry may give an explicit tp). Default deck: 4 copies of each cost 1-8, 4 Destroy Actions (cost 5), plus a Captain in the Captain zone. Normal attacks target only Rested opposing Battleground Hires; the attacking Hire takes no damage, only the defender is damaged (Config atkSafe, default on; off = old simultaneous damage); a Descended Captain is not a Hire for card targeting; damage accumulates and clears at End.
 SUMMONING SICKNESS (default on): a Hire cannot attack the turn it is recruited. Turn it off in the New game dialog or Config.
 CRYSTAL KEEP: each player starts with 2 outside Crystals; Player 1's both begin Rested (they refresh on Player 1's next turn). Charge one hand card per Main to add it Active and draw 1; paying a cost Rests Crystals; all go Active at your turn start.
-RECRUITING: a Normal recruit is the Recruit action, paying the card's cost. A Priority recruit puts a Hire into your Battleground from an effect WITHOUT paying its cost. Both are recruits: [On Recruit] abilities trigger and the Hire has summoning sickness either way.\nEFFECTS (foundation, no real cards yet): card data may carry keywords (kw), abilities (ab) and, for Actions, an effect (eff). Triggered abilities fire on recruit, attack, battle, destroyed, rest, ready, turnStart, turnEnd, damage, score, breach. Activated abilities are Main (your Main Phase, empty stack) or Swift (also in any Effect Window, including the opponent's turn). Passive abilities give continuous Strength, keywords or restrictions. COLON RULE: an ability's cost (everything before the colon) is paid immediately and never undone; its effect (after the colon) goes on a LIFO Effect Stack. In an Effect Window the turn player has priority first in a newly opened window, players alternate respond/pass, and after two passes in a row the whole stack resolves with no new window between entries; triggers created meanwhile wait and are placed afterwards (turn player first; you order your own). A player with no legal response is passed automatically (Config fxPause turns that off for step-through). Targets are re-checked on resolution and each instruction resolves independently. Full schema and extension guide: GRAND-QUEST-EFFECTS.md.
+READY PHASE: at the start of your turn, your Rested cards switch to active mode. Some effects stop one Hire from doing that once.\nRECRUITING: a Normal recruit is the Recruit action, paying the card's cost. A Priority recruit puts a Hire into your Battleground from an effect WITHOUT paying its cost. Both are recruits: [On Recruit] abilities trigger and the Hire has summoning sickness either way.\nEFFECTS (foundation, no real cards yet): card data may carry keywords (kw), abilities (ab) and, for Actions, an effect (eff). Triggered abilities fire on recruit, attack, battle, destroyed, rest, ready, turnStart, turnEnd, damage, score, breach. Activated abilities are Main (your Main Phase, empty stack) or Swift (also in any Effect Window, including the opponent's turn). Passive abilities give continuous Strength, keywords or restrictions. COLON RULE: an ability's cost (everything before the colon) is paid immediately and never undone; its effect (after the colon) goes on a LIFO Effect Stack. In an Effect Window the turn player has priority first in a newly opened window, players alternate respond/pass, and after two passes in a row the whole stack resolves with no new window between entries; triggers created meanwhile wait and are placed afterwards (turn player first; you order your own). A player with no legal response is passed automatically (Config fxPause turns that off for step-through). Targets are re-checked on resolution and each instruction resolves independently. Full schema and extension guide: GRAND-QUEST-EFFECTS.md.
 START: the New game dialog also sets Player 2's starting Treasure (default 0), a balance lever for the first-player advantage.
 DECKS: at New game each player picks a deck. Both decks: 4 each of costs 1-8, 4 Destroy Actions and four 100 Strength cost-2 Initiates. Captains: Mordanis or Ciradyn. Decks are editable JSON in the drawer.
 CIRADYN (ST02-001): [Main] once per turn, 1 Crystal: choose 1 Rested opposing Hire; it deals no combat damage this turn (so it can be attacked for free). Descend (5 Crystals) into a 1200 Strength / 1 TP Hire, which has summoning sickness like Mordanis; on that side the Hire also gets -100 Strength until end of turn. Leaving the field returns him to the Captain zone and locks Descend.
