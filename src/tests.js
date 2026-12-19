@@ -3,7 +3,7 @@
 
 /* ================= ACCEPTANCE TESTS ================= */
 function runTests() {
-  const YN = 42; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
+  const YN = 44; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
   const R = [],
     ok = (n, c) => R.push((c ? 'PASS ' : 'FAIL ') + n);
   const setup = c => {
@@ -5226,6 +5226,47 @@ function runTests() {
         !er && n > 10
       );
     }
+  }
+  {
+    /* 107: Skylight Chariot ST02-008 */
+    const CH = GQ.CARDS.CHARIOT,
+      x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
+    x.phase = 'main';
+    x.turn = 7;
+    x.cur = 0;
+    x.players[0].charged = true;
+    const A = GQ.fxAttach(x, GQ.mk(x, 0, 'Skylight Chariot', 4, 800, 'hire', 1), CH);
+    A.rec = -1;
+    x.players[0].bg.push(A);
+    const K = GQ.mk(x, 1, 'Blocker', 2, 600, 'hire', 1);
+    K.rec = -1;
+    K.kw = ['blocker'];
+    x.players[1].bg.push(K);
+    let y = GQ.act(x, { t: 'attackDest', id: A.id });
+    let n = 0;
+    while (n++ < 12 && (y.fx.ask || y.fx.win || y.fx.stack.length)) {
+      if (y.fx.ask) {
+        const q = y.fx.ask;
+        y = GQ.act(
+          y,
+          q.kind === 'confirm' || q.k === 'confirm'
+            ? { t: 'fxConfirm', yes: true }
+            : { t: 'fxTarget', id: K.id }
+        );
+      } else y = GQ.act(y, { t: 'fxPass' });
+    }
+    const kk = y.players[1].bg.find(c => c.id === K.id);
+    ok(
+      '107 Skylight Chariot (ST02-008, yellow Knight Hire, cost 4, 800 Strength, 1 TP, 2 copies): its [Optional] [On Attack] rests an enemy Blocker, so the Destination attack is not blocked and the Blocker takes no damage',
+      CH.no === 'ST02-008' &&
+        CH.tp === 1 &&
+        CH.str === 800 &&
+        /Rest the chosen hire/.test(CH.ab[0].text) &&
+        !!kk &&
+        kk.rested &&
+        kk.dmg === 0 &&
+        y.players[1].dest.cur < 2000
+    );
   }
   return R.join('\n');
 }

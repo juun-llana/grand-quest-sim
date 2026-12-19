@@ -543,6 +543,31 @@ const GQ = (() => {
     n: 4,
   };
   /* ST02-003 Quickstep Scout (yellow): cost-1 Hire, 400 Strength, [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). 4 copies; the placeholder Hire 8 was cut out to keep the deck at 40. */
+  /* ST02-008 Skylight Chariot (yellow Knight Hire, cost 4, 800, 1 TP): [Optional] [On Attack] rest 1 enemy hire. The printed 2 TP and "Switch ... to rest mode" were changed to 1 TP and "Rest the chosen hire" by the designer. 2 copies, added on top (the deck grows towards 50). */
+  const CHARIOT = {
+    name: 'Skylight Chariot',
+    no: 'ST02-008',
+    type: 'hire',
+    cost: 4,
+    str: 800,
+    tp: 1,
+    col: 'yellow',
+    tribe: 'Knight',
+    n: 2,
+    ab: [
+      {
+        id: 'chariot',
+        kind: 'triggered',
+        on: 'attack',
+        role: 'src',
+        who: 'self',
+        optional: true,
+        targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire' } },
+        effect: [{ op: 'rest', to: 't1' }],
+        text: '[Optional] [On Attack] Choose 1 hire in your opponent\u2019s Battleground: Rest the chosen hire.',
+      },
+    ],
+  };
   const RESTER = {
     name: 'Quickstep Scout',
     no: 'ST02-003',
@@ -636,6 +661,7 @@ const GQ = (() => {
   ).concat([
     CLOUD,
     RESTER,
+    CHARIOT,
     FOX,
     SEVER,
     SUNBLADE,
@@ -4525,7 +4551,7 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS },
+    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT },
     CARD,
     DEF,
     CFGNOTE,
