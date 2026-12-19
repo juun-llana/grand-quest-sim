@@ -3,7 +3,7 @@
 
 /* ================= ACCEPTANCE TESTS ================= */
 function runTests() {
-  const YN = 44; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
+  const YN = 46; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
   const R = [],
     ok = (n, c) => R.push((c ? 'PASS ' : 'FAIL ') + n);
   const setup = c => {
@@ -5267,6 +5267,141 @@ function runTests() {
         kk.dmg === 0 &&
         y.players[1].dest.cur < 2000
     );
+  }
+  {
+    /* 108: Klaudrake ST02-005: +200 strength to a yellow hire when rested by YOUR cards (effect or cost), not by the opponent's cards, not by attacking */
+    const KL = GQ.CARDS.KLAUDRAKE,
+      mkG = cry => {
+        const x = GQ.blank({ startCrystals: cry || 0, threshold: 99, tpScale: 5, destMax: 2000 });
+        x.phase = 'main';
+        x.turn = 7;
+        x.cur = 0;
+        x.players[0].charged = true;
+        const K = GQ.fxAttach(x, GQ.mk(x, 0, 'Klaudrake', 2, 500, 'hire', 1), KL),
+          Y = GQ.mk(x, 0, 'Yellow friend', 2, 600, 'hire', 1),
+          R = GQ.mk(x, 0, 'Red friend', 2, 600, 'hire', 1);
+        Y.col = 'yellow';
+        R.col = 'red';
+        K.col = 'yellow';
+        [K, Y, R].forEach(c => (c.rec = -1));
+        x.players[0].bg.push(K, Y, R);
+        return { x, K, Y, R };
+      },
+      run = (y, pick) => {
+        let n = 0;
+        while (n++ < 14 && (y.fx.ask || y.fx.win || y.fx.stack.length)) {
+          const q = y.fx.ask;
+          if (q && q.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+          else if (q && q.k === 'target') y = GQ.act(y, { t: 'fxTarget', id: pick });
+          else if (q) break;
+          else y = GQ.act(y, { t: 'fxPass' });
+        }
+        return y;
+      },
+      bonus = (y, id) => GQ.st(y.players[0].bg.find(c => c.id === id)) - 600;
+    ok(
+      '108a Card data: Klaudrake ST02-005, yellow Dragon Hire, cost 2, 500 Strength, 1 TP, 2 copies, no once-per-turn limit',
+      KL.no === 'ST02-005' &&
+        KL.tribe === 'Dragon' &&
+        KL.cost === 2 &&
+        KL.str === 500 &&
+        KL.tp === 1 &&
+        KL.n === 2 &&
+        !KL.ab[0].once &&
+        KL.ab[0].optional
+    );
+    {
+      /* resting it as a COST of another of your cards counts: +200 to a yellow hire (never a red one) */
+      const { x, K, Y, R } = mkG(),
+        W = GQ.mk(x, 0, 'Winder', 2, 600, 'hire', 1);
+      W.rec = -1;
+      x.players[0].bg.push(W);
+      const wf = GQ.fxAttach(x, W, {
+        ab: [
+          {
+            id: 'w',
+            kind: 'activated',
+            timing: 'main',
+            cost: [{ op: 'restTarget', to: 't1' }],
+            targets: { t1: { owner: 'you', zone: 'bg', type: 'hire', not: 'self' } },
+            effect: [],
+            text: 'test',
+          },
+        ],
+      });
+      let y = GQ.act(x, { t: 'activate', id: wf.id, ab: 'w', targets: { t1: K.id } });
+      let rejectRed = false,
+        k = 0;
+      while (k++ < 10 && (y.fx.ask || y.fx.win)) {
+        const q = y.fx.ask;
+        if (q && q.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+        else if (q && q.k === 'target') {
+          rejectRed = q.legal.includes(Y.id) && !q.legal.includes(R.id);
+          break;
+        } else if (!q) y = GQ.act(y, { t: 'fxPass' });
+        else break;
+      }
+      y = run(y, Y.id);
+      ok(
+        '108b Klaudrake rested as the COST of your own card: the chosen yellow Hire gets +200 strength for the turn (the Red Hire is not a legal choice)',
+        rejectRed && bonus(y, Y.id) === 200 && bonus(y, R.id) === 0
+      );
+    }
+    {
+      /* it can choose itself */
+      const { x, K } = mkG(),
+        W = GQ.mk(x, 0, 'Winder', 2, 600, 'hire', 1);
+      W.rec = -1;
+      x.players[0].bg.push(W);
+      const wf = GQ.fxAttach(x, W, {
+        ab: [
+          {
+            id: 'w',
+            kind: 'activated',
+            timing: 'main',
+            cost: [{ op: 'restTarget', to: 't1' }],
+            targets: { t1: { owner: 'you', zone: 'bg', type: 'hire', not: 'self' } },
+            effect: [],
+            text: 'test',
+          },
+        ],
+      });
+      let y = GQ.act(x, { t: 'activate', id: wf.id, ab: 'w', targets: { t1: K.id } });
+      y = run(y, K.id);
+      ok(
+        '108c Klaudrake can choose itself: 500 becomes 700',
+        GQ.st(y.players[0].bg.find(c => c.id === K.id)) === 700
+      );
+    }
+    {
+      /* the OPPONENT's card resting it does nothing */
+      const { x, K } = mkG(2);
+      x.cur = 1;
+      x.players[1].charged = true;
+      const O = GQ.fxAttach(
+        x,
+        GQ.mk(x, 1, 'Quickstep Scout', 1, 400, 'hire', 1),
+        GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-003')
+      );
+      x.players[1].hand.push(O);
+      let y = GQ.act(x, { t: 'recruit', id: O.id });
+      y = run(y, K.id);
+      const kk = y.players[0].bg.find(c => c.id === K.id);
+      ok(
+        '108d Rested by the OPPONENT\u2019s card (Quickstep Scout): Klaudrake is rested but does not trigger (stays 500, nothing waiting)',
+        kk.rested && GQ.st(kk) === 500 && !y.fx.ask
+      );
+    }
+    {
+      /* attacking rests the attacker: no trigger */
+      const { x, K } = mkG();
+      let y = GQ.act(x, { t: 'attackDest', id: K.id });
+      y = run(y, K.id);
+      ok(
+        '108e Klaudrake resting because it ATTACKED does not trigger its ability',
+        GQ.st(y.players[0].bg.find(c => c.id === K.id)) === 500
+      );
+    }
   }
   return R.join('\n');
 }

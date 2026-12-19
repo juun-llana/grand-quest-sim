@@ -568,6 +568,32 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST02-005 Klaudrake (yellow Dragon Hire, cost 2, 500, 1 TP): generalised by the designer from "Skyfall Dragon +200 attack" to: when THIS hire is rested by your own cards (an effect, or a rest paid as a cost; never by the opponent's cards, never by attacking), choose 1 yellow hire in your Battleground (itself allowed): +200 strength this turn. Not once per turn. 2 copies, added on top (deck grows towards 50). */
+  const KLAUDRAKE = {
+    name: 'Klaudrake',
+    no: 'ST02-005',
+    type: 'hire',
+    cost: 2,
+    str: 500,
+    tp: 1,
+    col: 'yellow',
+    tribe: 'Dragon',
+    n: 2,
+    ab: [
+      {
+        id: 'klaudrake',
+        kind: 'triggered',
+        on: 'rest',
+        role: 'src',
+        who: 'self',
+        optional: true,
+        cond: [{ c: 'byYou' }],
+        targets: { t1: { owner: 'you', zone: 'bg', type: 'hire', col: 'yellow' } },
+        effect: [{ op: 'strength', n: 200, to: 't1' }],
+        text: '[Optional] [On Rest] When your cards\u2019 effects switch this hire to rest mode (including as a cost), choose 1 yellow hire in your Battleground: The chosen hire gets +200 strength until the end of this turn.',
+      },
+    ],
+  };
   const RESTER = {
     name: 'Quickstep Scout',
     no: 'ST02-003',
@@ -662,6 +688,7 @@ const GQ = (() => {
     CLOUD,
     RESTER,
     CHARIOT,
+    KLAUDRAKE,
     FOX,
     SEVER,
     SUNBLADE,
@@ -1693,10 +1720,11 @@ const GQ = (() => {
       }
   }
   // Rests a card and announces it.
-  const restC = (s, c) => {
+  /* restC(s, c, by): 'by' is the player whose CARD (an effect, or a cost being paid) rests c; it is left out when the game itself rests it (attacking, blocking). The 'rest' event carries it as ev.pi, so a trigger with cond byYou only fires for rests caused by its controller's cards. */
+  const restC = (s, c, by) => {
     if (!c.rested) {
       c.rested = true;
-      emit(s, 'rest', { src: c.id });
+      emit(s, 'rest', by === undefined ? { src: c.id } : { src: c.id, pi: by });
     }
   };
   /* Place pending triggers on the stack: turn player first; a player with several chooses their order
@@ -1989,7 +2017,7 @@ const GQ = (() => {
         const f = selfF(x);
         return !!f && !f.c.rested && f.z !== 'hand';
       },
-      pay: x => restC(x.s, selfF(x).c),
+      pay: x => restC(x.s, selfF(x).c, x.ctrl),
     },
     restTarget: {
       can: (x, k) =>
@@ -1998,7 +2026,7 @@ const GQ = (() => {
           const f = tgtF(x, k.to);
           return !!f && !f.c.rested;
         })(),
-      pay: (x, k) => restC(x.s, tgtF(x, k.to).c),
+      pay: (x, k) => restC(x.s, tgtF(x, k.to).c, x.ctrl),
     },
     crystals: {
       can: (x, k) => availCry(x.s.players[x.ctrl]) >= (k.n || 1),
@@ -2239,7 +2267,7 @@ const GQ = (() => {
       }),
     rest: (x, i) =>
       eachTgt(x, i, c => {
-        restC(x.s, c);
+        restC(x.s, c, x.ctrl);
         FL(x, c.name + ' Rests');
       }),
     ready: (x, i) =>
@@ -4551,7 +4579,7 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT },
+    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT, KLAUDRAKE },
     CARD,
     DEF,
     CFGNOTE,
