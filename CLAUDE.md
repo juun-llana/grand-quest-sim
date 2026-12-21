@@ -22,3 +22,6 @@ Saved with Task Observer. These are standing rules for this project.
 - Swift is a timing keyword, not haste.
 - Priority recruit means recruiting without paying the cost. Normal recruit means paying the cost. Keep the two distinct.
 - No game clock, no breach-draw rule, and no Battleground cap.
+
+## Shipping
+- Run `node tools/ship.js` after every change: it pulls, runs the tests, audits the decks against these rules, builds the page, scans it for secrets, writes the effects doc and the hosted-page file. Add `--commit "message"` (and `--push`) once it says READY.
