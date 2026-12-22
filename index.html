@@ -6910,7 +6910,7 @@ const GQ = (() => {
     tribe: 'Beast',
     n: 4,
   };
-  /* ST02-003 Quickstep Scout (yellow): cost-1 Hire, 400 Strength, [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). 4 copies; the placeholder Hire 8 was cut out to keep the deck at 40. */
+  /* ST02-003 Quickstep Scout (yellow): cost-1 Hire, 300 Strength (errata, was 400), [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). 4 copies; the placeholder Hire 8 was cut out to keep the deck at 40. */
   /* ST02-008 Skylight Chariot (yellow Knight Hire, cost 4, 800, 1 TP): [Optional] [On Attack] rest 1 enemy hire. The printed 2 TP and "Switch ... to rest mode" were changed to 1 TP and "Rest the chosen hire" by the designer. 2 copies, added on top (the deck grows towards 50). */
   const CHARIOT = {
     name: 'Skylight Chariot',
@@ -7022,7 +7022,7 @@ const GQ = (() => {
     no: 'ST02-003',
     type: 'hire',
     cost: 1,
-    str: 400,
+    str: 300,
     tp: 1,
     col: 'yellow',
     tribe: 'Human',
@@ -16094,9 +16094,9 @@ function runTests() {
     const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-003'),
       g = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0];
     ok(
-      '102 Quickstep Scout (ST02-003, yellow Human, cost 1, 400 Strength, 1 TP, 4 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 50 (the placeholder Hire 8 is cut out)',
+      '102 Quickstep Scout (ST02-003, yellow Human, cost 1, 300 Strength, 1 TP, 4 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 50 (the placeholder Hire 8 is cut out)',
       e.cost === 1 &&
-        e.str === 400 &&
+        e.str === 300 &&
         e.tribe === 'Human' &&
         e.tp === 1 &&
         e.n === 4 &&
