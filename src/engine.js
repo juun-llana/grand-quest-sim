@@ -620,6 +620,34 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST02-009 Skyfall Dragon (yellow Dragon Hire, cost 4, 900, 1 TP): [Optional] at the end of a battle in which this card attacked a Hire, rest 1 of your ACTIVE hires with a cost of exactly 2 (the cost; counts as your card resting it, so Klaudrake and Thunder Roc react): switch this card to active mode. A Destination attack is not such a battle. 2 copies, added on top (deck grows towards 50). */
+  const DRAGON = {
+    name: 'Skyfall Dragon',
+    no: 'ST02-009',
+    type: 'hire',
+    cost: 4,
+    str: 900,
+    tp: 1,
+    col: 'yellow',
+    tribe: 'Dragon',
+    n: 2,
+    ab: [
+      {
+        id: 'skyfall',
+        kind: 'triggered',
+        on: 'battleEnd',
+        role: 'src',
+        who: 'self',
+        optional: true,
+        cost: [{ op: 'restTarget', to: 't1' }],
+        targets: {
+          t1: { owner: 'you', zone: 'bg', type: 'hire', is: 'active', cost: { min: 2, max: 2 } },
+        },
+        effect: [{ op: 'ready', to: 'self' }],
+        text: '[Optional] At the end of the battle that this card attacked a hire, rest a hire with a cost of 2 in your Battleground: Switch this card to active mode.',
+      },
+    ],
+  };
   const RESTER = {
     name: 'Quickstep Scout',
     no: 'ST02-003',
@@ -716,6 +744,7 @@ const GQ = (() => {
     CHARIOT,
     KLAUDRAKE,
     ROC,
+    DRAGON,
     FOX,
     SEVER,
     SUNBLADE,
@@ -2616,6 +2645,8 @@ const GQ = (() => {
           ts = ft.c.nd ? 0 : pw(ft.c);
         if (!s.cfg.atkSafe) dealt(s, fa.c, ts, ft.c.id, true);
         dealt(s, ft.c, as, fa.c.id, true);
+        /* the battle is over: the attacker attacked a Hire (src = attacker, tgt = the Hire it fought) */
+        emit(s, 'battleEnd', { src: fa.c.id, tgt: ft.c.id, pi: s.cur });
       } else L(s, 'Combat does nothing: a participant left the Battleground');
     } else if (r.k === 'attackDest') {
       const f = tryFind(s, r.id);
@@ -2648,6 +2679,8 @@ const GQ = (() => {
         bst = pw(b.c);
       dealt(s, b.c, ast, at.c.id, true);
       if (s.cfg.blockRecip) dealt(s, at.c, b.c.nd ? 0 : bst, b.c.id, true);
+      /* a blocked HIRE attack is a battle against the Blocker; a blocked Destination attack is not an attack on a Hire */
+      if (r.hire) emit(s, 'battleEnd', { src: at.c.id, tgt: b.c.id, pi: s.cur });
     } else if (r.k === 'end') {
       s.players.forEach(q => {
         q.dest.bb = 0;
@@ -2911,7 +2944,7 @@ const GQ = (() => {
               : ' blocks; Destination attack stopped, no TP, no Destination damage')
         );
         emit(s, 'block', { src: b.c.id, tgt: at.c.id, pi: b.pi });
-        s.fx.next = { k: 'block', blocker: a.blocker, att: at.c.id, win: true };
+        s.fx.next = { k: 'block', blocker: a.blocker, att: at.c.id, hire: !!hp, win: true };
         break;
       }
       case 'decline': {
@@ -4619,7 +4652,7 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT, KLAUDRAKE, ROC },
+    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT, KLAUDRAKE, ROC, DRAGON },
     CARD,
     DEF,
     CFGNOTE,

@@ -3,7 +3,7 @@
 
 /* ================= ACCEPTANCE TESTS ================= */
 function runTests() {
-  const YN = 48; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
+  const YN = 50; /* size of the yellow (Ciradyn) deck while it grows towards 50 */
   const R = [],
     ok = (n, c) => R.push((c ? 'PASS ' : 'FAIL ') + n);
   const setup = c => {
@@ -5478,6 +5478,107 @@ function runTests() {
           frozen.frz === true &&
           kept &&
           t1.find(c => c.id === Ta.id).frz === false
+      );
+    }
+  }
+  {
+    /* 110: Skyfall Dragon ST02-009 */
+    const SD = GQ.CARDS.DRAGON,
+      mkD = () => {
+        const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
+        x.phase = 'main';
+        x.turn = 7;
+        x.cur = 0;
+        x.players[0].charged = true;
+        const D = GQ.fxAttach(x, GQ.mk(x, 0, 'Skyfall Dragon', 4, 900, 'hire', 1), SD),
+          T2 = GQ.mk(x, 0, 'Two', 2, 500, 'hire', 1),
+          T3 = GQ.mk(x, 0, 'Three', 3, 500, 'hire', 1),
+          T2r = GQ.mk(x, 0, 'Two rested', 2, 500, 'hire', 1),
+          E = GQ.mk(x, 1, 'Enemy', 3, 300, 'hire', 1);
+        [D, T2, T3, T2r, E].forEach(c => (c.rec = -1));
+        T2r.rested = true;
+        E.rested = true;
+        D.col = T2.col = T3.col = T2r.col = 'yellow';
+        x.players[0].bg.push(D, T2, T3, T2r);
+        x.players[1].bg.push(E);
+        return { x, D, T2, T3, T2r, E };
+      },
+      go = (y, pick, yes) => {
+        let legal = null,
+          n = 0;
+        while (n++ < 16 && (y.fx.ask || y.fx.win || y.fx.stack.length)) {
+          const q = y.fx.ask;
+          if (q && q.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes });
+          else if (q && q.k === 'target') {
+            legal = q.legal.slice();
+            y = GQ.act(y, { t: 'fxTarget', id: pick });
+          } else if (q) break;
+          else y = GQ.act(y, { t: 'fxPass' });
+        }
+        return { y, legal };
+      },
+      me = (y, id) => y.players[0].bg.find(c => c.id === id);
+    ok(
+      '110a Card data: Skyfall Dragon ST02-009, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 2 copies, optional trigger at the end of a battle',
+      SD.no === 'ST02-009' &&
+        SD.tribe === 'Dragon' &&
+        SD.cost === 4 &&
+        SD.str === 900 &&
+        SD.tp === 1 &&
+        SD.n === 2 &&
+        SD.ab[0].on === 'battleEnd' &&
+        SD.ab[0].optional
+    );
+    {
+      const { x, D, T2, T3, T2r, E } = mkD();
+      const r = go(GQ.act(x, { t: 'attack', id: D.id, target: E.id }), T2.id, true);
+      ok(
+        '110b After attacking a Hire, resting an ACTIVE cost-2 Hire of yours (the only legal choice: not a cost-3, not an already Rested one) switches the Dragon back to active mode',
+        !!r.legal &&
+          r.legal.length === 1 &&
+          r.legal[0] === T2.id &&
+          me(r.y, T2.id).rested &&
+          me(r.y, D.id) &&
+          !me(r.y, D.id).rested &&
+          !r.y.players[1].bg.some(c => c.id === E.id)
+      );
+    }
+    {
+      const { x, D, T2, E } = mkD();
+      const r = go(GQ.act(x, { t: 'attack', id: D.id, target: E.id }), T2.id, false);
+      ok(
+        '110c Declining the optional trigger: the Dragon stays Rested and the cost-2 Hire stays active',
+        me(r.y, D.id).rested && !me(r.y, T2.id).rested
+      );
+    }
+    {
+      const { x, D, T2 } = mkD();
+      const r = go(GQ.act(x, { t: 'attackDest', id: D.id }), T2.id, true);
+      ok(
+        '110d A Destination attack is not a battle against a Hire: no trigger, the Dragon stays Rested',
+        me(r.y, D.id).rested && !me(r.y, T2.id).rested && r.legal === null
+      );
+    }
+    {
+      /* the rest is paid as a cost by your card, so Klaudrake (cost 2) triggers: +200 to a yellow hire */
+      const { x, D, T2, E } = mkD();
+      const K = GQ.fxAttach(x, T2, GQ.CARDS.KLAUDRAKE);
+      K.col = 'yellow';
+      let y = GQ.act(x, { t: 'attack', id: D.id, target: E.id }),
+        n = 0,
+        sawKl = false;
+      while (n++ < 24 && (y.fx.ask || y.fx.win || y.fx.stack.length)) {
+        const q = y.fx.ask;
+        if (q && q.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+        else if (q && q.k === 'target') {
+          if (q.legal.includes(K.id) && q.name === 'Klaudrake') sawKl = true;
+          y = GQ.act(y, { t: 'fxTarget', id: q.legal.includes(K.id) ? K.id : q.legal[0] });
+        } else if (q) break;
+        else y = GQ.act(y, { t: 'fxPass' });
+      }
+      ok(
+        '110e Resting a Klaudrake as the Dragon\u2019s cost makes Klaudrake trigger (+200 strength to a yellow hire)',
+        GQ.st(me(y, K.id)) === 700 || sawKl
       );
     }
   }
