@@ -729,7 +729,33 @@ const GQ = (() => {
     eff: [{ op: 'destroy', to: 't1' }],
   };
   // The Ciradyn (yellow) deck. Still a placeholder: plain Hires, Radiant Fox, Severance, Initiates and its Captain.
-  const PH_FILL = { 3: 3, 5: 3, 6: 4 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
+  /* ST02-010 Sunblade Knight (yellow Knight Hire, cost 5, 1000 Strength, 2 TP): [Optional] [On Recruit] destroy 1 RESTED Hire with cost 5 or less in the opponent's Battleground. 4 copies; they replace 4 placeholder Hires so the deck stays at 50. */
+  const SBKNIGHT = {
+    name: 'Sunblade Knight',
+    no: 'ST02-010',
+    type: 'hire',
+    cost: 5,
+    str: 1000,
+    tp: 2,
+    col: 'yellow',
+    tribe: 'Knight',
+    n: 4,
+    ab: [
+      {
+        id: 'sbknight',
+        kind: 'triggered',
+        on: 'recruit',
+        who: 'self',
+        optional: true,
+        targets: {
+          t1: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested', cost: { max: 5 } },
+        },
+        effect: [{ op: 'destroy', to: 't1' }],
+        text: '[Optional] [On Recruit] Choose 1 rested hire with a cost of 5 or less in your opponent\u2019s Battleground: Destroy the chosen hire.',
+      },
+    ],
+  };
+  const PH_FILL = { 3: 3, 5: 0, 6: 3 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
   const DECK_C = HIRES8.map(h => Object.assign({}, h, { n: PH_FILL[h.cost] || 0 })).concat([
     CLOUD,
     RESTER,
@@ -737,6 +763,7 @@ const GQ = (() => {
     KLAUDRAKE,
     ROC,
     DRAGON,
+    SBKNIGHT,
     FOX,
     SEVER,
     SUNBLADE,
@@ -4644,7 +4671,19 @@ const GQ = (() => {
     AIX,
     CTRL,
     record,
-    CARDS: { CRUSH, BPARRY, FORT, SLIDE, SWORD, STRATOS, CHARIOT, KLAUDRAKE, ROC, DRAGON },
+    CARDS: {
+      CRUSH,
+      BPARRY,
+      FORT,
+      SLIDE,
+      SWORD,
+      STRATOS,
+      CHARIOT,
+      KLAUDRAKE,
+      ROC,
+      DRAGON,
+      SBKNIGHT,
+    },
     CARD,
     DEF,
     CFGNOTE,

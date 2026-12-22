@@ -1652,7 +1652,7 @@ function runTests() {
       const gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] }),
         ch6 = gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-6');
       ok(
-        '65 Burgin the Brute (ST01-012): in the Mordanis deck as a red Human/Knight Hire, cost 6, Strength 1000, 10 TP at the default scale (2 x 5), [Armor 200] + the On Attack text; replaces the placeholder Hire 6 (the deck is now 50); Ciradyn deck untouched',
+        '65 Burgin the Brute (ST01-012): in the Mordanis deck as a red Human/Knight Hire, cost 6, Strength 1000, 10 TP at the default scale (2 x 5), [Armor 200] + the On Attack text; replaces the placeholder Hire 6 (the deck is now 50); Ciradyn keeps 3 placeholder Hire 6 (the deck fills to 50)',
         bg.length === 4 &&
           bg.every(
             c =>
@@ -1667,7 +1667,7 @@ function runTests() {
           ) &&
           h6.length === 0 &&
           g.players[0].deck.length + g.players[0].hand.length === 50 &&
-          ch6.length === 4
+          ch6.length === 3
       );
       {
         const { x, B } = mkB();
@@ -5598,6 +5598,77 @@ function runTests() {
           r2.legal === null &&
           me(r2.y, D.id).rested &&
           !me(r2.y, T3.id).rested
+      );
+    }
+  }
+  {
+    /* 111: Sunblade Knight ST02-010 */
+    const SK = GQ.CARDS.SBKNIGHT,
+      mkK = () => {
+        const x = GQ.blank({ startCrystals: 9, threshold: 99, tpScale: 5, destMax: 2000 });
+        x.phase = 'main';
+        x.turn = 7;
+        x.cur = 0;
+        x.players[0].charged = true;
+        const K = GQ.fxAttach(x, GQ.mk(x, 0, 'Sunblade Knight', 5, 1000, 'hire', 2), SK);
+        K.rec = -1;
+        x.players[0].hand.push(K);
+        const mkE = (nm, cost, rested) => {
+          const e = GQ.mk(x, 1, nm, cost, 400, 'hire', 1);
+          e.rec = -1;
+          e.rested = rested;
+          x.players[1].bg.push(e);
+          return e;
+        };
+        return {
+          x,
+          K,
+          ok5: mkE('Rested5', 5, true),
+          r6: mkE('Rested6', 6, true),
+          a3: mkE('Active3', 3, false),
+        };
+      };
+    ok(
+      '111a Card data: Sunblade Knight ST02-010, yellow Knight Hire, cost 5, 1000 Strength, 2 TP, 4 copies, optional On Recruit',
+      SK.no === 'ST02-010' &&
+        SK.tribe === 'Knight' &&
+        SK.cost === 5 &&
+        SK.str === 1000 &&
+        SK.tp === 2 &&
+        SK.n === 4 &&
+        SK.ab[0].on === 'recruit' &&
+        SK.ab[0].optional
+    );
+    {
+      const { x, K, ok5 } = mkK();
+      let y = GQ.act(x, { t: 'recruit', id: K.id }),
+        legal = null,
+        n = 0;
+      while (n++ < 12 && (y.fx.ask || y.fx.win || y.fx.stack.length)) {
+        const q = y.fx.ask;
+        if (q && q.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+        else if (q && q.k === 'target') {
+          legal = q.legal.slice();
+          y = GQ.act(y, { t: 'fxTarget', id: ok5.id });
+        } else if (q) break;
+        else y = GQ.act(y, { t: 'fxPass' });
+      }
+      ok(
+        '111b On Recruit: the only legal target is the RESTED cost-5 enemy Hire (not a cost-6 one, not an Active one); it is destroyed',
+        !!legal &&
+          legal.length === 1 &&
+          legal[0] === ok5.id &&
+          !y.players[1].bg.some(c => c.id === ok5.id) &&
+          y.players[1].bg.length === 2
+      );
+    }
+    {
+      const { x, K } = mkK();
+      x.players[1].bg.forEach(c => (c.rested = false));
+      let y = GQ.act(x, { t: 'recruit', id: K.id });
+      ok(
+        '111c With no legal rested cost-5-or-less target the trigger asks for nothing and the Knight is simply recruited',
+        !y.fx.ask && y.players[0].bg.some(c => c.id === K.id) && y.players[1].bg.length === 3
       );
     }
   }
