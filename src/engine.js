@@ -701,10 +701,10 @@ const GQ = (() => {
       { op: 'destroy', to: 't2' },
     ],
   };
-  /* ST02-013 Stratos Shield (yellow Action, cost 1): [Counter Attack] switch the attack target to a Rested Hire in your Battleground.
+  /* ST02-013 Defend the Weak (yellow Action, cost 1): [Counter Attack] switch the attack target to a Rested Hire in your Battleground.
      It answers a Hire attack or a Destination attack, goes before any Blocker decision, and the new target must be a different Rested Hire of yours (so a Destination attack becomes a Hire attack). New card: it ADDS to the deck (the deck grows towards 50). */
   const STRATOS = {
-    name: 'Stratos Shield',
+    name: 'Defend the Weak',
     type: 'action',
     cost: 1,
     n: 4,
@@ -1993,7 +1993,7 @@ const GQ = (() => {
     }
     return null;
   }
-  /* A Counter Attack with cAny (Stratos Shield) may also answer a Destination attack: the window opened by ANY declared attack, still with nothing put on the stack, and only for the player being attacked. */
+  /* A Counter Attack with cAny (Defend the Weak) may also answer a Destination attack: the window opened by ANY declared attack, still with nothing put on the stack, and only for the player being attacked. */
   function atkOpen(s, pi) {
     const w = s.fx.win,
       af = w && w.after;
@@ -2335,7 +2335,7 @@ const GQ = (() => {
         FL(x, x.s.players[c.o].name + ' priority recruits ' + c.name + ' from hand (no cost paid)');
         emit(x.s, 'recruit', { src: c.id, pi: c.o });
       }),
-    /* redirect (Stratos Shield): the declared attack now hits the chosen card (a Rested Hire of the defender); a Destination attack becomes a Hire attack. */
+    /* redirect (Defend the Weak): the declared attack now hits the chosen card (a Rested Hire of the defender); a Destination attack becomes a Hire attack. */
     redirect: (x, i) =>
       eachTgt(x, i, c => {
         const w = x.s.fx.win,
@@ -3309,7 +3309,7 @@ const GQ = (() => {
       return aiRedirect(s, seat) || aiCounter(s, seat) || aiSwift(s, seat) || { t: 'fxPass' };
     return null;
   }
-  /* AI use of Stratos Shield (a redirect Counter Attack). Hire attack: switch when the other Rested Hire is a clearly better matchup (it kills the attacker or survives while the first target would die). Destination attack with no free Blocker: sacrifice-protect when a Rested Hire survives or trades well, or when the Destination would be breached. */
+  /* AI use of Defend the Weak (a redirect Counter Attack). Hire attack: switch when the other Rested Hire is a clearly better matchup (it kills the attacker or survives while the first target would die). Destination attack with no free Blocker: sacrifice-protect when a Rested Hire survives or trades well, or when the Destination would be breached. */
   function aiRedirect(s, seat) {
     const fx = s.fx,
       w = fx.win,

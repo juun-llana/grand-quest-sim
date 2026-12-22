@@ -5125,7 +5125,7 @@ function runTests() {
     );
   }
   {
-    /* 106: Stratos Shield ST02-013, a Counter Attack that switches the attack target to a different Rested Hire of the defender */
+    /* 106: Defend the Weak ST02-013, a Counter Attack that switches the attack target to a different Rested Hire of the defender */
     const SS = GQ.CARDS.STRATOS,
       mk = (dest, restedB) => {
         const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
@@ -5143,7 +5143,7 @@ function runTests() {
         B.rested = restedB;
         x.players[1].bg.push(T, B);
         x.players[1].dest.cur = dest;
-        const P = GQ.fxAttach(x, GQ.mk(x, 1, 'Stratos Shield', 1, 0, 'action'), SS);
+        const P = GQ.fxAttach(x, GQ.mk(x, 1, 'Defend the Weak', 1, 0, 'action'), SS);
         x.players[1].hand.push(P);
         return { x, A, T, B, P };
       },
@@ -5162,7 +5162,7 @@ function runTests() {
       },
       hp = (y, id) => y.players[1].bg.find(c => c.id === id);
     ok(
-      '106a Card data: Stratos Shield ST02-013, yellow Action, cost 1, [Counter Attack] switch the attack target to a resting hire, 2 copies in the yellow deck',
+      '106a Card data: Defend the Weak ST02-013, yellow Action, cost 1, [Counter Attack] switch the attack target to a resting hire, 2 copies in the yellow deck',
       SS.no === 'ST02-013' &&
         SS.cost === 1 &&
         SS.timing === 'counter' &&
@@ -5189,7 +5189,7 @@ function runTests() {
       const offered = GQ.legalResp(y, 1).some(r => r.id === P.id);
       y = pass(GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: B.id } }));
       ok(
-        '106c Destination attack: Stratos Shield is offered, the attack becomes a Hire attack on the chosen Rested Hire, and the Destination takes no damage',
+        '106c Destination attack: Defend the Weak is offered, the attack becomes a Hire attack on the chosen Rested Hire, and the Destination takes no damage',
         offered && y.players[1].dest.cur === 2000 && hp(y, B.id).dmg === 700
       );
     }
@@ -5198,7 +5198,7 @@ function runTests() {
       let y = GQ.act(x, { t: 'attackDest', id: A.id });
       const offered = GQ.legalResp(y, 1).some(r => r.id === P.id);
       ok(
-        '106d With no Rested Hire to switch to, Stratos Shield cannot be played (an Active Hire is not a legal target)',
+        '106d With no Rested Hire to switch to, Defend the Weak cannot be played (an Active Hire is not a legal target)',
         !offered || thr(() => GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: {} }))
       );
     }
@@ -5218,7 +5218,7 @@ function runTests() {
         er = e.message;
       }
       ok(
-        '106e AI vs AI with Stratos Shield in the yellow deck plays ' +
+        '106e AI vs AI with Defend the Weak in the yellow deck plays ' +
           n +
           ' legal steps without error',
         !er && n > 10
