@@ -639,12 +639,13 @@ const GQ = (() => {
         role: 'src',
         who: 'self',
         optional: true,
+        once: 'turn',
         cost: [{ op: 'restTarget', to: 't1' }],
         targets: {
           t1: { owner: 'you', zone: 'bg', type: 'hire', is: 'active', cost: { min: 2, max: 2 } },
         },
         effect: [{ op: 'ready', to: 'self' }],
-        text: '[Optional] At the end of the battle that this card attacked a hire, rest a hire with a cost of 2 in your Battleground: Switch this card to active mode.',
+        text: '[Optional] [Once Per Turn] At the end of the battle that this card attacked a hire, rest a hire with a cost of 2 in your Battleground: Switch this card to active mode.',
       },
     ],
   };

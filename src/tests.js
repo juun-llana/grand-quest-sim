@@ -5579,6 +5579,27 @@ function runTests() {
         GQ.st(me(y, K.id)) === 700 || sawKl
       );
     }
+    {
+      /* once per turn: a second battle in the same turn does not offer the trigger again */
+      const { x, D, T2, T3, E } = mkD();
+      T3.cost = 2;
+      x.cfg.oneAttack = false; /* only so the Dragon can attack twice and show the limit */
+      const E2 = GQ.mk(x, 1, 'Enemy2', 3, 300, 'hire', 1);
+      E2.rec = -1;
+      E2.rested = true;
+      x.players[1].bg.push(E2);
+      const r1 = go(GQ.act(x, { t: 'attack', id: D.id, target: E.id }), T2.id, true);
+      let y = r1.y;
+      y = GQ.act(y, { t: 'attack', id: D.id, target: E2.id });
+      const r2 = go(y, T3.id, true);
+      ok(
+        '110f Once Per Turn: the first battle readies the Dragon, the second battle in the same turn offers nothing (Dragon stays Rested, second cost-2 Hire stays active)',
+        !me(r1.y, D.id).rested === true &&
+          r2.legal === null &&
+          me(r2.y, D.id).rested &&
+          !me(r2.y, T3.id).rested
+      );
+    }
   }
   return R.join('\n');
 }
