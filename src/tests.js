@@ -311,13 +311,11 @@ function runTests() {
       dc = dm.players[1],
       ini = [...dc.deck, ...dc.hand].filter(c => c.no === 'PH-INITIATE');
     ok(
-      '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 42 cards (two 100 Strength cost-2 Initiates, since Sunblade replaced two) + Ciradyn; mixed matches allowed',
+      '24 Deck choice per player: Mordanis deck 50 cards + Mordanis; Ciradyn deck 50 cards (no Initiates left) + Ciradyn; mixed matches allowed',
       dm.players[0].deck.length + dm.players[0].hand.length === 50 &&
         dm.players[0].capz[0].cn === 'Mordanis' &&
         dc.deck.length + dc.hand.length === YN &&
-        ini.length === 2 &&
-        ini[0].str === 100 &&
-        ini[0].cost === 2 &&
+        ini.length === 0 &&
         dc.capz[0].cn === 'Ciradyn' &&
         dc.capz[0].fx === 'ward'
     );
@@ -1812,7 +1810,7 @@ function runTests() {
         lb = gd.filter(c => c.no === 'ST01-004'),
         gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] });
       ok(
-        '66 Lava Bat (ST01-004): in the Mordanis deck as a red Beast Hire, cost 2, Strength 500, TP 1 (5 at the default scale), a Swift activated ability that Rests it; it replaces the four placeholder Initiates (the deck is now 50); the Ciradyn deck keeps its placeholder Initiates (two left after Sunblade)',
+        '66 Lava Bat (ST01-004): in the Mordanis deck as a red Beast Hire, cost 2, Strength 500, TP 1 (5 at the default scale), a Swift activated ability that Rests it; it replaces the four placeholder Initiates (the deck is now 50); the Ciradyn deck no longer has Initiates',
         lb.length === 4 &&
           lb.every(
             c =>
@@ -1829,7 +1827,7 @@ function runTests() {
           gd.filter(c => c.no === 'PH-INITIATE').length === 0 &&
           g.players[0].deck.length + g.players[0].hand.length === 50 &&
           gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-INITIATE')
-            .length === 2
+            .length === 0
       );
       {
         const { x, L } = mkL();
@@ -4326,7 +4324,7 @@ function runTests() {
         dg = all(g).filter(c => c.no === 'ST01-003'),
         gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] });
       ok(
-        '62h Dynamite Goblin in the Mordanis deck: 4 copies replace the placeholder Hire 2, red Goblin, cost 2, Strength 500, 1 TP, effect text matches the card; deck is now 50; Ciradyn deck untouched (its 2 Hire 2 remain)',
+        '62h Dynamite Goblin in the Mordanis deck: 4 copies replace the placeholder Hire 2, red Goblin, cost 2, Strength 500, 1 TP, effect text matches the card; deck is now 50; Ciradyn deck untouched (no Hire 2 placeholders remain)',
         dg.length === 4 &&
           dg.every(
             c =>
@@ -4343,7 +4341,7 @@ function runTests() {
           !all(g).some(c => c.no === 'PH-HIRE-2') &&
           all(g).length === 50 &&
           gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-2').length ===
-            2 &&
+            0 &&
           !gc.players[0].deck.some(c => c.no === 'ST01-003')
       );
     }
@@ -4998,7 +4996,7 @@ function runTests() {
     const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-003'),
       g = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0];
     ok(
-      '102 Quickstep Scout (ST02-003, yellow Human, cost 1, 400 Strength, 1 TP, 4 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 40 (the placeholder Hire 8 is cut out)',
+      '102 Quickstep Scout (ST02-003, yellow Human, cost 1, 400 Strength, 1 TP, 4 copies, no cost cap): [Optional] [On Recruit] Rests 1 opposing Hire; the AI picks the strongest Active one, not an already Rested one; the deck stays 50 (the placeholder Hire 8 is cut out)',
       e.cost === 1 &&
         e.str === 400 &&
         e.tribe === 'Human' &&
@@ -5029,9 +5027,9 @@ function runTests() {
     const p = y.players[0],
       pc = p.bg.find(c => c.id === T.id);
     ok(
-      '103 Radiant Fox (ST02-004, yellow Beast, cost 2, 300 Strength, 1 TP, 2 copies): the Normal recruit pays 2 Crystals, the Priority recruit of the other cost-2 Hire pays nothing, and that Hire is recruited (summoning sick) with the text using the term Priority recruit',
+      '103 Radiant Fox (ST02-004, yellow Beast, cost 2, 300 Strength, 1 TP, 4 copies): the Normal recruit pays 2 Crystals, the Priority recruit of the other cost-2 Hire pays nothing, and that Hire is recruited (summoning sick) with the text using the term Priority recruit',
       e.tribe === 'Beast' &&
-        e.n === 2 &&
+        e.n === 4 &&
         p.keep.filter(k => !k.rested).length === 0 &&
         !!pc &&
         pc.rec === y.turn &&
@@ -5065,10 +5063,10 @@ function runTests() {
     while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
     const Y2 = y.players[0].bg.find(c => c.id === Y.id);
     ok(
-      '104 Sunblade (ST02-017, yellow Equipment, Knight, [Equip 2] yellow hire, [Permanent] +300 Strength, 2 copies): it cannot equip a red Hire, equipping a yellow Hire costs 2 and raises 500 to 800, and the Ciradyn deck stays 40',
+      '104 Sunblade (ST02-017, yellow Equipment, Knight, [Equip 2] yellow hire, [Permanent] +300 Strength, 4 copies): it cannot equip a red Hire, equipping a yellow Hire costs 2 and raises 500 to 800, and the Ciradyn deck stays 50',
       e.type === 'equipment' &&
         e.eq === 2 &&
-        e.n === 2 &&
+        e.n === 4 &&
         e.tribe === 'Knight' &&
         ok1 &&
         GQ.st(Y2) === 800 &&
@@ -5110,10 +5108,10 @@ function runTests() {
     while (y.fx.win && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
     const inB = id => y.players[1].bg.some(c => c.id === id);
     ok(
-      '105 Giant Thunderstorm (ST02-015, yellow Thunder Action, cost 7, 2 copies): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 40',
+      '105 Giant Thunderstorm (ST02-015, yellow Thunder Action, cost 7, 4 copies): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 50',
       e.cost === 7 &&
         e.tribe === 'Thunder' &&
-        e.n === 2 &&
+        e.n === 4 &&
         thr({ t1: C.id }) &&
         thr({ t1: D.id }) &&
         !inB(A.id) &&
@@ -5300,13 +5298,13 @@ function runTests() {
       },
       bonus = (y, id) => GQ.st(y.players[0].bg.find(c => c.id === id)) - 600;
     ok(
-      '108a Card data: Klaudrake ST02-005, yellow Dragon Hire, cost 2, 500 Strength, 1 TP, 2 copies, no once-per-turn limit',
+      '108a Card data: Klaudrake ST02-005, yellow Dragon Hire, cost 2, 500 Strength, 1 TP, 4 copies, no once-per-turn limit',
       KL.no === 'ST02-005' &&
         KL.tribe === 'Dragon' &&
         KL.cost === 2 &&
         KL.str === 500 &&
         KL.tp === 1 &&
-        KL.n === 2 &&
+        KL.n === 4 &&
         !KL.ab[0].once &&
         KL.ab[0].optional
     );
@@ -5437,13 +5435,13 @@ function runTests() {
         return { x, K, wf, Ta, Tb, Tc };
       };
     ok(
-      '109a Card data: Thunder Roc ST02-006, yellow Beast Hire, cost 2, 400 Strength, 1 TP (printed 2), 2 copies; the text targets a RESTED hire with a cost of 5 or less',
+      '109a Card data: Thunder Roc ST02-006, yellow Beast Hire, cost 2, 400 Strength, 1 TP (printed 2), 4 copies; the text targets a RESTED hire with a cost of 5 or less',
       RC.no === 'ST02-006' &&
         RC.tribe === 'Beast' &&
         RC.cost === 2 &&
         RC.str === 400 &&
         RC.tp === 1 &&
-        RC.n === 2 &&
+        RC.n === 4 &&
         /rested hire with a cost of 5 or less/.test(RC.ab[0].text) &&
         RC.ab[0].targets.t1.is === 'rested'
     );
@@ -5519,13 +5517,13 @@ function runTests() {
       },
       me = (y, id) => y.players[0].bg.find(c => c.id === id);
     ok(
-      '110a Card data: Skyfall Dragon ST02-009, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 2 copies, optional trigger at the end of a battle',
+      '110a Card data: Skyfall Dragon ST02-009, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 4 copies, optional trigger at the end of a battle',
       SD.no === 'ST02-009' &&
         SD.tribe === 'Dragon' &&
         SD.cost === 4 &&
         SD.str === 900 &&
         SD.tp === 1 &&
-        SD.n === 2 &&
+        SD.n === 4 &&
         SD.ab[0].on === 'battleEnd' &&
         SD.ab[0].optional
     );

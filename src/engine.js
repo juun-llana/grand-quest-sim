@@ -487,7 +487,7 @@ const GQ = (() => {
     str: 300,
     tp: 1,
     col: 'yellow',
-    n: 2,
+    n: 4,
     ab: [
       {
         id: 'fox',
@@ -515,7 +515,7 @@ const GQ = (() => {
     type: 'equipment',
     cost: 2,
     eq: 2,
-    n: 2,
+    n: 4,
     col: 'yellow',
     tribe: 'Knight',
     no: 'ST02-017',
@@ -553,7 +553,7 @@ const GQ = (() => {
     tp: 1,
     col: 'yellow',
     tribe: 'Knight',
-    n: 2,
+    n: 4,
     ab: [
       {
         id: 'chariot',
@@ -578,7 +578,7 @@ const GQ = (() => {
     tp: 1,
     col: 'yellow',
     tribe: 'Dragon',
-    n: 2,
+    n: 4,
     ab: [
       {
         id: 'klaudrake',
@@ -604,7 +604,7 @@ const GQ = (() => {
     tp: 1,
     col: 'yellow',
     tribe: 'Beast',
-    n: 2,
+    n: 4,
     ab: [
       {
         id: 'roc',
@@ -630,7 +630,7 @@ const GQ = (() => {
     tp: 1,
     col: 'yellow',
     tribe: 'Dragon',
-    n: 2,
+    n: 4,
     ab: [
       {
         id: 'skyfall',
@@ -677,7 +677,7 @@ const GQ = (() => {
     name: 'Giant Thunderstorm',
     type: 'action',
     cost: 7,
-    n: 2,
+    n: 4,
     col: 'yellow',
     tribe: 'Thunder',
     no: 'ST02-015',
@@ -706,7 +706,7 @@ const GQ = (() => {
     name: 'Stratos Shield',
     type: 'action',
     cost: 1,
-    n: 2,
+    n: 4,
     col: 'yellow',
     no: 'ST02-013',
     timing: 'counter',
@@ -720,7 +720,7 @@ const GQ = (() => {
     no: 'PH-SEVER',
     type: 'action',
     cost: 6,
-    n: 4,
+    n: 0,
     col: 'yellow',
     timing: 'main',
     text: "[Main] Choose 1 of your opponent's rested hires: Destroy the chosen hire.",
@@ -728,17 +728,8 @@ const GQ = (() => {
     eff: [{ op: 'destroy', to: 't1' }],
   };
   // The Ciradyn (yellow) deck. Still a placeholder: plain Hires, Radiant Fox, Severance, Initiates and its Captain.
-  const DECK_C = HIRES8.map(h =>
-    h.cost === 1
-      ? Object.assign({}, h, { n: 0 })
-      : h.cost === 2
-        ? Object.assign({}, h, { n: h.n - FOX.n })
-        : h.cost === 8
-          ? Object.assign({}, h, { n: h.n - RESTER.n })
-          : h.cost === 7
-            ? Object.assign({}, h, { n: h.n - STORM.n })
-            : h
-  ).concat([
+  const PH_FILL = { 3: 3, 5: 3, 6: 4 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
+  const DECK_C = HIRES8.map(h => Object.assign({}, h, { n: PH_FILL[h.cost] || 0 })).concat([
     CLOUD,
     RESTER,
     CHARIOT,
@@ -750,7 +741,7 @@ const GQ = (() => {
     SUNBLADE,
     STORM,
     STRATOS,
-    { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 2 },
+    { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 0 },
     {
       name: 'Ciradyn',
       no: 'ST02-001',
