@@ -56,6 +56,27 @@ for (const [k, deck] of Object.entries(GQ.DEF.decks)) {
   note(k + ': ' + total + ' cards (' + real + ' real, ' + ph + ' placeholder), target ' + want + (noArt.length ? ', no art yet: ' + noArt.join(' ') : ''));
 }
 
+// 3b. errata guard: a card with art shows the numbers printed on its picture. tools/printed.json lists those printed
+// numbers (cost, str, tp). If the engine differs from the picture, src/errata.js must carry a line with the new value.
+{
+  const PR = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/printed.json'), 'utf8'));
+  const ctx = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/errata.js'), 'utf8') + ';this.E=ERRATA', ctx);
+  const seenNo = new Set();
+  for (const deck of Object.values(GQ.DEF.decks)) for (const c of deck) {
+    if (c.cap || !c.no || /^PH-/.test(c.no) || seenNo.has(c.no) || !artKeys.has(c.no.toLowerCase())) continue;
+    seenNo.add(c.no);
+    const p = PR[c.no];
+    if (!p) { hard('errata guard: ' + c.no + ' has art but no entry in tools/printed.json (add the numbers printed on its picture)'); continue; }
+    const eng = { cost: c.cost, str: c.str, tp: c.tp === undefined && (!c.type || c.type === 'hire') ? 2 : c.tp };
+    for (const f of ['cost', 'str', 'tp']) {
+      if (p[f] === undefined || p[f] === eng[f]) continue;
+      const er = (ctx.E[c.no] || {})[f];
+      if (er !== eng[f]) hard('errata guard: ' + c.no + ' ' + c.name + ' prints ' + f + ' ' + p[f] + ' but the engine has ' + eng[f] + (er === undefined ? '; add { ' + f + ': ' + eng[f] + ' } for it to src/errata.js' : '; its errata line says ' + er));
+    }
+  }
+  note('errata guard: every card with art matches its printed numbers or has an errata line');
+}
+
 // 4. build
 let html = '';
 try {

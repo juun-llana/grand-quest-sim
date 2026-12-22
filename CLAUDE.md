@@ -14,7 +14,7 @@ Saved with Task Observer. These are standing rules for this project.
 - Never invent cards or card numbers. Placeholders use `PH-` numbers.
 - Identify cards by card number (`no`), never by name, in code.
 - Mordanis stays at 50 cards plus the Captain.
-- The yellow (Ciradyn) deck grows toward 50: new cards are added on top, and no placeholders are cut.
+- The yellow (Ciradyn) deck grows toward 50: new real cards replace `PH-` placeholders so the deck stays at 50.
 - The Cards page is updated for every card added. It builds itself from the decks, so adding a real (non-`PH-`) card covers it.
 
 ## Rules
@@ -38,11 +38,11 @@ Every request touches more than one place. Before saying "done", go through the 
 
 **Errata (a printed number or text changes on a card that already has official art)**
 6. Change the card in `engine.js` AND add its line to `ERRATA` in `src/errata.js` (keyed by card number, `-b` for a Captain's back; printed TP, not scaled). The build stops if they disagree.
-7. Cards with no art yet need no overlay: the card is drawn from the engine data. Say so in the reply.
+7. Cards with no art yet need no overlay: the card is drawn from the engine data. Say so in the reply. Check `src/art-data.js` first (keys are lowercase, e.g. `st02-003`). `tools/ship.js` fails if a card with art differs from `tools/printed.json` and has no errata line.
 8. When new art arrives, put it in `src/art-data.js` and delete that card's `ERRATA` line.
 
 **Card art**
-9. Art goes in `src/art-data.js`; check the Cards page shows it; remove any errata line for that card.
+9. Art goes in `src/art-data.js`; add the card's printed cost/str/tp to `tools/printed.json` (ship fails without it); check the Cards page shows it; remove any errata line for that card.
 
 **Always last**
 10. `node tools/ship.js --commit "msg" --push` and wait for READY; update the hosted artifact; SendUserFile the HTML and `GRAND-QUEST-EFFECTS.md`.
