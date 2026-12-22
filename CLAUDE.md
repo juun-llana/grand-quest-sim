@@ -25,3 +25,25 @@ Saved with Task Observer. These are standing rules for this project.
 
 ## Shipping
 - Run `node tools/ship.js` after every change: it pulls, runs the tests, audits the decks against these rules, builds the page, scans it for secrets, writes the effects doc and the hosted-page file. Add `--commit "message"` (and `--push`) once it says READY.
+
+## Change checklist (read before every change, then tick each line)
+Every request touches more than one place. Before saying "done", go through the list for the kind of change it was.
+
+**Any card change (new card, errata, number or text edit)**
+1. Card data in `src/engine.js`: the card's own entry AND its `n` (copies) in the deck list. Identify the card by `no`.
+2. Deck size: Mordanis stays 50 + Captain. Yellow stays 50: new real cards replace `PH-` placeholders (`PH_FILL`), never go above 50.
+3. Tests in `src/tests.js`: update the old asserts (strength, cost, copies, deck size, `YN`) and add a test that checks real behaviour, not a vacuous pass.
+4. Effects doc: edit that card's line in `tools/effectsdoc.js` (it generates `GRAND-QUEST-EFFECTS.md`).
+5. Help text in `src/help.js` if a rule or keyword changed.
+
+**Errata (a printed number or text changes on a card that already has official art)**
+6. Change the card in `engine.js` AND add its line to `ERRATA` in `src/errata.js` (keyed by card number, `-b` for a Captain's back; printed TP, not scaled). The build stops if they disagree.
+7. Cards with no art yet need no overlay: the card is drawn from the engine data. Say so in the reply.
+8. When new art arrives, put it in `src/art-data.js` and delete that card's `ERRATA` line.
+
+**Card art**
+9. Art goes in `src/art-data.js`; check the Cards page shows it; remove any errata line for that card.
+
+**Always last**
+10. `node tools/ship.js --commit "msg" --push` and wait for READY; update the hosted artifact; SendUserFile the HTML and `GRAND-QUEST-EFFECTS.md`.
+11. In the reply, name which of the places above were updated, and which were skipped and why.
