@@ -1652,7 +1652,7 @@ function runTests() {
       const gc = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] }),
         ch6 = gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-6');
       ok(
-        '65 Burgin the Brute (ST01-012): in the Mordanis deck as a red Human/Knight Hire, cost 6, Strength 1000, 10 TP at the default scale (2 x 5), [Armor 200] + the On Attack text; replaces the placeholder Hire 6 (the deck is now 50); Ciradyn keeps 3 placeholder Hire 6 (the deck fills to 50)',
+        '65 Burgin the Brute (ST01-012): in the Mordanis deck as a red Human/Knight Hire, cost 6, Strength 1000, 10 TP at the default scale (2 x 5), [Armor 200] + the On Attack text; replaces the placeholder Hire 6 (the deck is now 50); Ciradyn has no placeholder Hire 6 left',
         bg.length === 4 &&
           bg.every(
             c =>
@@ -1667,7 +1667,7 @@ function runTests() {
           ) &&
           h6.length === 0 &&
           g.players[0].deck.length + g.players[0].hand.length === 50 &&
-          ch6.length === 3
+          ch6.length === 0
       );
       {
         const { x, B } = mkB();
@@ -5629,11 +5629,11 @@ function runTests() {
         };
       };
     ok(
-      '111a Card data: Sunblade Knight ST02-010, yellow Knight Hire, cost 5, 1000 Strength, 2 TP, 4 copies, optional On Recruit',
+      '111a Card data: Sunblade Knight ST02-010, yellow Knight Hire, cost 5, 900 Strength, 2 TP, 4 copies, optional On Recruit',
       SK.no === 'ST02-010' &&
         SK.tribe === 'Knight' &&
         SK.cost === 5 &&
-        SK.str === 1000 &&
+        SK.str === 900 &&
         SK.tp === 2 &&
         SK.n === 4 &&
         SK.ab[0].on === 'recruit' &&
@@ -5669,6 +5669,185 @@ function runTests() {
       ok(
         '111c With no legal rested cost-5-or-less target the trigger asks for nothing and the Knight is simply recruited',
         !y.fx.ask && y.players[0].bg.some(c => c.id === K.id) && y.players[1].bg.length === 3
+      );
+    }
+  }
+  {
+    /* 112: Stormlance Cavalier, Simeon ST02-012 */
+    const SM = GQ.CARDS.SIMEON,
+      mkS = (cur = 0) => {
+        const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
+        x.phase = 'main';
+        x.turn = 7;
+        x.cur = cur;
+        x.players[cur].charged = true;
+        const h = (pi, nm, cost, rested) => {
+          const c = GQ.mk(x, pi, nm, cost, 500, 'hire', 1);
+          c.rec = -1;
+          c.rested = rested;
+          x.players[pi].bg.push(c);
+          return c;
+        };
+        const S = GQ.fxAttach(x, GQ.mk(x, 0, 'Simeon', 6, 1100, 'hire', 3), SM);
+        S.rec = -1;
+        x.players[0].bg.push(S);
+        const c2 = h(0, 'My Two', 2, false),
+          c3 = h(0, 'My Three', 3, false),
+          mine = h(0, 'My Rested', 2, true),
+          A = h(0, 'Attacker', 1, false),
+          E1 = h(1, 'Enemy rested 1', 3, true),
+          E2 = h(1, 'Enemy rested 2', 3, true),
+          EA = h(1, 'Enemy active', 4, false),
+          EB = h(1, 'Enemy attacker', 1, false);
+        for (let i = 0; i < 5; i++)
+          x.players[0].deck.push(GQ.mk(x, 0, 'Dr' + i, 1, 100, 'hire', 1));
+        return { x, S, c2, c3, mine, A, E1, E2, EA, EB };
+      },
+      resp = (y, pi, id) => GQ.legalResp(y, pi).some(r => r.id === id && r.ab === 'simeon'),
+      drain = y => {
+        let n = 0;
+        while (n++ < 20 && (y.fx.ask || y.fx.win || y.fx.stack.length))
+          y = y.fx.ask ? y : GQ.act(y, { t: 'fxPass' });
+        return y;
+      },
+      mine0 = (y, id) => y.players[0].bg.find(c => c.id === id),
+      opp0 = (y, id) => y.players[1].bg.find(c => c.id === id);
+    ok(
+      '112a Card data: Stormlance Cavalier, Simeon ST02-012, yellow Knight/Human Hire, cost 6, 1100 Strength, 3 TP, 4 copies, a Swift Once Per Turn activated ability',
+      SM.no === 'ST02-012' &&
+        SM.tribe === 'Knight/Human' &&
+        SM.cost === 6 &&
+        SM.str === 1100 &&
+        SM.tp === 3 &&
+        SM.n === 4 &&
+        SM.ab[0].kind === 'activated' &&
+        SM.ab[0].timing === 'swift' &&
+        SM.ab[0].once === 'turn'
+    );
+    {
+      const { x, S, c2, c3, mine, A, E1, EA } = mkS();
+      const before = x.players[0].hand.length;
+      let y = GQ.act(x, { t: 'attack', id: A.id, target: E1.id });
+      const legal = resp(y, 0, S.id);
+      y = GQ.act(y, { t: 'activate', id: S.id, ab: 'simeon', targets: { t1: c2.id, t2: EA.id } });
+      y = drain(y);
+      ok(
+        '112b On your turn, in a battle, with 2+ Rested enemy Hires: rest your Active cost-2 Hire (cost), rest the chosen enemy Hire, then draw 1',
+        legal &&
+          mine0(y, c2.id).rested &&
+          !mine0(y, c3.id).rested &&
+          opp0(y, EA.id).rested &&
+          y.players[0].hand.length === before + 1
+      );
+      let z = y;
+      ok(
+        '112c Once Per Turn: it cannot be used a second time this turn',
+        !resp(z, 0, S.id) ||
+          (() => {
+            try {
+              GQ.act(z, {
+                t: 'activate',
+                id: S.id,
+                ab: 'simeon',
+                targets: { t1: c3.id, t2: EA.id },
+              });
+              return false;
+            } catch (e) {
+              return true;
+            }
+          })()
+      );
+    }
+    {
+      const { x, S, c2, A, E1, E2, EA } = mkS();
+      const lg = (() => {
+        const y = GQ.act(x, { t: 'attack', id: A.id, target: E1.id });
+        return { y, ids: [] };
+      })();
+      const y = lg.y;
+      let bad3 = false;
+      try {
+        const { c3 } = { c3: y.players[0].bg.find(c => c.name === 'My Three') };
+        GQ.act(y, { t: 'activate', id: S.id, ab: 'simeon', targets: { t1: c3.id, t2: EA.id } });
+      } catch (e) {
+        bad3 = true;
+      }
+      let badR = false;
+      try {
+        const r = y.players[0].bg.find(c => c.name === 'My Rested');
+        GQ.act(y, { t: 'activate', id: S.id, ab: 'simeon', targets: { t1: r.id, t2: EA.id } });
+      } catch (e) {
+        badR = true;
+      }
+      ok(
+        '112d The cost target must be an ACTIVE Hire with a cost of exactly 2 (a cost-3 Hire and an already Rested cost-2 Hire are refused)',
+        bad3 && badR
+      );
+    }
+    {
+      const { x, S, A, E1, E2 } = mkS();
+      E2.rested = false;
+      const y = GQ.act(x, { t: 'attack', id: A.id, target: E1.id });
+      ok(
+        '112e With only 1 Rested enemy Hire it cannot be used, and outside a battle (Main phase) it cannot either',
+        !resp(y, 0, S.id) &&
+          (() => {
+            const m = mkS();
+            return !resp(m.x, 0, m.S.id);
+          })()
+      );
+    }
+    {
+      /* the opponent's turn: the same rest happens, but no card is drawn */
+      const { x, S, c2, mine, E1, E2, EA, EB } = mkS(1);
+      x.players[0].bg.forEach(c => c.id !== S.id && (c.rested = c.rested));
+      [E1, E2].forEach(c => (c.rested = true));
+      const before = x.players[0].hand.length;
+      let y = GQ.act(x, { t: 'attack', id: EB.id, target: mine.id });
+      const legal = resp(y, 0, S.id);
+      y = GQ.act(y, { t: 'activate', id: S.id, ab: 'simeon', targets: { t1: c2.id, t2: EA.id } });
+      y = drain(y);
+      ok(
+        '112f On the opponent\u2019s turn it still rests (cost and the chosen Hire) but you do not draw',
+        legal &&
+          mine0(y, c2.id).rested &&
+          opp0(y, EA.id).rested &&
+          y.players[0].hand.length === before
+      );
+    }
+    {
+      /* the chosen Hire is optional ("up to 1"): with no choice the cost is still paid and you still draw on your turn */
+      const { x, S, c2, A, E1 } = mkS();
+      const before = x.players[0].hand.length;
+      let y = GQ.act(x, { t: 'attack', id: A.id, target: E1.id });
+      y = GQ.act(y, { t: 'activate', id: S.id, ab: 'simeon', targets: { t1: c2.id } });
+      y = drain(y);
+      ok(
+        '112g Choosing no enemy Hire ("up to 1"): the cost is paid and you still draw 1 on your turn',
+        mine0(y, c2.id).rested && y.players[0].hand.length === before + 1
+      );
+    }
+    {
+      /* Klaudrake reacts to the cost: Simeon\u2019s player rests a Klaudrake (cost 2) as the cost */
+      const { x, S, c2, A, E1, EA } = mkS();
+      const K = GQ.fxAttach(x, c2, GQ.CARDS.KLAUDRAKE);
+      K.col = 'yellow';
+      let y = GQ.act(x, { t: 'attack', id: A.id, target: E1.id });
+      y = GQ.act(y, { t: 'activate', id: S.id, ab: 'simeon', targets: { t1: K.id, t2: EA.id } });
+      let n = 0,
+        saw = false;
+      while (n++ < 20 && (y.fx.ask || y.fx.win || y.fx.stack.length)) {
+        const q = y.fx.ask;
+        if (q && q.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+        else if (q && q.k === 'target') {
+          saw = true;
+          y = GQ.act(y, { t: 'fxTarget', id: q.legal.includes(K.id) ? K.id : q.legal[0] });
+        } else if (q) break;
+        else y = GQ.act(y, { t: 'fxPass' });
+      }
+      ok(
+        '112h Resting a Klaudrake as Simeon\u2019s cost triggers Klaudrake (your card did it)',
+        saw || GQ.st(mine0(y, K.id)) === 700
       );
     }
   }

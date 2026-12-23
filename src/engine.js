@@ -729,13 +729,13 @@ const GQ = (() => {
     eff: [{ op: 'destroy', to: 't1' }],
   };
   // The Ciradyn (yellow) deck. Still a placeholder: plain Hires, Radiant Fox, Severance, Initiates and its Captain.
-  /* ST02-010 Sunblade Knight (yellow Knight Hire, cost 5, 1000 Strength, 2 TP): [Optional] [On Recruit] destroy 1 RESTED Hire with cost 5 or less in the opponent's Battleground. 4 copies; they replace 4 placeholder Hires so the deck stays at 50. */
+  /* ST02-010 Sunblade Knight (yellow Knight Hire, cost 5, 900 Strength (lowered from 1000), 2 TP): [Optional] [On Recruit] destroy 1 RESTED Hire with cost 5 or less in the opponent's Battleground. 4 copies; they replace 4 placeholder Hires so the deck stays at 50. */
   const SBKNIGHT = {
     name: 'Sunblade Knight',
     no: 'ST02-010',
     type: 'hire',
     cost: 5,
-    str: 1000,
+    str: 900,
     tp: 2,
     col: 'yellow',
     tribe: 'Knight',
@@ -755,7 +755,41 @@ const GQ = (() => {
       },
     ],
   };
-  const PH_FILL = { 3: 3, 5: 0, 6: 3 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
+  /* ST02-012 Stormlance Cavalier, Simeon (yellow Knight/Human Hire, cost 6, 1100 Strength, 3 TP): [Swift] [Once Per Turn] during a battle, if the opponent has 2 or more Rested Hires, rest 1 Active cost-2 Hire of yours (the cost): choose up to 1 opposing Hire and rest it; then, if it is your turn, draw 1 card. Both rests are your card's doing, so Klaudrake and Thunder Roc can react. 4 copies; they replace placeholder Hires so the deck stays at 50. */
+  const SIMEON = {
+    name: 'Stormlance Cavalier, Simeon',
+    no: 'ST02-012',
+    type: 'hire',
+    cost: 6,
+    str: 1100,
+    tp: 3,
+    col: 'yellow',
+    tribe: 'Knight/Human',
+    n: 4,
+    ab: [
+      {
+        id: 'simeon',
+        kind: 'activated',
+        timing: 'swift',
+        once: 'turn',
+        cond: [
+          { c: 'inBattle' },
+          { c: 'count', spec: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' }, min: 2 },
+        ],
+        cost: [{ op: 'restTarget', to: 't1' }],
+        targets: {
+          t1: { owner: 'you', zone: 'bg', type: 'hire', is: 'active', cost: { min: 2, max: 2 } },
+          t2: { owner: 'opp', zone: 'bg', type: 'hire', opt: true },
+        },
+        effect: [
+          { op: 'rest', to: 't2' },
+          { op: 'if', cond: [{ c: 'yourTurn' }], then: [{ op: 'draw', n: 1 }] },
+        ],
+        text: '[Swift] [Once Per Turn] During a battle, if there are 2 or more rest mode hires in your opponent\u2019s battleground, rest 1 hire in your Battleground with a cost of 2. Choose up to 1 hire in your opponent\u2019s Battleground: Switch the chosen hire to rest mode. Then, if it is your turn, draw 1 card.',
+      },
+    ],
+  };
+  const PH_FILL = { 3: 2, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
   const DECK_C = HIRES8.map(h => Object.assign({}, h, { n: PH_FILL[h.cost] || 0 })).concat([
     CLOUD,
     RESTER,
@@ -764,6 +798,7 @@ const GQ = (() => {
     ROC,
     DRAGON,
     SBKNIGHT,
+    SIMEON,
     FOX,
     SEVER,
     SUNBLADE,
@@ -1723,6 +1758,12 @@ const GQ = (() => {
       )
         return false;
       if (k.c === 'unattached' && c.on) return false;
+      /* "During a battle": an attack (on a Hire or on a Destination) has been declared and its combat has not happened yet, or a Blocker has just blocked. */
+      if (k.c === 'inBattle') {
+        const w = s.fx.win,
+          af = w && w.after;
+        if (!af || !['attackHire', 'attackDest', 'block'].includes(af.k)) return false;
+      }
       if (k.c === 'byYou' && (!ev || ev.pi !== ctrl)) return false;
       if (k.c === 'evSrc') {
         const f = ev && ev.src !== undefined && tryFind(s, ev.src);
@@ -3306,7 +3347,12 @@ const GQ = (() => {
       return { t: 'fxTarget', id: pick.c.id };
     }
     if (fx.win && fx.win.pi === seat)
-      return aiRedirect(s, seat) || aiCounter(s, seat) || aiSwift(s, seat) || { t: 'fxPass' };
+      return (
+        aiRedirect(s, seat) ||
+        aiCounter(s, seat) ||
+        aiSimeon(s, seat) ||
+        aiSwift(s, seat) || { t: 'fxPass' }
+      );
     return null;
   }
   /* AI use of Defend the Weak (a redirect Counter Attack). Hire attack: switch when the other Rested Hire is a clearly better matchup (it kills the attacker or survives while the first target would die). Destination attack with no free Blocker: sacrifice-protect when a Rested Hire survives or trades well, or when the Destination would be breached. */
@@ -3375,6 +3421,35 @@ const GQ = (() => {
         if (kills(D.c.nd ? 0 : st(D.c))) return null;
         if (kills(st(D.c) + e.n)) return go;
       }
+    }
+    return null;
+  }
+  /* AI use of Simeon (a Swift rest + draw): only on its own turn, during a battle, and only when there is an Active opposing Hire to rest (a Blocker first, then the strongest). The cost-2 Hire it rests is the weakest one that is not the attacker. */
+  function aiSimeon(s, seat) {
+    const fx = s.fx,
+      af = fx.win && fx.win.after;
+    if (seat !== s.cur || !af || fx.stack.length || fx.ask) return null;
+    for (const r of legalResp(s, seat)) {
+      if (r.ab !== 'simeon') continue;
+      const f = tryFind(s, r.id),
+        ab = f && abilities(f.c).find(x => x.id === 'simeon');
+      if (!ab) continue;
+      const c1 = legalIds(s, seat, r.id, ab.targets.t1, {})
+        .filter(id => id !== af.id)
+        .map(id => tryFind(s, id))
+        .sort((a, b) => st(a.c) - st(b.c))[0];
+      if (!c1) continue;
+      const v = legalIds(s, seat, r.id, ab.targets.t2, { t1: c1.c.id })
+        .map(id => tryFind(s, id))
+        .filter(h => !h.c.rested)
+        .sort(
+          (a, b) =>
+            (hasKw(b.c, 'blocker') ? 1000 : 0) +
+            st(b.c) -
+            ((hasKw(a.c, 'blocker') ? 1000 : 0) + st(a.c))
+        )[0];
+      if (!v) continue;
+      return { t: 'activate', id: r.id, ab: r.ab, targets: { t1: c1.c.id, t2: v.c.id } };
     }
     return null;
   }
@@ -4683,6 +4758,7 @@ const GQ = (() => {
       ROC,
       DRAGON,
       SBKNIGHT,
+      SIMEON,
     },
     CARD,
     DEF,
