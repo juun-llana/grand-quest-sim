@@ -133,7 +133,7 @@ module.exports = async function run() {
         fetch: async (u, o) => { calls.push({ u, n: o.body.length, m: o.method }); return { status: w.fail ? 500 : 201 }; },
       });
       vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/decklist.js'), 'utf8') + ';this.GQDeck=GQDeck;', c);
-      vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/decks-store.js'), 'utf8') + ';this.GQDecks=GQDecks;', c);
+      vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/decks-store.js'), 'utf8').replace(/const DECKS_URL = '[^']*'/, "const DECKS_URL = ''") + ';this.GQDecks=GQDecks;', c);
       return { c, w, calls, store };
     };
     const S = { cfg: { deckSel: ['mordanis', 'ciradyn'], decks: DECKS } };
