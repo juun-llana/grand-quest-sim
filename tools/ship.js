@@ -18,6 +18,9 @@ const hard = m => bad.push(m), soft = m => warn.push(m), note = m => info.push(m
 // 1. pull
 try { sh('git pull -q'); } catch (e) { soft('git pull failed: ' + String(e.stderr || e.message).split('\n')[0]); }
 
+// 1b. decklist database: every card in the decks needs a number in src/cardids.json (the file only ever grows)
+try { const o = sh('node tools/cardids.js').trim(); note(o); } catch (e) { hard('cardids: ' + String(e.stderr || e.message).split('\n')[0]); }
+
 // 2. tests
 let pass = 0, fail = 0;
 try {

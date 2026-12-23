@@ -6366,6 +6366,182 @@ body.landv #app {
 
 </script>
 <script>
+window.GQ_CARD_IDS = {
+ "next": 42,
+ "ids": {
+  "ST01-002": 1,
+  "ST01-003": 2,
+  "ST01-012": 3,
+  "ST01-005": 4,
+  "ST01-006": 5,
+  "ST01-007": 6,
+  "ST01-008": 7,
+  "ST01-009": 8,
+  "ST01-010": 9,
+  "ST01-011": 10,
+  "ST01-013": 11,
+  "ST01-014": 12,
+  "ST01-016": 13,
+  "ST01-018": 14,
+  "ST01-015": 15,
+  "ST01-004": 16,
+  "ST01-017": 17,
+  "ST01-001": 18,
+  "PH-HIRE-1": 19,
+  "PH-HIRE-2": 20,
+  "PH-HIRE-3": 21,
+  "PH-HIRE-4": 22,
+  "PH-HIRE-5": 23,
+  "PH-HIRE-6": 24,
+  "PH-HIRE-7": 25,
+  "PH-HIRE-8": 26,
+  "ST02-002": 27,
+  "ST02-003": 28,
+  "ST02-008": 29,
+  "ST02-005": 30,
+  "ST02-006": 31,
+  "ST02-009": 32,
+  "ST02-010": 33,
+  "ST02-012": 34,
+  "ST02-004": 35,
+  "PH-SEVER": 36,
+  "ST02-017": 37,
+  "ST02-015": 38,
+  "ST02-013": 39,
+  "PH-INITIATE": 40,
+  "ST02-001": 41
+ },
+ "captains": [
+  "ST01-001",
+  "ST02-001"
+ ]
+}
+;
+/* Decklist codec: turns a decklist into a few bytes the computer can store and read fast, and back.
+   Used by the page (src/decks-store.js), the Worker (decks/worker.mjs) and the tools. Not meant to be read by a person.
+
+   A decklist is { captain: 'ST02-001', cards: { 'ST02-002': 4, ... } } (card numbers, never names).
+   Card numbers become small numbers through src/cardids.json, which only ever grows (tools/cardids.js), so an old
+   saved decklist can always be decoded.
+
+   Format v1 (all numbers are varints, 7 bits per byte, low bits first):
+     [1]  [captain id]  [how many different cards]  then for each card, sorted by id:  [card id] [copies]
+   One decklist has exactly one byte string, so the same deck always gets the same id (a SHA-256 prefix). */
+(function (root) {
+  'use strict';
+  const VERSION = 1,
+    MAX_BYTES = 512,
+    MAX_KINDS = 120,
+    MAX_COPIES = 99;
+  const putVar = (a, n) => {
+    while (n >= 128) {
+      a.push((n % 128) | 128);
+      n = Math.floor(n / 128);
+    }
+    a.push(n);
+  };
+  const getVar = (b, p) => {
+    let n = 0,
+      m = 1;
+    for (let i = 0; i < 5; i++) {
+      if (p.i >= b.length) throw new Error('decklist is cut short');
+      const x = b[p.i++];
+      n += (x & 127) * m;
+      if (x < 128) return n;
+      m *= 128;
+    }
+    throw new Error('decklist number is too long');
+  };
+  // deck -> Uint8Array. ids is the card number -> id map from cardids.json.
+  function encode(deck, ids) {
+    const idOf = no => {
+      const id = ids[no];
+      if (!id) throw new Error('unknown card number ' + no);
+      return id;
+    };
+    const kinds = Object.keys(deck.cards || {})
+      .map(no => [idOf(no), deck.cards[no]])
+      .sort((a, b) => a[0] - b[0]);
+    for (const [, n] of kinds) if (!Number.isInteger(n) || n < 1 || n > MAX_COPIES) throw new Error('bad copy count ' + n);
+    if (!kinds.length || kinds.length > MAX_KINDS) throw new Error('bad number of different cards');
+    const a = [VERSION];
+    putVar(a, idOf(deck.captain));
+    putVar(a, kinds.length);
+    for (const [id, n] of kinds) {
+      putVar(a, id);
+      putVar(a, n);
+    }
+    return Uint8Array.from(a);
+  }
+  // Uint8Array -> { captain: id, cards: [[id, copies], ...] }. Throws on anything that is not exactly what encode makes.
+  function parse(bytes) {
+    if (!bytes || bytes.length < 4 || bytes.length > MAX_BYTES) throw new Error('decklist has a bad size');
+    if (bytes[0] !== VERSION) throw new Error('unknown decklist version ' + bytes[0]);
+    const p = { i: 1 },
+      captain = getVar(bytes, p),
+      k = getVar(bytes, p);
+    if (k < 1 || k > MAX_KINDS) throw new Error('bad number of different cards');
+    const cards = [];
+    let last = 0;
+    for (let j = 0; j < k; j++) {
+      const id = getVar(bytes, p),
+        n = getVar(bytes, p);
+      if (id <= last) throw new Error('decklist cards are not in order');
+      if (n < 1 || n > MAX_COPIES) throw new Error('bad copy count ' + n);
+      cards.push([id, n]);
+      last = id;
+    }
+    if (p.i !== bytes.length) throw new Error('decklist has extra bytes');
+    return { captain, cards };
+  }
+  const invert = ids => {
+    const o = {};
+    for (const no in ids) o[ids[no]] = no;
+    return o;
+  };
+  // Uint8Array -> { captain: 'ST02-001', cards: { no: copies } } (needs the id map to give numbers back)
+  function decode(bytes, ids) {
+    const inv = invert(ids),
+      d = parse(bytes),
+      cards = {};
+    if (!inv[d.captain]) throw new Error('unknown captain id ' + d.captain);
+    for (const [id, n] of d.cards) {
+      if (!inv[id]) throw new Error('unknown card id ' + id);
+      cards[inv[id]] = n;
+    }
+    return { captain: inv[d.captain], cards };
+  }
+  // The engine's deck array (cards with n, plus the Captain entry with cap: true) -> a decklist.
+  function fromDeck(list) {
+    const out = { captain: null, cards: {} };
+    for (const c of list) {
+      if (c.cap) out.captain = c.no;
+      else out.cards[c.no] = (out.cards[c.no] || 0) + (c.n === undefined ? 1 : c.n);
+    }
+    // a card with n: 0 is in the list but not in the deck
+    for (const no in out.cards) if (out.cards[no] < 1) delete out.cards[no];
+    return out;
+  }
+  const hex = u8 => Array.from(u8, x => x.toString(16).padStart(2, '0')).join('');
+  // Deck id: the first 16 bytes of SHA-256 over the bytes, as 32 hex letters.
+  async function hash(bytes) {
+    const d = new Uint8Array(await root.crypto.subtle.digest('SHA-256', bytes));
+    return hex(d.slice(0, 16));
+  }
+  const toB64 = u8 => {
+    let s = '';
+    for (const x of u8) s += String.fromCharCode(x);
+    return (root.btoa ? root.btoa(s) : Buffer.from(s, 'binary').toString('base64')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const fromB64 = t => {
+    const s = t.replace(/-/g, '+').replace(/_/g, '/'),
+      bin = root.atob ? root.atob(s) : Buffer.from(s, 'base64').toString('binary');
+    return Uint8Array.from(bin, ch => ch.charCodeAt(0));
+  };
+  const api = { VERSION, MAX_BYTES, encode, parse, decode, fromDeck, hash, toB64, fromB64, invert };
+  root.GQDeck = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
 /* ================= RULES ENGINE v0.3 (pure; no DOM) ================= */
 const GQ = (() => {
   /* ---- MAP OF THIS FILE ----
@@ -21166,6 +21342,7 @@ function startFromForm() {
       deckSel: [d0, d1],
     })
   );
+  GQDecks.recordGame(S);
   if (mode === 'online') {
     S.players[0].name = 'You';
     S.players[1].name = 'Friend';
@@ -22671,6 +22848,63 @@ function landingRender() {
     },
     true
   );
+})();
+/* Sends decklists to the deck store (the Worker in decks/). Used by the page.
+   - Does nothing at all until DECKS_URL (or window.GQ_DECKS_URL) is set, so the page works the same without it.
+   - Never throws and never makes the game wait: a failed send is simply forgotten and tried again next time.
+   - A browser sends each different decklist once (it remembers the ids it already sent in localStorage).
+   - No names, no accounts, no addresses: only the card numbers and copy counts.
+   A deck builder, when there is one, calls GQDecks.submit({ captain: 'ST02-001', cards: { 'ST02-002': 4, ... } }, 'builder'). */
+const GQDecks = (() => {
+  const DECKS_URL = ''; // e.g. 'https://gq-decks.<your-name>.workers.dev' once decks/ is deployed (see decks/README.md)
+  const KEY = 'gq.decks.sent',
+    url = () => (window.GQ_DECKS_URL || DECKS_URL || '').replace(/\/+$/, '');
+  const sent = () => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || '[]');
+    } catch (e) {
+      return [];
+    }
+  };
+  const remember = id => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(sent().concat(id).slice(-300)));
+    } catch (e) {}
+  };
+  // Returns true if it sent the decklist, false if it did nothing (not set up, already sent, or it failed).
+  async function submit(deck, source) {
+    try {
+      const base = url();
+      if (!base) return false;
+      const bytes = GQDeck.encode(deck, window.GQ_CARD_IDS.ids),
+        id = await GQDeck.hash(bytes);
+      if (sent().includes(id)) return false;
+      const r = await fetch(base + '/deck?src=' + encodeURIComponent(source || 'game'), {
+        method: 'POST',
+        body: bytes,
+        headers: { 'content-type': 'application/octet-stream' },
+        keepalive: true,
+      });
+      if (r.status === 200 || r.status === 201) {
+        remember(id);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  // Both decks of a game that is starting. These are the built-in decks, so they go in as 'preset'.
+  function recordGame(S) {
+    try {
+      if (!url()) return;
+      const seen = new Set();
+      for (const name of S.cfg.deckSel) {
+        if (seen.has(name) || !S.cfg.decks[name]) continue;
+        seen.add(name);
+        submit(GQDeck.fromDeck(S.cfg.decks[name]), 'preset');
+      }
+    } catch (e) {}
+  }
+  return { submit, recordGame };
 })();
 // STARTUP. Runs last: applies saved preferences, checks for an invite link or a saved online game to rejoin,
 // then draws the first screen.

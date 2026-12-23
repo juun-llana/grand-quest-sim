@@ -44,6 +44,11 @@ Every request touches more than one place. Before saying "done", go through the 
 **Card art**
 9. Art goes in `src/art-data.js`; add the card's printed cost/str/tp to `tools/printed.json` (ship fails without it); check the Cards page shows it; remove any errata line for that card.
 
+**Decklist database (`decks/`, `src/decklist.js`, `src/cardids.json`)**
+- `src/cardids.json` maps every card number to a small number. It only ever GROWS, never renumber or delete. `tools/ship.js` adds new cards to it; commit it with the card.
+- Decklists are stored by card number, never by name. Never put `ADMIN_TOKEN`, `IP_SALT` or any key in the repo or the page; they are Worker secrets.
+- A deck builder must call `GQDecks.submit(deck, 'builder')` when a deck is saved. Changing the codec format needs a new version byte, never an edit of version 1.
+
 **Always last**
 10. `node tools/ship.js --commit "msg" --push` and wait for READY; update the hosted artifact; SendUserFile the HTML and `GRAND-QUEST-EFFECTS.md`.
 11. In the reply, name which of the places above were updated, and which were skipped and why.

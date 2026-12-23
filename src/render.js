@@ -811,6 +811,7 @@ function startFromForm() {
       deckSel: [d0, d1],
     })
   );
+  GQDecks.recordGame(S);
   if (mode === 'online') {
     S.players[0].name = 'You';
     S.players[1].name = 'Friend';
