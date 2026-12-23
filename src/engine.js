@@ -755,14 +755,14 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-012 Stormlance Cavalier, Simeon (yellow Knight/Human Hire, cost 6, 1100 Strength, 3 TP): [Swift] [Once Per Turn] during a battle, if the opponent has 2 or more Rested Hires, rest 1 Active cost-2 Hire of yours (the cost): choose up to 1 opposing Hire and rest it; then, if it is your turn, draw 1 card. Both rests are your card's doing, so Klaudrake and Thunder Roc can react. 4 copies; they replace placeholder Hires so the deck stays at 50. */
+  /* ST02-012 Stormlance Cavalier, Simeon (yellow Knight/Human Hire, cost 6, 1100 Strength, 2 TP): [Swift] [Once Per Turn] during a battle, if the opponent has 2 or more Rested Hires, rest 1 Active cost-2 Hire of yours (the cost): choose up to 1 opposing Hire and rest it; then, if it is your turn, draw 1 card. Both rests are your card's doing, so Klaudrake and Thunder Roc can react. 4 copies; they replace placeholder Hires so the deck stays at 50. */
   const SIMEON = {
     name: 'Stormlance Cavalier, Simeon',
     no: 'ST02-012',
     type: 'hire',
     cost: 6,
     str: 1100,
-    tp: 3,
+    tp: 2,
     col: 'yellow',
     tribe: 'Knight/Human',
     n: 4,

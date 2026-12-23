@@ -7123,14 +7123,14 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-012 Stormlance Cavalier, Simeon (yellow Knight/Human Hire, cost 6, 1100 Strength, 3 TP): [Swift] [Once Per Turn] during a battle, if the opponent has 2 or more Rested Hires, rest 1 Active cost-2 Hire of yours (the cost): choose up to 1 opposing Hire and rest it; then, if it is your turn, draw 1 card. Both rests are your card's doing, so Klaudrake and Thunder Roc can react. 4 copies; they replace placeholder Hires so the deck stays at 50. */
+  /* ST02-012 Stormlance Cavalier, Simeon (yellow Knight/Human Hire, cost 6, 1100 Strength, 2 TP): [Swift] [Once Per Turn] during a battle, if the opponent has 2 or more Rested Hires, rest 1 Active cost-2 Hire of yours (the cost): choose up to 1 opposing Hire and rest it; then, if it is your turn, draw 1 card. Both rests are your card's doing, so Klaudrake and Thunder Roc can react. 4 copies; they replace placeholder Hires so the deck stays at 50. */
   const SIMEON = {
     name: 'Stormlance Cavalier, Simeon',
     no: 'ST02-012',
     type: 'hire',
     cost: 6,
     str: 1100,
-    tp: 3,
+    tp: 2,
     col: 'yellow',
     tribe: 'Knight/Human',
     n: 4,
@@ -16887,12 +16887,12 @@ function runTests() {
       mine0 = (y, id) => y.players[0].bg.find(c => c.id === id),
       opp0 = (y, id) => y.players[1].bg.find(c => c.id === id);
     ok(
-      '112a Card data: Stormlance Cavalier, Simeon ST02-012, yellow Knight/Human Hire, cost 6, 1100 Strength, 3 TP, 4 copies, a Swift Once Per Turn activated ability',
+      '112a Card data: Stormlance Cavalier, Simeon ST02-012, yellow Knight/Human Hire, cost 6, 1100 Strength, 2 TP, 4 copies, a Swift Once Per Turn activated ability',
       SM.no === 'ST02-012' &&
         SM.tribe === 'Knight/Human' &&
         SM.cost === 6 &&
         SM.str === 1100 &&
-        SM.tp === 3 &&
+        SM.tp === 2 &&
         SM.n === 4 &&
         SM.ab[0].kind === 'activated' &&
         SM.ab[0].timing === 'swift' &&

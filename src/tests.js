@@ -5713,12 +5713,12 @@ function runTests() {
       mine0 = (y, id) => y.players[0].bg.find(c => c.id === id),
       opp0 = (y, id) => y.players[1].bg.find(c => c.id === id);
     ok(
-      '112a Card data: Stormlance Cavalier, Simeon ST02-012, yellow Knight/Human Hire, cost 6, 1100 Strength, 3 TP, 4 copies, a Swift Once Per Turn activated ability',
+      '112a Card data: Stormlance Cavalier, Simeon ST02-012, yellow Knight/Human Hire, cost 6, 1100 Strength, 2 TP, 4 copies, a Swift Once Per Turn activated ability',
       SM.no === 'ST02-012' &&
         SM.tribe === 'Knight/Human' &&
         SM.cost === 6 &&
         SM.str === 1100 &&
-        SM.tp === 3 &&
+        SM.tp === 2 &&
         SM.n === 4 &&
         SM.ab[0].kind === 'activated' &&
         SM.ab[0].timing === 'swift' &&
