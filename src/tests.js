@@ -5817,6 +5817,24 @@ function runTests() {
       );
     }
     {
+      /* AI defence: on the opponent's turn it rests an Active enemy Hire that could still attack; with no such Hire it does nothing */
+      const d = mkS(1);
+      const y = GQ.act(d.x, { t: 'attack', id: d.EB.id, target: d.mine.id });
+      const a = GQ.ai(y, 0);
+      const e = mkS(1);
+      e.EA.rested = true;
+      const y2 = GQ.act(e.x, { t: 'attack', id: e.EB.id, target: e.mine.id });
+      const a2 = GQ.ai(y2, 0);
+      ok(
+        '112i AI defence: it uses Simeon on the opponent\u2019s turn to rest the Active enemy Hire that could attack next, and does not use it when no such Hire exists',
+        !!a &&
+          a.t === 'activate' &&
+          a.ab === 'simeon' &&
+          a.targets.t2 === d.EA.id &&
+          !(a2 && a2.ab === 'simeon')
+      );
+    }
+    {
       /* the chosen Hire is optional ("up to 1"): with no choice the cost is still paid and you still draw on your turn */
       const { x, S, c2, A, E1 } = mkS();
       const before = x.players[0].hand.length;

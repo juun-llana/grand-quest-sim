@@ -3424,11 +3424,22 @@ const GQ = (() => {
     }
     return null;
   }
-  /* AI use of Simeon (a Swift rest + draw): only on its own turn, during a battle, and only when there is an Active opposing Hire to rest (a Blocker first, then the strongest). The cost-2 Hire it rests is the weakest one that is not the attacker. */
+  /* AI use of Simeon (a Swift rest + draw), in a battle window.
+     Own turn: use it whenever there is an Active opposing Hire to rest (a Blocker first, then the strongest), for the draw.
+     Opponent's turn (defence): no draw, and the cost exposes one of its cost-2 Hires, so it only pays when it stops an attack: it rests an Active opposing Hire that could still attack this turn (strongest first), and only if that leaves no other attacker, or the Hire it stops is worth at least twice what it rests. A rested enemy Hire also cannot block on the AI's next turn. */
   function aiSimeon(s, seat) {
     const fx = s.fx,
       af = fx.win && fx.win.after;
-    if (seat !== s.cur || !af || fx.stack.length || fx.ask) return null;
+    if (!af || fx.stack.length || fx.ask) return null;
+    const mine = seat === s.cur,
+      canA = c => {
+        try {
+          canAtk(s, c);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      };
     for (const r of legalResp(s, seat)) {
       if (r.ab !== 'simeon') continue;
       const f = tryFind(s, r.id),
@@ -3439,15 +3450,19 @@ const GQ = (() => {
         .map(id => tryFind(s, id))
         .sort((a, b) => st(a.c) - st(b.c))[0];
       if (!c1) continue;
-      const v = legalIds(s, seat, r.id, ab.targets.t2, { t1: c1.c.id })
+      const cand = legalIds(s, seat, r.id, ab.targets.t2, { t1: c1.c.id })
         .map(id => tryFind(s, id))
-        .filter(h => !h.c.rested)
-        .sort(
-          (a, b) =>
-            (hasKw(b.c, 'blocker') ? 1000 : 0) +
-            st(b.c) -
-            ((hasKw(a.c, 'blocker') ? 1000 : 0) + st(a.c))
-        )[0];
+        .filter(h => !h.c.rested);
+      const score = h =>
+        (hasKw(h.c, 'blocker') && mine ? 1000 : 0) + st(h.c) + (canA(h.c) ? 500 : 0);
+      let pool = cand;
+      if (!mine) {
+        pool = cand.filter(h => canA(h.c));
+        if (!pool.length) continue;
+        const best = pool.slice().sort((a, b) => st(b.c) - st(a.c))[0];
+        if (pool.length > 1 && st(best.c) < 2 * st(c1.c)) continue;
+      }
+      const v = pool.slice().sort((a, b) => score(b) - score(a))[0];
       if (!v) continue;
       return { t: 'activate', id: r.id, ab: r.ab, targets: { t1: c1.c.id, t2: v.c.id } };
     }
