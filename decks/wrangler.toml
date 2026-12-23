@@ -3,11 +3,11 @@ main = "worker.mjs"
 compatibility_date = "2025-01-01"
 
 # Create the database once with:  npx wrangler d1 create gq-decks
-# then paste the database_id it prints below (an id is not a secret). Apply the tables with:
+# the database_id below is that database (an id is not a secret). Keep binding = "DB": worker.mjs reads env.DB. Apply the tables with:
 #   npx wrangler d1 execute gq-decks --remote --file=schema.sql
 [[d1_databases]]
 binding = "DB"
 database_name = "gq-decks"
-database_id = "PASTE-THE-ID-FROM-wrangler-d1-create"
+database_id = "620ea1d2-f6fd-4e91-a34f-a6abcbf2ebb8"
 
 # Secrets are NOT written here. Set them with:  npx wrangler secret put ADMIN_TOKEN   (and optionally IP_SALT)
