@@ -755,7 +755,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-012 Stormlance Cavalier, Simeon (yellow Knight/Human Hire, cost 6, 1100 Strength, 2 TP): [Swift] [Once Per Turn] during a battle, if the opponent has 2 or more Rested Hires, rest 1 Active cost-2 Hire of yours (the cost): choose up to 1 opposing Hire and rest it; then, if it is your turn, draw 1 card. Both rests are your card's doing, so Klaudrake and Thunder Roc can react. 4 copies; they replace placeholder Hires so the deck stays at 50. */
+  /* ST02-012 Stormlance Cavalier, Simeon (yellow Knight/Human Hire, cost 6, 1100 Strength, 2 TP): [Swift] [Once Per Turn] during a battle, if the opponent has 1 or more Rested Hires (lowered from 2), rest 1 Active cost-2 Hire of yours (the cost): choose up to 1 opposing Hire and rest it; then, if it is your turn, draw 1 card. Both rests are your card's doing, so Klaudrake and Thunder Roc can react. 4 copies; they replace placeholder Hires so the deck stays at 50. */
   const SIMEON = {
     name: 'Stormlance Cavalier, Simeon',
     no: 'ST02-012',
@@ -774,7 +774,7 @@ const GQ = (() => {
         once: 'turn',
         cond: [
           { c: 'inBattle' },
-          { c: 'count', spec: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' }, min: 2 },
+          { c: 'count', spec: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' }, min: 1 },
         ],
         cost: [{ op: 'restTarget', to: 't1' }],
         targets: {
@@ -785,7 +785,7 @@ const GQ = (() => {
           { op: 'rest', to: 't2' },
           { op: 'if', cond: [{ c: 'yourTurn' }], then: [{ op: 'draw', n: 1 }] },
         ],
-        text: '[Swift] [Once Per Turn] During a battle, if there are 2 or more rest mode hires in your opponent\u2019s battleground, rest 1 hire in your Battleground with a cost of 2. Choose up to 1 hire in your opponent\u2019s Battleground: Switch the chosen hire to rest mode. Then, if it is your turn, draw 1 card.',
+        text: '[Swift] [Once Per Turn] During a battle, if there is 1 or more rest mode hire in your opponent\u2019s battleground, rest 1 hire in your Battleground with a cost of 2. Choose up to 1 hire in your opponent\u2019s Battleground: Switch the chosen hire to rest mode. Then, if it is your turn, draw 1 card.',
       },
     ],
   };

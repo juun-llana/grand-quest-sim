@@ -5785,16 +5785,17 @@ function runTests() {
       );
     }
     {
-      const { x, S, A, E1, E2 } = mkS();
-      E2.rested = false;
-      const y = GQ.act(x, { t: 'attack', id: A.id, target: E1.id });
+      /* needs at least 1 Rested enemy Hire: a Destination attack with every enemy Hire Active is refused; with one Rested it is allowed */
+      const none = mkS();
+      [none.E1, none.E2].forEach(c => (c.rested = false));
+      const y0 = GQ.act(none.x, { t: 'attackDest', id: none.A.id });
+      const one = mkS();
+      one.E2.rested = false;
+      const y1 = GQ.act(one.x, { t: 'attackDest', id: one.A.id });
+      const mn = mkS();
       ok(
-        '112e With only 1 Rested enemy Hire it cannot be used, and outside a battle (Main phase) it cannot either',
-        !resp(y, 0, S.id) &&
-          (() => {
-            const m = mkS();
-            return !resp(m.x, 0, m.S.id);
-          })()
+        '112e Needs 1 or more Rested enemy Hires: none Rested = cannot be used; 1 Rested = can; outside a battle (Main phase) it cannot be used',
+        !resp(y0, 0, none.S.id) && resp(y1, 0, one.S.id) && !resp(mn.x, 0, mn.S.id)
       );
     }
     {
