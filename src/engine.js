@@ -543,10 +543,10 @@ const GQ = (() => {
     n: 4,
   };
   /* ST02-003 Quickstep Scout (yellow): cost-1 Hire, 300 Strength (errata, was 400), [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). 4 copies; the placeholder Hire 8 was cut out to keep the deck at 40. */
-  /* ST02-008 Skylight Chariot (yellow Knight Hire, cost 4, 800, 1 TP): [Optional] [On Attack] rest 1 enemy hire. The printed 2 TP and "Switch ... to rest mode" were changed to 1 TP and "Rest the chosen hire" by the designer. 2 copies, added on top (the deck grows towards 50). */
+  /* ST02-007 Skylight Chariot (yellow Knight Hire, cost 4, 800, 1 TP): [Optional] [On Attack] rest 1 enemy hire. The printed 2 TP and "Switch ... to rest mode" were changed to 1 TP and "Rest the chosen hire" by the designer. 2 copies, added on top (the deck grows towards 50). */
   const CHARIOT = {
     name: 'Skylight Chariot',
-    no: 'ST02-008',
+    no: 'ST02-007',
     type: 'hire',
     cost: 4,
     str: 800,
@@ -620,10 +620,10 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-009 Skyfall Dragon (yellow Dragon Hire, cost 4, 900, 1 TP): [Optional] at the end of a battle in which this card attacked a Hire, rest 1 of your ACTIVE hires with a cost of exactly 2 (the cost; counts as your card resting it, so Klaudrake and Thunder Roc react): switch this card to active mode. A Destination attack is not such a battle. 2 copies, added on top (deck grows towards 50). */
+  /* ST02-008 Skyfall Dragon (yellow Dragon Hire, cost 4, 900, 1 TP): [Optional] at the end of a battle in which this card attacked a Hire, rest 1 of your ACTIVE hires with a cost of exactly 2 (the cost; counts as your card resting it, so Klaudrake and Thunder Roc react): switch this card to active mode. A Destination attack is not such a battle. 2 copies, added on top (deck grows towards 50). */
   const DRAGON = {
     name: 'Skyfall Dragon',
-    no: 'ST02-009',
+    no: 'ST02-008',
     type: 'hire',
     cost: 4,
     str: 900,
@@ -729,10 +729,10 @@ const GQ = (() => {
     eff: [{ op: 'destroy', to: 't1' }],
   };
   // The Ciradyn (yellow) deck. Still a placeholder: plain Hires, Radiant Fox, Severance, Initiates and its Captain.
-  /* ST02-010 Sunblade Knight (yellow Knight Hire, cost 5, 900 Strength (lowered from 1000), 2 TP): [Optional] [On Recruit] destroy 1 RESTED Hire with cost 5 or less in the opponent's Battleground. 4 copies; they replace 4 placeholder Hires so the deck stays at 50. */
+  /* ST02-009 Sunblade Knight (yellow Knight Hire, cost 5, 900 Strength (lowered from 1000), 2 TP): [Optional] [On Recruit] destroy 1 RESTED Hire with cost 5 or less in the opponent's Battleground. 4 copies; they replace 4 placeholder Hires so the deck stays at 50. */
   const SBKNIGHT = {
     name: 'Sunblade Knight',
-    no: 'ST02-010',
+    no: 'ST02-009',
     type: 'hire',
     cost: 5,
     str: 900,
@@ -789,10 +789,10 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-011 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +200 Strength (so it defends at 1200). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
+  /* ST02-010 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +200 Strength (so it defends at 1200). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
   const COLOSSUS = {
     name: 'Stratos Colossus',
-    no: 'ST02-011',
+    no: 'ST02-010',
     type: 'hire',
     cost: 5,
     str: 1000,

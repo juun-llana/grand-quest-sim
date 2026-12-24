@@ -5226,7 +5226,7 @@ function runTests() {
     }
   }
   {
-    /* 107: Skylight Chariot ST02-008 */
+    /* 107: Skylight Chariot ST02-007 */
     const CH = GQ.CARDS.CHARIOT,
       x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
     x.phase = 'main';
@@ -5255,8 +5255,8 @@ function runTests() {
     }
     const kk = y.players[1].bg.find(c => c.id === K.id);
     ok(
-      '107 Skylight Chariot (ST02-008, yellow Knight Hire, cost 4, 800 Strength, 1 TP, 2 copies): its [Optional] [On Attack] rests an enemy Blocker, so the Destination attack is not blocked and the Blocker takes no damage',
-      CH.no === 'ST02-008' &&
+      '107 Skylight Chariot (ST02-007, yellow Knight Hire, cost 4, 800 Strength, 1 TP, 2 copies): its [Optional] [On Attack] rests an enemy Blocker, so the Destination attack is not blocked and the Blocker takes no damage',
+      CH.no === 'ST02-007' &&
         CH.tp === 1 &&
         CH.str === 800 &&
         /Rest the chosen hire/.test(CH.ab[0].text) &&
@@ -5480,7 +5480,7 @@ function runTests() {
     }
   }
   {
-    /* 110: Skyfall Dragon ST02-009 */
+    /* 110: Skyfall Dragon ST02-008 */
     const SD = GQ.CARDS.DRAGON,
       mkD = () => {
         const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
@@ -5517,8 +5517,8 @@ function runTests() {
       },
       me = (y, id) => y.players[0].bg.find(c => c.id === id);
     ok(
-      '110a Card data: Skyfall Dragon ST02-009, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 4 copies, optional trigger at the end of a battle',
-      SD.no === 'ST02-009' &&
+      '110a Card data: Skyfall Dragon ST02-008, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 4 copies, optional trigger at the end of a battle',
+      SD.no === 'ST02-008' &&
         SD.tribe === 'Dragon' &&
         SD.cost === 4 &&
         SD.str === 900 &&
@@ -5602,7 +5602,7 @@ function runTests() {
     }
   }
   {
-    /* 111: Sunblade Knight ST02-010 */
+    /* 111: Sunblade Knight ST02-009 */
     const SK = GQ.CARDS.SBKNIGHT,
       mkK = () => {
         const x = GQ.blank({ startCrystals: 9, threshold: 99, tpScale: 5, destMax: 2000 });
@@ -5629,8 +5629,8 @@ function runTests() {
         };
       };
     ok(
-      '111a Card data: Sunblade Knight ST02-010, yellow Knight Hire, cost 5, 900 Strength, 2 TP, 4 copies, optional On Recruit',
-      SK.no === 'ST02-010' &&
+      '111a Card data: Sunblade Knight ST02-009, yellow Knight Hire, cost 5, 900 Strength, 2 TP, 4 copies, optional On Recruit',
+      SK.no === 'ST02-009' &&
         SK.tribe === 'Knight' &&
         SK.cost === 5 &&
         SK.str === 900 &&
@@ -5871,7 +5871,7 @@ function runTests() {
     }
   }
   {
-    /* 113: Stratos Colossus ST02-011 */
+    /* 113: Stratos Colossus ST02-010 */
     const CO = GQ.CARDS.COLOSSUS;
     const mkC = (cur, nRested) => {
       const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
@@ -5895,8 +5895,8 @@ function runTests() {
       return GQ.st(x.players[0].bg.find(c => c.id === C.id));
     };
     ok(
-      '113a Card data: Stratos Colossus ST02-011, yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP, Blocker, 2 copies (replacing the 2 placeholder Hire 3s, deck stays 50)',
-      CO.no === 'ST02-011' &&
+      '113a Card data: Stratos Colossus ST02-010, yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP, Blocker, 2 copies (replacing the 2 placeholder Hire 3s, deck stays 50)',
+      CO.no === 'ST02-010' &&
         CO.cost === 5 &&
         CO.str === 1000 &&
         CO.tp === 2 &&

@@ -6367,7 +6367,7 @@ body.landv #app {
 </script>
 <script>
 window.GQ_CARD_IDS = {
- "next": 45,
+ "next": 46,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -6412,7 +6412,8 @@ window.GQ_CARD_IDS = {
   "ST02-001": 41,
   "ST01-019": 42,
   "PH-DEST-YELLOW": 43,
-  "ST02-011": 44
+  "ST02-011": 44,
+  "ST02-007": 45
  },
  "captains": [
   "ST01-001",
@@ -7124,10 +7125,10 @@ const GQ = (() => {
     n: 4,
   };
   /* ST02-003 Quickstep Scout (yellow): cost-1 Hire, 300 Strength (errata, was 400), [Optional] [On Recruit] Rest 1 opposing Hire (no cost cap). 4 copies; the placeholder Hire 8 was cut out to keep the deck at 40. */
-  /* ST02-008 Skylight Chariot (yellow Knight Hire, cost 4, 800, 1 TP): [Optional] [On Attack] rest 1 enemy hire. The printed 2 TP and "Switch ... to rest mode" were changed to 1 TP and "Rest the chosen hire" by the designer. 2 copies, added on top (the deck grows towards 50). */
+  /* ST02-007 Skylight Chariot (yellow Knight Hire, cost 4, 800, 1 TP): [Optional] [On Attack] rest 1 enemy hire. The printed 2 TP and "Switch ... to rest mode" were changed to 1 TP and "Rest the chosen hire" by the designer. 2 copies, added on top (the deck grows towards 50). */
   const CHARIOT = {
     name: 'Skylight Chariot',
-    no: 'ST02-008',
+    no: 'ST02-007',
     type: 'hire',
     cost: 4,
     str: 800,
@@ -7201,10 +7202,10 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-009 Skyfall Dragon (yellow Dragon Hire, cost 4, 900, 1 TP): [Optional] at the end of a battle in which this card attacked a Hire, rest 1 of your ACTIVE hires with a cost of exactly 2 (the cost; counts as your card resting it, so Klaudrake and Thunder Roc react): switch this card to active mode. A Destination attack is not such a battle. 2 copies, added on top (deck grows towards 50). */
+  /* ST02-008 Skyfall Dragon (yellow Dragon Hire, cost 4, 900, 1 TP): [Optional] at the end of a battle in which this card attacked a Hire, rest 1 of your ACTIVE hires with a cost of exactly 2 (the cost; counts as your card resting it, so Klaudrake and Thunder Roc react): switch this card to active mode. A Destination attack is not such a battle. 2 copies, added on top (deck grows towards 50). */
   const DRAGON = {
     name: 'Skyfall Dragon',
-    no: 'ST02-009',
+    no: 'ST02-008',
     type: 'hire',
     cost: 4,
     str: 900,
@@ -7310,10 +7311,10 @@ const GQ = (() => {
     eff: [{ op: 'destroy', to: 't1' }],
   };
   // The Ciradyn (yellow) deck. Still a placeholder: plain Hires, Radiant Fox, Severance, Initiates and its Captain.
-  /* ST02-010 Sunblade Knight (yellow Knight Hire, cost 5, 900 Strength (lowered from 1000), 2 TP): [Optional] [On Recruit] destroy 1 RESTED Hire with cost 5 or less in the opponent's Battleground. 4 copies; they replace 4 placeholder Hires so the deck stays at 50. */
+  /* ST02-009 Sunblade Knight (yellow Knight Hire, cost 5, 900 Strength (lowered from 1000), 2 TP): [Optional] [On Recruit] destroy 1 RESTED Hire with cost 5 or less in the opponent's Battleground. 4 copies; they replace 4 placeholder Hires so the deck stays at 50. */
   const SBKNIGHT = {
     name: 'Sunblade Knight',
-    no: 'ST02-010',
+    no: 'ST02-009',
     type: 'hire',
     cost: 5,
     str: 900,
@@ -7370,10 +7371,10 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-011 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +200 Strength (so it defends at 1200). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
+  /* ST02-010 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +200 Strength (so it defends at 1200). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
   const COLOSSUS = {
     name: 'Stratos Colossus',
-    no: 'ST02-011',
+    no: 'ST02-010',
     type: 'hire',
     cost: 5,
     str: 1000,
@@ -16661,7 +16662,7 @@ function runTests() {
     }
   }
   {
-    /* 107: Skylight Chariot ST02-008 */
+    /* 107: Skylight Chariot ST02-007 */
     const CH = GQ.CARDS.CHARIOT,
       x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
     x.phase = 'main';
@@ -16690,8 +16691,8 @@ function runTests() {
     }
     const kk = y.players[1].bg.find(c => c.id === K.id);
     ok(
-      '107 Skylight Chariot (ST02-008, yellow Knight Hire, cost 4, 800 Strength, 1 TP, 2 copies): its [Optional] [On Attack] rests an enemy Blocker, so the Destination attack is not blocked and the Blocker takes no damage',
-      CH.no === 'ST02-008' &&
+      '107 Skylight Chariot (ST02-007, yellow Knight Hire, cost 4, 800 Strength, 1 TP, 2 copies): its [Optional] [On Attack] rests an enemy Blocker, so the Destination attack is not blocked and the Blocker takes no damage',
+      CH.no === 'ST02-007' &&
         CH.tp === 1 &&
         CH.str === 800 &&
         /Rest the chosen hire/.test(CH.ab[0].text) &&
@@ -16915,7 +16916,7 @@ function runTests() {
     }
   }
   {
-    /* 110: Skyfall Dragon ST02-009 */
+    /* 110: Skyfall Dragon ST02-008 */
     const SD = GQ.CARDS.DRAGON,
       mkD = () => {
         const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
@@ -16952,8 +16953,8 @@ function runTests() {
       },
       me = (y, id) => y.players[0].bg.find(c => c.id === id);
     ok(
-      '110a Card data: Skyfall Dragon ST02-009, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 4 copies, optional trigger at the end of a battle',
-      SD.no === 'ST02-009' &&
+      '110a Card data: Skyfall Dragon ST02-008, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 4 copies, optional trigger at the end of a battle',
+      SD.no === 'ST02-008' &&
         SD.tribe === 'Dragon' &&
         SD.cost === 4 &&
         SD.str === 900 &&
@@ -17037,7 +17038,7 @@ function runTests() {
     }
   }
   {
-    /* 111: Sunblade Knight ST02-010 */
+    /* 111: Sunblade Knight ST02-009 */
     const SK = GQ.CARDS.SBKNIGHT,
       mkK = () => {
         const x = GQ.blank({ startCrystals: 9, threshold: 99, tpScale: 5, destMax: 2000 });
@@ -17064,8 +17065,8 @@ function runTests() {
         };
       };
     ok(
-      '111a Card data: Sunblade Knight ST02-010, yellow Knight Hire, cost 5, 900 Strength, 2 TP, 4 copies, optional On Recruit',
-      SK.no === 'ST02-010' &&
+      '111a Card data: Sunblade Knight ST02-009, yellow Knight Hire, cost 5, 900 Strength, 2 TP, 4 copies, optional On Recruit',
+      SK.no === 'ST02-009' &&
         SK.tribe === 'Knight' &&
         SK.cost === 5 &&
         SK.str === 900 &&
@@ -17306,7 +17307,7 @@ function runTests() {
     }
   }
   {
-    /* 113: Stratos Colossus ST02-011 */
+    /* 113: Stratos Colossus ST02-010 */
     const CO = GQ.CARDS.COLOSSUS;
     const mkC = (cur, nRested) => {
       const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
@@ -17330,8 +17331,8 @@ function runTests() {
       return GQ.st(x.players[0].bg.find(c => c.id === C.id));
     };
     ok(
-      '113a Card data: Stratos Colossus ST02-011, yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP, Blocker, 2 copies (replacing the 2 placeholder Hire 3s, deck stays 50)',
-      CO.no === 'ST02-011' &&
+      '113a Card data: Stratos Colossus ST02-010, yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP, Blocker, 2 copies (replacing the 2 placeholder Hire 3s, deck stays 50)',
+      CO.no === 'ST02-010' &&
         CO.cost === 5 &&
         CO.str === 1000 &&
         CO.tp === 2 &&
