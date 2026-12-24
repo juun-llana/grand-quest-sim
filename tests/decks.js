@@ -30,7 +30,8 @@ module.exports = async function run() {
   const ok = (t, c) => R.push((c ? 'PASS ' : 'FAIL ') + t);
   const throws = f => { try { f(); return false; } catch (e) { return true; } };
   const ids = CAT.ids;
-  const decks = Object.fromEntries(Object.entries(DECKS).map(([k, v]) => [k, GQDeck.fromDeck(v)]));
+  const DESTS = ctx.GQ.DEF.destinations;
+  const decks = Object.fromEntries(Object.entries(DECKS).map(([k, v]) => [k, GQDeck.fromDeck(v, DESTS[k].no)]));
 
   // --- registry
   ok('D1 cardids.json has a number for every card in every deck, and only the two Captains are Captains',
@@ -41,19 +42,19 @@ module.exports = async function run() {
   for (const k in decks) {
     const b = GQDeck.encode(decks[k], ids), back = GQDeck.decode(b, ids);
     ok('D3 ' + k + ': encode then decode gives the same decklist, in ' + b.length + ' bytes (a deck of ' + Object.values(decks[k].cards).reduce((a, b) => a + b, 0) + ' cards)',
-      JSON.stringify(back) === JSON.stringify({ captain: decks[k].captain, cards: Object.fromEntries(Object.entries(decks[k].cards).sort((a, b) => ids[a[0]] - ids[b[0]])) }) && b.length < 120);
+      JSON.stringify(back) === JSON.stringify({ captain: decks[k].captain, destination: DESTS[k].no, cards: Object.fromEntries(Object.entries(decks[k].cards).sort((a, b) => ids[a[0]] - ids[b[0]])) }) && b.length < 120);
   }
   {
-    const d = decks.ciradyn, rev = { captain: d.captain, cards: Object.fromEntries(Object.entries(d.cards).reverse()) };
+    const d = decks.ciradyn, rev = { captain: d.captain, destination: d.destination, cards: Object.fromEntries(Object.entries(d.cards).reverse()) };
     ok('D4 the same deck in any order gives the same bytes and the same id, and a one-card change gives a different id',
       GQDeck.toB64(GQDeck.encode(d, ids)) === GQDeck.toB64(GQDeck.encode(rev, ids)) &&
         (await GQDeck.hash(GQDeck.encode(d, ids))) === (await GQDeck.hash(GQDeck.encode(rev, ids))) &&
-        (await GQDeck.hash(GQDeck.encode(d, ids))) !== (await GQDeck.hash(GQDeck.encode({ captain: d.captain, cards: { ...d.cards, 'ST02-002': 3 } }, ids))));
+        (await GQDeck.hash(GQDeck.encode(d, ids))) !== (await GQDeck.hash(GQDeck.encode({ captain: d.captain, destination: d.destination, cards: { ...d.cards, 'ST02-002': 3 } }, ids))));
   }
   {
     const good = GQDeck.encode(decks.mordanis, ids), bad = f => throws(() => GQDeck.decode(f(Uint8Array.from(good)), ids));
     ok('D5 the decoder refuses a wrong version, cut-short bytes, extra bytes, cards out of order, 0 copies, an unknown card and an empty list',
-      bad(b => { b[0] = 2; return b; }) && bad(b => b.slice(0, b.length - 1)) && bad(b => Uint8Array.from([...b, 0])) &&
+      bad(b => { b[0] = 9; return b; }) && bad(b => b.slice(0, b.length - 1)) && bad(b => Uint8Array.from([...b, 0])) &&
       throws(() => GQDeck.parse(Uint8Array.from([1, 1, 2, 5, 1, 3, 1]))) && throws(() => GQDeck.parse(Uint8Array.from([1, 1, 1, 5, 0]))) &&
       throws(() => GQDeck.decode(Uint8Array.from([1, 1, 1, 120, 1]), ids)) && throws(() => GQDeck.parse(Uint8Array.from([1, 1, 0, 0]))));
   }
@@ -75,9 +76,9 @@ module.exports = async function run() {
     const r1 = await post(e, cm, { q: '?src=builder' }), j1 = await r1.json();
     const r2 = await post(e, cm), j2 = await r2.json();
     const n = e.DB.raw.prepare('SELECT COUNT(*) c FROM decks').get().c, cardsN = e.DB.raw.prepare('SELECT COUNT(*) c FROM deck_cards').get().c;
-    const row = e.DB.raw.prepare('SELECT times, source, size, captain FROM decks').get();
+    const row = e.DB.raw.prepare('SELECT times, source, size, captain, destination FROM decks').get();
     ok('D8 a valid decklist is stored (201); the same deck again is not duplicated (200), only counted',
-      r1.status === 201 && j1.new && j1.id === (await GQDeck.hash(cm)) && r2.status === 200 && !j2.new && n === 1 && row.times === 2 && row.source === 'builder' && row.size === 50 && row.captain === ids['ST01-001'] && cardsN === Object.keys(decks.mordanis.cards).length);
+      r1.status === 201 && j1.new && j1.id === (await GQDeck.hash(cm)) && r2.status === 200 && !j2.new && n === 1 && row.times === 2 && row.source === 'builder' && row.size === 50 && row.captain === ids['ST01-001'] && row.destination === ids['ST01-019'] && cardsN === Object.keys(decks.mordanis.cards).length);
   }
   {
     const e = env();
@@ -128,7 +129,7 @@ module.exports = async function run() {
       const calls = [], store = {};
       const w = { GQ_DECKS_URL: url, GQ_CARD_IDS: CAT, crypto: globalThis.crypto, atob: globalThis.atob, btoa: globalThis.btoa };
       const c = vm.createContext({
-        window: w, console, crypto: globalThis.crypto, Uint8Array, Promise, JSON, Math, Set, Object, Array, Error, encodeURIComponent, Buffer,
+        window: w, GQ: ctx.GQ, console, crypto: globalThis.crypto, Uint8Array, Promise, JSON, Math, Set, Object, Array, Error, encodeURIComponent, Buffer,
         localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
         fetch: async (u, o) => { calls.push({ u, n: o.body.length, m: o.method }); return { status: w.fail ? 500 : 201 }; },
       });
@@ -153,6 +154,32 @@ module.exports = async function run() {
     const bad = await b.c.GQDecks.submit({ captain: 'NOPE', cards: {} }, 'builder');
     ok('D17 page side: sends nothing until a store address is set; then each different deck once (never again); a failed send is not remembered and never throws; a bad decklist is just dropped',
       a.calls.length === 0 && b.calls.length === 2 && b.calls.every(x => x.m === 'POST' && x.u.startsWith('https://gq-decks.test/deck?src=preset')) && f.calls.length === 2 && !f.store['gq.decks.sent'] && bad === false);
+  }
+  // --- Destination in the decklist (v2) and the Captain + Destination pair
+  {
+    const v1 = GQDeck.encode({ captain: 'ST01-001', cards: decks.mordanis.cards }, ids), v2 = GQDeck.encode(decks.mordanis, ids);
+    ok('D18 v2 carries the Destination (first byte 2) and round trips; a decklist without one is still written and read as v1 (first byte 1, destination null)',
+      v2[0] === 2 && v1[0] === 1 && GQDeck.decode(v2, ids).destination === 'ST01-019' && GQDeck.decode(v1, ids).destination === null && v2.length === v1.length + 1);
+    ok('D19 refused: a v2 decklist with destination 0, and one whose Destination is not a known number',
+      throws(() => GQDeck.parse(Uint8Array.from([2, 1, 0, 1, 5, 1]))) && throws(() => GQDeck.decode(Uint8Array.from([2, 1, 99, 1, 5, 1]), ids)));
+    const e = env();
+    const notDest = GQDeck.encode({ captain: 'ST01-001', destination: 'ST01-002', cards: decks.mordanis.cards }, ids);
+    ok('D20 the Worker refuses a Destination that is not a Destination (400) and still takes an old v1 decklist, stored with destination 0',
+      (await post(e, notDest)).status === 400 && (await post(e, v1)).status === 201 && e.DB.raw.prepare('SELECT destination d FROM decks').get().d === 0);
+  }
+  {
+    const e = env();
+    const a = decks.mordanis, b = { ...a, cards: { ...a.cards, 'ST01-003': 1 } }, c = decks.ciradyn;
+    for (const d of [a, b, c]) await post(e, GQDeck.encode(d, ids));
+    await post(e, GQDeck.encode({ captain: 'ST01-001', cards: a.cards }, ids)); // an old v1 deck: Captain with no Destination
+    const pr = await (await adm(e, '/admin/pair/ST01-001/ST01-019')).json(), none = await (await adm(e, '/admin/pair/ST01-001/none')).json();
+    const row = pr.cards.find(x => x.card === 'ST01-003'), want = (a.cards['ST01-003'] + 1) / (2 * 4);
+    const st = await (await adm(e, '/admin/stats')).json();
+    ok('D21 pair statistics: a Captain + Destination pair counts only its own different decks (2, not the old v1 one), and each card scores copies / (decks x 4)',
+      pr.decks === 2 && row && row.copies === a.cards['ST01-003'] + 1 && Math.abs(row.score - want) < 0.001 && pr.cards.every(x => x.score > 0 && x.score <= 1) && none.decks === 1);
+    ok('D22 pair lookups for an unknown pair are 404, and stats list each pair with its Destination (and none for an old deck)',
+      (await adm(e, '/admin/pair/ST01-001/ST01-002')).status === 404 && (await adm(e, '/admin/pair/ST01-002/ST01-019')).status === 404 &&
+      st.byPair.length === 3 && st.byPair.some(p => p.captain === 'ST01-001' && p.destination === 'ST01-019' && p.decks === 2) && st.byPair.some(p => p.destination === null));
   }
   return R.join('\n');
 };

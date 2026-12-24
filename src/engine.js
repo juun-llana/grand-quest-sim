@@ -884,6 +884,11 @@ const GQ = (() => {
     mulligan: false,
     firstDraw: false,
     decks: { mordanis: DECK_M, ciradyn: DECK_C },
+    // Each deck's Destination card. Data only for now: its Strength still comes from destMax above. The yellow one is a placeholder (PH-) until the real card is known.
+    destinations: {
+      mordanis: { no: 'ST01-019', name: 'Volcanic Cavern', col: 'red' },
+      ciradyn: { no: 'PH-DEST-YELLOW', name: 'Yellow Destination', col: 'yellow' },
+    },
     deckSel: ['mordanis', 'mordanis'],
   };
   // Plain-English help text for each setting in DEF. The New game box and the Debug menu show these.

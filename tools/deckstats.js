@@ -2,6 +2,7 @@
 // Admin tool for the decklist store. Needs two environment variables (never put them in a file in the repo):
 //   GQ_DECKS_URL=https://gq-decks.<name>.workers.dev      GQ_ADMIN_TOKEN=<the ADMIN_TOKEN secret>
 //   node tools/deckstats.js stats                 totals, by source, by Captain, most played cards
+//   node tools/deckstats.js pair ST02-001 ST01-019  the card scores (copies / (decks x 4)) for a Captain and Destination
 //   node tools/deckstats.js card ST02-002         how many decks play a card, average copies, cards played with it
 //   node tools/deckstats.js deck <id>             one decklist, with card numbers
 //   node tools/deckstats.js export decks.ndjson   download every decklist (one line each) for offline work
@@ -60,7 +61,12 @@ function analyze(rows) {
     console.log(s.decks + ' different decklists, ' + s.sent + ' sent, first ' + when(s.first) + ', last ' + when(s.last));
     console.log('\nBy source'); table(s.bySource, [['source', 10], ['decks', 6], ['sent', 6]]);
     console.log('\nBy Captain'); table(s.byCaptain, [['captain', 10], ['decks', 6], ['sent', 6]]);
+    console.log('\nBy Captain + Destination'); table(s.byPair.map(r => ({ ...r, destination: r.destination || 'none' })), [['captain', 10], ['destination', 16], ['decks', 6], ['sent', 6]]);
     console.log('\nMost played cards'); table(s.topCards, [['card', 10], ['decks', 6], ['copies', 7], ['sent', 6]]);
+  } else if (cmd === 'pair' && arg && process.argv[4]) {
+    const p = await api('/admin/pair/' + encodeURIComponent(arg) + '/' + encodeURIComponent(process.argv[4]));
+    console.log(p.captain + ' + ' + p.destination + ': ' + p.decks + ' different decks, ' + p.sent + ' sent');
+    console.log('\nCard score = copies / (decks x 4)'); table(p.cards.map(c => ({ ...c, score: c.score.toFixed(3) })), [['card', 12], ['score', 7], ['copies', 7], ['decks', 6]]);
   } else if (cmd === 'card' && arg) {
     const c = await api('/admin/card/' + encodeURIComponent(arg));
     console.log(c.card + ': in ' + c.decks + ' decklists, ' + c.sent + ' sent, ' + Number(c.avgCopies).toFixed(1) + ' copies on average');
@@ -81,6 +87,6 @@ function analyze(rows) {
   } else if (cmd === 'analyze' && arg) {
     analyze(fs.readFileSync(arg, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)));
   } else {
-    console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 11).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+    console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 12).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
   }
 })();

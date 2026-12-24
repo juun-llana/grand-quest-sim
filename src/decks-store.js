@@ -3,7 +3,7 @@
    - Never throws and never makes the game wait: a failed send is simply forgotten and tried again next time.
    - A browser sends each different decklist once (it remembers the ids it already sent in localStorage).
    - No names, no accounts, no addresses: only the card numbers and copy counts.
-   A deck builder, when there is one, calls GQDecks.submit({ captain: 'ST02-001', cards: { 'ST02-002': 4, ... } }, 'builder'). */
+   A deck builder, when there is one, calls GQDecks.submit({ captain: 'ST02-001', destination: 'ST01-019', cards: { 'ST02-002': 4, ... } }, 'builder'). */
 const GQDecks = (() => {
   const DECKS_URL = 'https://gq-decks.grand-quest.workers.dev'; // the deck store (see decks/README.md)
   const KEY = 'gq.decks.sent',
@@ -49,7 +49,8 @@ const GQDecks = (() => {
       for (const name of S.cfg.deckSel) {
         if (seen.has(name) || !S.cfg.decks[name]) continue;
         seen.add(name);
-        submit(GQDeck.fromDeck(S.cfg.decks[name]), 'preset');
+        const dest = GQ.DEF.destinations && GQ.DEF.destinations[name];
+        submit(GQDeck.fromDeck(S.cfg.decks[name], dest && dest.no), 'preset');
       }
     } catch (e) {}
   }

@@ -1,6 +1,7 @@
 // Grand Quest decklist store: a Cloudflare Worker with a D1 database.
+// A decklist is a Captain, a Destination and the cards. The Captain + Destination pair is what the card statistics are grouped by.
 //   POST /deck?src=builder|preset|game   body = the compact decklist bytes (src/decklist.js). From the game site only.
-//   GET  /admin/stats | /admin/export | /admin/deck/<id> | /admin/card/<number>   needs  Authorization: Bearer <ADMIN_TOKEN>
+//   GET  /admin/stats | /admin/export | /admin/deck/<id> | /admin/pair/<captain>/<destination> | /admin/card/<number>   needs  Authorization: Bearer <ADMIN_TOKEN>
 // The admin routes send no CORS headers: they are for the command line (tools/deckstats.js), never for a web page.
 import GQDeck from '../src/decklist.js';
 import CATALOG from '../src/cardids.json' with { type: 'json' };
@@ -50,6 +51,7 @@ async function store(req, env, url, catalog, now) {
   try {
     deck = GQDeck.decode(bytes, catalog.ids);
     if (!catalog.captains.includes(deck.captain)) throw new Error('not a captain');
+    if (deck.destination && !catalog.destinations.includes(deck.destination)) throw new Error('not a destination');
     for (const no in deck.cards) size += deck.cards[no];
     if (size < 1 || size > 200) throw new Error('bad deck size');
   } catch (e) {
@@ -66,9 +68,9 @@ async function store(req, env, url, catalog, now) {
   const ids = Object.keys(deck.cards).map(no => catalog.ids[no]);
   const stmts = [
     env.DB.prepare(
-      'INSERT INTO decks (id, blob, captain, size, first_seen, last_seen, times, source) VALUES (?, ?, ?, ?, ?, ?, 1, ?) ' +
+      'INSERT INTO decks (id, blob, captain, destination, size, first_seen, last_seen, times, source) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?) ' +
         'ON CONFLICT (id) DO UPDATE SET times = times + 1, last_seen = excluded.last_seen'
-    ).bind(id, toBuf(bytes), catalog.ids[deck.captain], size, now, now, src),
+    ).bind(id, toBuf(bytes), catalog.ids[deck.captain], deck.destination ? catalog.ids[deck.destination] : 0, size, now, now, src),
   ];
   if (!had)
     for (const no in deck.cards)
@@ -87,6 +89,7 @@ async function admin(req, env, url, catalog) {
     const tot = await env.DB.prepare('SELECT COUNT(*) AS decks, COALESCE(SUM(times), 0) AS sent, MIN(first_seen) AS first, MAX(last_seen) AS last FROM decks').first();
     const src = await env.DB.prepare('SELECT source, COUNT(*) AS decks, SUM(times) AS sent FROM decks GROUP BY source').all();
     const cap = await env.DB.prepare('SELECT captain, COUNT(*) AS decks, SUM(times) AS sent FROM decks GROUP BY captain ORDER BY sent DESC').all();
+    const pair = await env.DB.prepare('SELECT captain, destination, COUNT(*) AS decks, SUM(times) AS sent FROM decks GROUP BY captain, destination ORDER BY sent DESC').all();
     const top = await env.DB.prepare(
       'SELECT dc.card AS card, COUNT(*) AS decks, SUM(dc.n) AS copies, SUM(d.times) AS sent FROM deck_cards dc JOIN decks d ON d.id = dc.deck_id GROUP BY dc.card ORDER BY sent DESC, card LIMIT 25'
     ).all();
@@ -94,6 +97,7 @@ async function admin(req, env, url, catalog) {
       ...tot,
       bySource: src.results,
       byCaptain: cap.results.map(r => ({ ...r, captain: name(r.captain) })),
+      byPair: pair.results.map(r => ({ ...r, captain: name(r.captain), destination: r.destination ? name(r.destination) : null })),
       topCards: top.results.map(r => ({ ...r, card: name(r.card) })),
     });
   }
@@ -112,6 +116,18 @@ async function admin(req, env, url, catalog) {
     const r = await env.DB.prepare('SELECT id, blob, times, first_seen, last_seen, source FROM decks WHERE id = ?').bind(m[1]).first();
     if (!r) return json({ error: 'no such deck' }, 404);
     return json({ id: r.id, times: r.times, first: r.first_seen, last: r.last_seen, source: r.source, deck: GQDeck.decode(toBytes(r.blob), catalog.ids) });
+  }
+  m = /^\/admin\/pair\/([A-Za-z0-9-]{3,20})\/([A-Za-z0-9-]{3,20}|none)$/.exec(p);
+  if (m) {
+    const cap = catalog.ids[m[1]], dst = m[2] === 'none' ? 0 : catalog.ids[m[2]];
+    if (!cap || !catalog.captains.includes(m[1]) || (m[2] !== 'none' && !catalog.destinations.includes(m[2]))) return json({ error: 'unknown captain or destination number' }, 404);
+    const tot = await env.DB.prepare('SELECT COUNT(*) AS decks, COALESCE(SUM(times), 0) AS sent FROM decks WHERE captain = ? AND destination = ?').bind(cap, dst).first();
+    const rows = await env.DB.prepare(
+      'SELECT dc.card AS card, COUNT(*) AS decks, SUM(dc.n) AS copies FROM deck_cards dc JOIN decks d ON d.id = dc.deck_id WHERE d.captain = ? AND d.destination = ? GROUP BY dc.card ORDER BY copies DESC, card'
+    ).bind(cap, dst).all();
+    // score = total copies over every different deck of the pair, divided by (decks x 4): 1 = "always 4 copies", 0.5 = "about 2 on average"
+    const cards = rows.results.map(r => ({ card: name(r.card), decks: r.decks, copies: r.copies, score: Math.round((r.copies / (tot.decks * 4)) * 1000) / 1000 }));
+    return json({ captain: m[1], destination: m[2], decks: tot.decks, sent: tot.sent, cards });
   }
   m = /^\/admin\/card\/([A-Za-z0-9-]{3,20})$/.exec(p);
   if (m) {

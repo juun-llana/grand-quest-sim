@@ -6367,7 +6367,7 @@ body.landv #app {
 </script>
 <script>
 window.GQ_CARD_IDS = {
- "next": 42,
+ "next": 44,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -6409,11 +6409,17 @@ window.GQ_CARD_IDS = {
   "ST02-015": 38,
   "ST02-013": 39,
   "PH-INITIATE": 40,
-  "ST02-001": 41
+  "ST02-001": 41,
+  "ST01-019": 42,
+  "PH-DEST-YELLOW": 43
  },
  "captains": [
   "ST01-001",
   "ST02-001"
+ ],
+ "destinations": [
+  "ST01-019",
+  "PH-DEST-YELLOW"
  ]
 }
 ;
@@ -6424,12 +6430,15 @@ window.GQ_CARD_IDS = {
    Card numbers become small numbers through src/cardids.json, which only ever grows (tools/cardids.js), so an old
    saved decklist can always be decoded.
 
-   Format v1 (all numbers are varints, 7 bits per byte, low bits first):
-     [1]  [captain id]  [how many different cards]  then for each card, sorted by id:  [card id] [copies]
+   Format (all numbers are varints, 7 bits per byte, low bits first):
+     v1  [1]  [captain id]                [how many different cards]  then for each card, sorted by id:  [card id] [copies]
+     v2  [2]  [captain id] [destination id] [how many different cards]  then the same card list
+   v2 is what is written now (a decklist with a Destination). v1 is only read: it has no Destination (shown as null).
    One decklist has exactly one byte string, so the same deck always gets the same id (a SHA-256 prefix). */
 (function (root) {
   'use strict';
-  const VERSION = 1,
+  const VERSION = 2,
+    OLD_VERSION = 1,
     MAX_BYTES = 512,
     MAX_KINDS = 120,
     MAX_COPIES = 99;
@@ -6452,7 +6461,7 @@ window.GQ_CARD_IDS = {
     }
     throw new Error('decklist number is too long');
   };
-  // deck -> Uint8Array. ids is the card number -> id map from cardids.json.
+  // deck -> Uint8Array. ids is the card number -> id map from cardids.json. A deck with a destination is written as v2, one without as v1.
   function encode(deck, ids) {
     const idOf = no => {
       const id = ids[no];
@@ -6462,10 +6471,12 @@ window.GQ_CARD_IDS = {
     const kinds = Object.keys(deck.cards || {})
       .map(no => [idOf(no), deck.cards[no]])
       .sort((a, b) => a[0] - b[0]);
-    for (const [, n] of kinds) if (!Number.isInteger(n) || n < 1 || n > MAX_COPIES) throw new Error('bad copy count ' + n);
+    for (const [, n] of kinds)
+      if (!Number.isInteger(n) || n < 1 || n > MAX_COPIES) throw new Error('bad copy count ' + n);
     if (!kinds.length || kinds.length > MAX_KINDS) throw new Error('bad number of different cards');
-    const a = [VERSION];
+    const a = [deck.destination ? VERSION : OLD_VERSION];
     putVar(a, idOf(deck.captain));
+    if (deck.destination) putVar(a, idOf(deck.destination));
     putVar(a, kinds.length);
     for (const [id, n] of kinds) {
       putVar(a, id);
@@ -6473,13 +6484,17 @@ window.GQ_CARD_IDS = {
     }
     return Uint8Array.from(a);
   }
-  // Uint8Array -> { captain: id, cards: [[id, copies], ...] }. Throws on anything that is not exactly what encode makes.
+  // Uint8Array -> { captain: id, destination: id (0 for v1), cards: [[id, copies], ...] }. Throws on anything that is not exactly what encode makes.
   function parse(bytes) {
-    if (!bytes || bytes.length < 4 || bytes.length > MAX_BYTES) throw new Error('decklist has a bad size');
-    if (bytes[0] !== VERSION) throw new Error('unknown decklist version ' + bytes[0]);
+    if (!bytes || bytes.length < 4 || bytes.length > MAX_BYTES)
+      throw new Error('decklist has a bad size');
+    if (bytes[0] !== VERSION && bytes[0] !== OLD_VERSION)
+      throw new Error('unknown decklist version ' + bytes[0]);
     const p = { i: 1 },
       captain = getVar(bytes, p),
+      destination = bytes[0] === VERSION ? getVar(bytes, p) : 0,
       k = getVar(bytes, p);
+    if (bytes[0] === VERSION && destination < 1) throw new Error('bad destination id');
     if (k < 1 || k > MAX_KINDS) throw new Error('bad number of different cards');
     const cards = [];
     let last = 0;
@@ -6492,28 +6507,34 @@ window.GQ_CARD_IDS = {
       last = id;
     }
     if (p.i !== bytes.length) throw new Error('decklist has extra bytes');
-    return { captain, cards };
+    return { captain, destination, cards };
   }
   const invert = ids => {
     const o = {};
     for (const no in ids) o[ids[no]] = no;
     return o;
   };
-  // Uint8Array -> { captain: 'ST02-001', cards: { no: copies } } (needs the id map to give numbers back)
+  // Uint8Array -> { captain: 'ST02-001', destination: 'ST01-019' or null, cards: { no: copies } } (needs the id map to give numbers back)
   function decode(bytes, ids) {
     const inv = invert(ids),
       d = parse(bytes),
       cards = {};
     if (!inv[d.captain]) throw new Error('unknown captain id ' + d.captain);
+    if (d.destination && !inv[d.destination])
+      throw new Error('unknown destination id ' + d.destination);
     for (const [id, n] of d.cards) {
       if (!inv[id]) throw new Error('unknown card id ' + id);
       cards[inv[id]] = n;
     }
-    return { captain: inv[d.captain], cards };
+    return {
+      captain: inv[d.captain],
+      destination: d.destination ? inv[d.destination] : null,
+      cards,
+    };
   }
-  // The engine's deck array (cards with n, plus the Captain entry with cap: true) -> a decklist.
-  function fromDeck(list) {
-    const out = { captain: null, cards: {} };
+  // The engine's deck array (cards with n, plus the Captain entry with cap: true) and the deck's Destination card number -> a decklist.
+  function fromDeck(list, destination) {
+    const out = { captain: null, destination: destination || null, cards: {} };
     for (const c of list) {
       if (c.cap) out.captain = c.no;
       else out.cards[c.no] = (out.cards[c.no] || 0) + (c.n === undefined ? 1 : c.n);
@@ -6531,14 +6552,29 @@ window.GQ_CARD_IDS = {
   const toB64 = u8 => {
     let s = '';
     for (const x of u8) s += String.fromCharCode(x);
-    return (root.btoa ? root.btoa(s) : Buffer.from(s, 'binary').toString('base64')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return (root.btoa ? root.btoa(s) : Buffer.from(s, 'binary').toString('base64'))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
   };
   const fromB64 = t => {
     const s = t.replace(/-/g, '+').replace(/_/g, '/'),
       bin = root.atob ? root.atob(s) : Buffer.from(s, 'base64').toString('binary');
     return Uint8Array.from(bin, ch => ch.charCodeAt(0));
   };
-  const api = { VERSION, MAX_BYTES, encode, parse, decode, fromDeck, hash, toB64, fromB64, invert };
+  const api = {
+    VERSION,
+    OLD_VERSION,
+    MAX_BYTES,
+    encode,
+    parse,
+    decode,
+    fromDeck,
+    hash,
+    toB64,
+    fromB64,
+    invert,
+  };
   root.GQDeck = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -7428,6 +7464,11 @@ const GQ = (() => {
     mulligan: false,
     firstDraw: false,
     decks: { mordanis: DECK_M, ciradyn: DECK_C },
+    // Each deck's Destination card. Data only for now: its Strength still comes from destMax above. The yellow one is a placeholder (PH-) until the real card is known.
+    destinations: {
+      mordanis: { no: 'ST01-019', name: 'Volcanic Cavern', col: 'red' },
+      ciradyn: { no: 'PH-DEST-YELLOW', name: 'Yellow Destination', col: 'yellow' },
+    },
     deckSel: ['mordanis', 'mordanis'],
   };
   // Plain-English help text for each setting in DEF. The New game box and the Debug menu show these.
@@ -22854,7 +22895,7 @@ function landingRender() {
    - Never throws and never makes the game wait: a failed send is simply forgotten and tried again next time.
    - A browser sends each different decklist once (it remembers the ids it already sent in localStorage).
    - No names, no accounts, no addresses: only the card numbers and copy counts.
-   A deck builder, when there is one, calls GQDecks.submit({ captain: 'ST02-001', cards: { 'ST02-002': 4, ... } }, 'builder'). */
+   A deck builder, when there is one, calls GQDecks.submit({ captain: 'ST02-001', destination: 'ST01-019', cards: { 'ST02-002': 4, ... } }, 'builder'). */
 const GQDecks = (() => {
   const DECKS_URL = 'https://gq-decks.grand-quest.workers.dev'; // the deck store (see decks/README.md)
   const KEY = 'gq.decks.sent',
@@ -22900,7 +22941,8 @@ const GQDecks = (() => {
       for (const name of S.cfg.deckSel) {
         if (seen.has(name) || !S.cfg.decks[name]) continue;
         seen.add(name);
-        submit(GQDeck.fromDeck(S.cfg.decks[name]), 'preset');
+        const dest = GQ.DEF.destinations && GQ.DEF.destinations[name];
+        submit(GQDeck.fromDeck(S.cfg.decks[name], dest && dest.no), 'preset');
       }
     } catch (e) {}
   }
