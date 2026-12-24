@@ -789,7 +789,32 @@ const GQ = (() => {
       },
     ],
   };
-  const PH_FILL = { 3: 2, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
+  /* ST02-011 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1100 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +100 Strength (so it defends at 1200). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
+  const COLOSSUS = {
+    name: 'Stratos Colossus',
+    no: 'ST02-011',
+    type: 'hire',
+    cost: 5,
+    str: 1100,
+    tp: 2,
+    col: 'yellow',
+    tribe: 'Giant/Thunder',
+    kw: ['blocker'],
+    n: 2,
+    ab: [
+      {
+        id: 'colossus',
+        kind: 'passive',
+        mod: { op: 'strength', n: 100, to: 'self' },
+        cond: [
+          { c: 'oppTurn' },
+          { c: 'count', spec: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' }, min: 2 },
+        ],
+        text: "[Permanent] [Opponent's Turn] If there are 2 or more rested hires in your opponent's Battleground, this card has +100 strength.",
+      },
+    ],
+  };
+  const PH_FILL = { 3: 0, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
   const DECK_C = HIRES8.map(h => Object.assign({}, h, { n: PH_FILL[h.cost] || 0 })).concat([
     CLOUD,
     RESTER,
@@ -799,6 +824,7 @@ const GQ = (() => {
     DRAGON,
     SBKNIGHT,
     SIMEON,
+    COLOSSUS,
     FOX,
     SEVER,
     SUNBLADE,
@@ -4779,6 +4805,7 @@ const GQ = (() => {
       DRAGON,
       SBKNIGHT,
       SIMEON,
+      COLOSSUS,
     },
     CARD,
     DEF,
@@ -4801,6 +4828,7 @@ const GQ = (() => {
     mk,
     mkCap,
     st,
+    recalc,
     blank,
     newGame,
     act,

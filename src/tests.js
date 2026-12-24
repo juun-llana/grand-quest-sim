@@ -5870,5 +5870,78 @@ function runTests() {
       );
     }
   }
+  {
+    /* 113: Stratos Colossus ST02-011 */
+    const CO = GQ.CARDS.COLOSSUS;
+    const mkC = (cur, nRested) => {
+      const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
+      x.phase = 'main';
+      x.turn = 7;
+      x.cur = cur;
+      const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Colossus', 5, 1100, 'hire', 2), CO);
+      C.rec = -1;
+      x.players[0].bg.push(C);
+      for (let i = 0; i < 3; i++) {
+        const e = GQ.mk(x, 1, 'Enemy' + i, 3, 500, 'hire', 1);
+        e.rec = -1;
+        e.rested = i < nRested;
+        x.players[1].bg.push(e);
+      }
+      return { x, C };
+    };
+    const str = (cur, n) => {
+      const { x, C } = mkC(cur, n);
+      GQ.recalc ? GQ.recalc(x) : 0;
+      return GQ.st(x.players[0].bg.find(c => c.id === C.id));
+    };
+    ok(
+      '113a Card data: Stratos Colossus ST02-011, yellow Giant/Thunder Hire, cost 5, 1100 Strength, 2 TP, Blocker, 2 copies (replacing the 2 placeholder Hire 3s, deck stays 50)',
+      CO.no === 'ST02-011' &&
+        CO.cost === 5 &&
+        CO.str === 1100 &&
+        CO.tp === 2 &&
+        CO.tribe === 'Giant/Thunder' &&
+        CO.kw.includes('blocker') &&
+        CO.n === 2 &&
+        CO.col === 'yellow'
+    );
+    ok(
+      '113b +100 Strength only on the OPPONENT\u2019s turn and only with 2 or more rested enemy Hires: 1100 on your turn (even with 2 rested), 1100 with 0 or 1 rested on their turn, 1200 with 2 or 3',
+      str(0, 3) === 1100 &&
+        str(1, 0) === 1100 &&
+        str(1, 1) === 1100 &&
+        str(1, 2) === 1200 &&
+        str(1, 3) === 1200
+    );
+    {
+      /* really a Blocker: an Active Colossus stops a Destination attack and, with 2 rested enemy Hires, is 1200 in that battle */
+      const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
+      x.phase = 'main';
+      x.turn = 7;
+      x.cur = 1;
+      x.players[1].charged = true;
+      const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Colossus', 5, 1100, 'hire', 2), CO);
+      C.rec = -1;
+      x.players[0].bg.push(C);
+      const A = GQ.mk(x, 1, 'Attacker', 3, 1150, 'hire', 1);
+      A.rec = -1;
+      const R1 = GQ.mk(x, 1, 'Rested1', 1, 100, 'hire', 1),
+        R2 = GQ.mk(x, 1, 'Rested2', 1, 100, 'hire', 1);
+      R1.rec = R2.rec = -1;
+      R1.rested = R2.rested = true;
+      x.players[1].bg.push(A, R1, R2);
+      const s1 = GQ.act(x, { t: 'attackDest', id: A.id });
+      const asked = !!(s1.pending && s1.pending.t === 'block');
+      const s2 = GQ.act(s1, { t: 'block', blocker: C.id });
+      const gone = !s2.players[1].bg.some(c => c.id === A.id);
+      ok(
+        '113c It really is a Blocker and the bonus counts in battle: the Active Colossus blocks a Destination attack and at 1200 (2 rested enemy Hires) survives and destroys a 1150-Strength attacker; the Destination is untouched',
+        asked &&
+          s2.players[0].bg.some(c => c.id === C.id) &&
+          gone &&
+          s2.players[0].dest.cur === 2000
+      );
+    }
+  }
   return R.join('\n');
 }
