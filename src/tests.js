@@ -5895,14 +5895,14 @@ function runTests() {
       return GQ.st(x.players[0].bg.find(c => c.id === C.id));
     };
     ok(
-      '113a Card data: Stratos Colossus ST02-010, yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP, Blocker, 4 copies',
+      '113a Card data: Stratos Colossus ST02-010, yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP, Blocker, 2 copies (matches Mountain Ogre)',
       CO.no === 'ST02-010' &&
         CO.cost === 5 &&
         CO.str === 1000 &&
         CO.tp === 2 &&
         CO.tribe === 'Giant/Thunder' &&
         CO.kw.includes('blocker') &&
-        CO.n === 4 &&
+        CO.n === 2 &&
         CO.col === 'yellow'
     );
     ok(
@@ -6001,11 +6001,12 @@ function runTests() {
       ['ST01-016', 'ST02-015'],
       ['ST01-008', 'ST02-008'],
       ['ST01-011', 'ST02-012'],
+      ['ST01-009', 'ST02-010'],
       ['ST01-001', 'ST02-001'],
     ];
     const cp = (k, no) => GQ.DEF.decks[k].filter(e => e.no === no).reduce((a, e) => a + e.n, 0);
     ok(
-      '115 Pair ratios: each yellow card paired with a red one (Cave Goblin/Hatchling, Blazing Parry/Defend the Weak, Laval Sword/Sunblade, Goblin Brute/Sunblade Knight, Lava Slide/Giant Thunderstorm, Karis/Skyfall Dragon, Salem/Simeon, and the Captains) has the same number of copies',
+      '115 Pair ratios: each yellow card paired with a red one (Cave Goblin/Hatchling, Blazing Parry/Defend the Weak, Laval Sword/Sunblade, Goblin Brute/Sunblade Knight, Lava Slide/Giant Thunderstorm, Karis/Skyfall Dragon, Salem/Simeon, Mountain Ogre/Stratos Colossus, and the Captains) has the same number of copies',
       PAIRS.every(([r, y]) => cp('mordanis', r) > 0 && cp('mordanis', r) === cp('ciradyn', y))
     );
   }

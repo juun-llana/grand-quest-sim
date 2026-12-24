@@ -800,7 +800,7 @@ const GQ = (() => {
     col: 'yellow',
     tribe: 'Giant/Thunder',
     kw: ['blocker'],
-    n: 4,
+    n: 2,
     ab: [
       {
         id: 'colossus',
@@ -839,8 +839,8 @@ const GQ = (() => {
       },
     ],
   };
-  /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2). The unpaired yellow cards are at 4 (Stratos Colossus raised from 2 to 4). The 4 slots still short of 50 are placeholder Hire 3s until more real cards arrive. */
-  const PH_FILL = { 3: 4, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
+  /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. The 6 slots still short of 50 are placeholder Hire 3s until more real cards arrive. */
+  const PH_FILL = { 3: 6, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
   const DECK_C = HIRES8.map(h => Object.assign({}, h, { n: PH_FILL[h.cost] || 0 })).concat([
     CLOUD,
     RESTER,

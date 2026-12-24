@@ -18,7 +18,7 @@ Saved with Task Observer. These are standing rules for this project.
 - The Cards page is updated for every card added. It builds itself from the decks, so adding a real (non-`PH-`) card covers it.
 
 ## Starter-deck pairs (copy ratios)
-Cards designed as a pair keep the same number of copies in each deck: Mordanis/Ciradyn, Cave Goblin (ST01-002)/Cloud Hatchling (ST02-002), Blazing Parry (ST01-013)/Defend the Weak (ST02-013), Laval Sword (ST01-018)/Sunblade (ST02-017), Goblin Brute (ST01-010)/Sunblade Knight (ST02-009), Lava Slide (ST01-016)/Giant Thunderstorm (ST02-015), Karis (ST01-008)/Skyfall Dragon (ST02-008), Salem (ST01-011)/Simeon (ST02-012). These are the only pairs. Unpaired yellow cards are 4 copies; `PH-` placeholders only fill to 50. Reference only: it does not change any rule or AI.
+Cards designed as a pair keep the same number of copies in each deck: Mordanis/Ciradyn, Cave Goblin (ST01-002)/Cloud Hatchling (ST02-002), Blazing Parry (ST01-013)/Defend the Weak (ST02-013), Laval Sword (ST01-018)/Sunblade (ST02-017), Goblin Brute (ST01-010)/Sunblade Knight (ST02-009), Lava Slide (ST01-016)/Giant Thunderstorm (ST02-015), Karis (ST01-008)/Skyfall Dragon (ST02-008), Salem (ST01-011)/Simeon (ST02-012), Mountain Ogre (ST01-009)/Stratos Colossus (ST02-010). These are the only pairs. Unpaired yellow cards are 4 copies; `PH-` placeholders only fill to 50. Reference only: it does not change any rule or AI.
 
 ## Rules
 - Summoning sickness stays ON.
