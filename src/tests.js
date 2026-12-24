@@ -5906,15 +5906,15 @@ function runTests() {
         CO.col === 'yellow'
     );
     ok(
-      '113b +100 Strength only on the OPPONENT\u2019s turn and only with 2 or more rested enemy Hires: 1100 on your turn (even with 2 rested), 1100 with 0 or 1 rested on their turn, 1200 with 2 or 3',
+      '113b +200 Strength only on the OPPONENT\u2019s turn and only with 2 or more rested enemy Hires: 1100 on your turn (even with 2 rested), 1100 with 0 or 1 rested on their turn, 1300 with 2 or 3',
       str(0, 3) === 1100 &&
         str(1, 0) === 1100 &&
         str(1, 1) === 1100 &&
-        str(1, 2) === 1200 &&
-        str(1, 3) === 1200
+        str(1, 2) === 1300 &&
+        str(1, 3) === 1300
     );
     {
-      /* really a Blocker: an Active Colossus stops a Destination attack and, with 2 rested enemy Hires, is 1200 in that battle */
+      /* really a Blocker: an Active Colossus stops a Destination attack and, with 2 rested enemy Hires, is 1300 in that battle */
       const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
       x.phase = 'main';
       x.turn = 7;
@@ -5923,7 +5923,7 @@ function runTests() {
       const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Colossus', 5, 1100, 'hire', 2), CO);
       C.rec = -1;
       x.players[0].bg.push(C);
-      const A = GQ.mk(x, 1, 'Attacker', 3, 1150, 'hire', 1);
+      const A = GQ.mk(x, 1, 'Attacker', 3, 1250, 'hire', 1);
       A.rec = -1;
       const R1 = GQ.mk(x, 1, 'Rested1', 1, 100, 'hire', 1),
         R2 = GQ.mk(x, 1, 'Rested2', 1, 100, 'hire', 1);
@@ -5935,7 +5935,7 @@ function runTests() {
       const s2 = GQ.act(s1, { t: 'block', blocker: C.id });
       const gone = !s2.players[1].bg.some(c => c.id === A.id);
       ok(
-        '113c It really is a Blocker and the bonus counts in battle: the Active Colossus blocks a Destination attack and at 1200 (2 rested enemy Hires) survives and destroys a 1150-Strength attacker; the Destination is untouched',
+        '113c It really is a Blocker and the bonus counts in battle: the Active Colossus blocks a Destination attack and at 1300 (2 rested enemy Hires) survives and destroys a 1250-Strength attacker; the Destination is untouched',
         asked &&
           s2.players[0].bg.some(c => c.id === C.id) &&
           gone &&

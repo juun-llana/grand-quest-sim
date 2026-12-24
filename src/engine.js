@@ -789,7 +789,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-011 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1100 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +100 Strength (so it defends at 1200). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
+  /* ST02-011 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1100 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +200 Strength (so it defends at 1300). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
   const COLOSSUS = {
     name: 'Stratos Colossus',
     no: 'ST02-011',
@@ -805,12 +805,12 @@ const GQ = (() => {
       {
         id: 'colossus',
         kind: 'passive',
-        mod: { op: 'strength', n: 100, to: 'self' },
+        mod: { op: 'strength', n: 200, to: 'self' },
         cond: [
           { c: 'oppTurn' },
           { c: 'count', spec: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' }, min: 2 },
         ],
-        text: "[Permanent] [Opponent's Turn] If there are 2 or more rested hires in your opponent's Battleground, this card has +100 strength.",
+        text: "[Permanent] [Opponent's Turn] If there are 2 or more rested hires in your opponent's Battleground, this card has +200 strength.",
       },
     ],
   };

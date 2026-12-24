@@ -7370,7 +7370,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-011 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1100 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +100 Strength (so it defends at 1200). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
+  /* ST02-011 Stratos Colossus (yellow Giant/Thunder Hire, cost 5, 1100 Strength, 2 TP): [Blocker]. [Permanent] [Opponent's Turn]: while the opponent has 2 or more RESTED Hires in their Battleground, it has +200 Strength (so it defends at 1300). The bonus is a passive, recomputed all the time, so it only exists on the opponent's turn. 2 copies: they replace the 2 placeholder Hire 3s so the deck stays at 50 (a 4-copy set would need 2 real cards cut). */
   const COLOSSUS = {
     name: 'Stratos Colossus',
     no: 'ST02-011',
@@ -7386,12 +7386,12 @@ const GQ = (() => {
       {
         id: 'colossus',
         kind: 'passive',
-        mod: { op: 'strength', n: 100, to: 'self' },
+        mod: { op: 'strength', n: 200, to: 'self' },
         cond: [
           { c: 'oppTurn' },
           { c: 'count', spec: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' }, min: 2 },
         ],
-        text: "[Permanent] [Opponent's Turn] If there are 2 or more rested hires in your opponent's Battleground, this card has +100 strength.",
+        text: "[Permanent] [Opponent's Turn] If there are 2 or more rested hires in your opponent's Battleground, this card has +200 strength.",
       },
     ],
   };
@@ -17341,15 +17341,15 @@ function runTests() {
         CO.col === 'yellow'
     );
     ok(
-      '113b +100 Strength only on the OPPONENT\u2019s turn and only with 2 or more rested enemy Hires: 1100 on your turn (even with 2 rested), 1100 with 0 or 1 rested on their turn, 1200 with 2 or 3',
+      '113b +200 Strength only on the OPPONENT\u2019s turn and only with 2 or more rested enemy Hires: 1100 on your turn (even with 2 rested), 1100 with 0 or 1 rested on their turn, 1300 with 2 or 3',
       str(0, 3) === 1100 &&
         str(1, 0) === 1100 &&
         str(1, 1) === 1100 &&
-        str(1, 2) === 1200 &&
-        str(1, 3) === 1200
+        str(1, 2) === 1300 &&
+        str(1, 3) === 1300
     );
     {
-      /* really a Blocker: an Active Colossus stops a Destination attack and, with 2 rested enemy Hires, is 1200 in that battle */
+      /* really a Blocker: an Active Colossus stops a Destination attack and, with 2 rested enemy Hires, is 1300 in that battle */
       const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
       x.phase = 'main';
       x.turn = 7;
@@ -17358,7 +17358,7 @@ function runTests() {
       const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Colossus', 5, 1100, 'hire', 2), CO);
       C.rec = -1;
       x.players[0].bg.push(C);
-      const A = GQ.mk(x, 1, 'Attacker', 3, 1150, 'hire', 1);
+      const A = GQ.mk(x, 1, 'Attacker', 3, 1250, 'hire', 1);
       A.rec = -1;
       const R1 = GQ.mk(x, 1, 'Rested1', 1, 100, 'hire', 1),
         R2 = GQ.mk(x, 1, 'Rested2', 1, 100, 'hire', 1);
@@ -17370,7 +17370,7 @@ function runTests() {
       const s2 = GQ.act(s1, { t: 'block', blocker: C.id });
       const gone = !s2.players[1].bg.some(c => c.id === A.id);
       ok(
-        '113c It really is a Blocker and the bonus counts in battle: the Active Colossus blocks a Destination attack and at 1200 (2 rested enemy Hires) survives and destroys a 1150-Strength attacker; the Destination is untouched',
+        '113c It really is a Blocker and the bonus counts in battle: the Active Colossus blocks a Destination attack and at 1300 (2 rested enemy Hires) survives and destroys a 1250-Strength attacker; the Destination is untouched',
         asked &&
           s2.players[0].bg.some(c => c.id === C.id) &&
           gone &&
