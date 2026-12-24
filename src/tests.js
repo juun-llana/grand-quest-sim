@@ -4948,14 +4948,14 @@ function runTests() {
       gy = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0],
       cir = GQ.CARD['ST02-001'];
     ok(
-      '101 Ciradyn deck: Cloud Hatchling (ST02-002, yellow Beast, cost 1, 400 Strength, 1 TP, no text) replaces the placeholder cost-1 Hire (4 copies, deck still 40); both Ciradyn sides are named Gale Knight, Ciradyn and the back text says "Until the end of this turn"',
+      '101 Ciradyn deck: Cloud Hatchling (ST02-002, yellow Beast, cost 1, 400 Strength, 1 TP, no text) replaces the placeholder cost-1 Hire (2 copies, matches Cave Goblin); both Ciradyn sides are named Gale Knight, Ciradyn and the back text says "Until the end of this turn"',
       ch.cost === 1 &&
         ch.str === 400 &&
         ch.tp === 1 &&
         ch.tribe === 'Beast' &&
         ch.col === 'yellow' &&
         !ch.text &&
-        gy.deck.concat(gy.hand).filter(c => c.no === 'ST02-002').length === 4 &&
+        gy.deck.concat(gy.hand).filter(c => c.no === 'ST02-002').length === 2 &&
         gy.deck.concat(gy.hand).filter(c => c.no === 'PH-HIRE-1').length === 0 &&
         gy.deck.length + gy.hand.length === YN &&
         cir.frontName === 'Gale Knight, Ciradyn' &&
@@ -5063,10 +5063,10 @@ function runTests() {
     while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
     const Y2 = y.players[0].bg.find(c => c.id === Y.id);
     ok(
-      '104 Sunblade (ST02-017, yellow Equipment, Knight, [Equip 2] yellow hire, [Permanent] +300 Strength, 4 copies): it cannot equip a red Hire, equipping a yellow Hire costs 2 and raises 500 to 800, and the Ciradyn deck stays 50',
+      '104 Sunblade (ST02-017, yellow Equipment, Knight, [Equip 2] yellow hire, [Permanent] +300 Strength, 2 copies (matches Laval Sword)): it cannot equip a red Hire, equipping a yellow Hire costs 2 and raises 500 to 800, and the Ciradyn deck stays 50',
       e.type === 'equipment' &&
         e.eq === 2 &&
-        e.n === 4 &&
+        e.n === 2 &&
         e.tribe === 'Knight' &&
         ok1 &&
         GQ.st(Y2) === 800 &&
@@ -5108,10 +5108,10 @@ function runTests() {
     while (y.fx.win && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
     const inB = id => y.players[1].bg.some(c => c.id === id);
     ok(
-      '105 Giant Thunderstorm (ST02-015, yellow Thunder Action, cost 7, 4 copies): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 50',
+      '105 Giant Thunderstorm (ST02-015, yellow Thunder Action, cost 7, 2 copies (matches Lava Slide)): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 50',
       e.cost === 7 &&
         e.tribe === 'Thunder' &&
-        e.n === 4 &&
+        e.n === 2 &&
         thr({ t1: C.id }) &&
         thr({ t1: D.id }) &&
         !inB(A.id) &&
@@ -5517,13 +5517,13 @@ function runTests() {
       },
       me = (y, id) => y.players[0].bg.find(c => c.id === id);
     ok(
-      '110a Card data: Skyfall Dragon ST02-008, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 4 copies, optional trigger at the end of a battle',
+      '110a Card data: Skyfall Dragon ST02-008, yellow Dragon Hire, cost 4, 900 Strength, 1 TP, 2 copies (matches Karis), optional trigger at the end of a battle',
       SD.no === 'ST02-008' &&
         SD.tribe === 'Dragon' &&
         SD.cost === 4 &&
         SD.str === 900 &&
         SD.tp === 1 &&
-        SD.n === 4 &&
+        SD.n === 2 &&
         SD.ab[0].on === 'battleEnd' &&
         SD.ab[0].optional
     );
@@ -5713,13 +5713,13 @@ function runTests() {
       mine0 = (y, id) => y.players[0].bg.find(c => c.id === id),
       opp0 = (y, id) => y.players[1].bg.find(c => c.id === id);
     ok(
-      '112a Card data: Stormlance Cavalier, Simeon ST02-012, yellow Knight/Human Hire, cost 6, 1100 Strength, 2 TP, 4 copies, a Swift Once Per Turn activated ability',
+      '112a Card data: Stormlance Cavalier, Simeon ST02-012, yellow Knight/Human Hire, cost 6, 1100 Strength, 2 TP, 2 copies (matches Salem), a Swift Once Per Turn activated ability',
       SM.no === 'ST02-012' &&
         SM.tribe === 'Knight/Human' &&
         SM.cost === 6 &&
         SM.str === 1100 &&
         SM.tp === 2 &&
-        SM.n === 4 &&
+        SM.n === 2 &&
         SM.ab[0].kind === 'activated' &&
         SM.ab[0].timing === 'swift' &&
         SM.ab[0].once === 'turn'
@@ -5895,14 +5895,14 @@ function runTests() {
       return GQ.st(x.players[0].bg.find(c => c.id === C.id));
     };
     ok(
-      '113a Card data: Stratos Colossus ST02-010, yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP, Blocker, 2 copies (replacing the 2 placeholder Hire 3s, deck stays 50)',
+      '113a Card data: Stratos Colossus ST02-010, yellow Giant/Thunder Hire, cost 5, 1000 Strength, 2 TP, Blocker, 4 copies',
       CO.no === 'ST02-010' &&
         CO.cost === 5 &&
         CO.str === 1000 &&
         CO.tp === 2 &&
         CO.tribe === 'Giant/Thunder' &&
         CO.kw.includes('blocker') &&
-        CO.n === 2 &&
+        CO.n === 4 &&
         CO.col === 'yellow'
     );
     ok(
@@ -5942,6 +5942,72 @@ function runTests() {
           s2.players[0].dest.cur === 2000
       );
     }
+  }
+  {
+    /* 114: Stratos Winguard ST02-011 */
+    const WG = GQ.CARDS.WINGUARD;
+    const mkW = (cur, nBgRested, nCampRested, nActive) => {
+      const x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000 });
+      x.phase = 'main';
+      x.turn = 7;
+      x.cur = cur;
+      const W = GQ.fxAttach(x, GQ.mk(x, 0, 'Winguard', 6, 1200, 'hire', 2), WG);
+      W.rec = -1;
+      x.players[0].bg.push(W);
+      const mine = GQ.mk(x, 0, 'Mine rested', 2, 500, 'hire', 1);
+      mine.rec = -1;
+      mine.rested = true;
+      x.players[0].bg.push(mine);
+      for (let i = 0; i < nBgRested + nActive; i++) {
+        const e = GQ.mk(x, 1, 'Enemy' + i, 3, 500, 'hire', 1);
+        e.rec = -1;
+        e.rested = i < nBgRested;
+        x.players[1].bg.push(e);
+      }
+      for (let i = 0; i < nCampRested; i++) {
+        const q = GQ.mk(x, 1, 'Camp' + i, 2, 0, 'equip', 0);
+        q.rested = true;
+        x.players[1].camp.push(q);
+      }
+      GQ.recalc(x);
+      return GQ.st(x.players[0].bg.find(c => c.id === W.id));
+    };
+    ok(
+      '114a Card data: Stratos Winguard ST02-011, yellow Human Hire, cost 6, 1200 Strength, 2 TP, 4 copies, [Permanent] +100 per rested card on the opponent\u2019s field',
+      WG.no === 'ST02-011' &&
+        WG.cost === 6 &&
+        WG.str === 1200 &&
+        WG.tp === 2 &&
+        WG.tribe === 'Human' &&
+        WG.n === 4 &&
+        WG.col === 'yellow'
+    );
+    ok(
+      '114b +100 for each RESTED card on the opponent\u2019s field, on either turn: none 1200, 1 rested 1300, 3 rested 1500; active enemies and your own rested cards add nothing',
+      mkW(0, 0, 0, 2) === 1200 && mkW(0, 1, 0, 2) === 1300 && mkW(1, 3, 0, 0) === 1500
+    );
+    ok(
+      '114c The field is the Camp plus the Battleground: rested Camp cards count too (2 Battleground + 2 Camp rested = 1600)',
+      mkW(0, 2, 2, 0) === 1600 && mkW(0, 0, 2, 1) === 1400
+    );
+  }
+  {
+    /* 115: yellow copy counts follow the red deck for each starter-deck pair */
+    const PAIRS = [
+      ['ST01-002', 'ST02-002'],
+      ['ST01-013', 'ST02-013'],
+      ['ST01-018', 'ST02-017'],
+      ['ST01-010', 'ST02-009'],
+      ['ST01-016', 'ST02-015'],
+      ['ST01-008', 'ST02-008'],
+      ['ST01-011', 'ST02-012'],
+      ['ST01-001', 'ST02-001'],
+    ];
+    const cp = (k, no) => GQ.DEF.decks[k].filter(e => e.no === no).reduce((a, e) => a + e.n, 0);
+    ok(
+      '115 Pair ratios: each yellow card paired with a red one (Cave Goblin/Hatchling, Blazing Parry/Defend the Weak, Laval Sword/Sunblade, Goblin Brute/Sunblade Knight, Lava Slide/Giant Thunderstorm, Karis/Skyfall Dragon, Salem/Simeon, and the Captains) has the same number of copies',
+      PAIRS.every(([r, y]) => cp('mordanis', r) > 0 && cp('mordanis', r) === cp('ciradyn', y))
+    );
   }
   return R.join('\n');
 }

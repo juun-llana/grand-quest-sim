@@ -121,7 +121,7 @@ module.exports = async function run() {
     const one = await (await adm(e, '/admin/deck/' + ex.rows[0].id)).json(), none = (await adm(e, '/admin/deck/' + '0'.repeat(32))).status;
     ok('D15 admin deck lookup returns the decklist with its numbers, an unknown id is 404', one.deck && one.deck.captain && one.times >= 1 && none === 404);
     const cd = await (await adm(e, '/admin/card/ST02-002')).json(), unk = (await adm(e, '/admin/card/NOPE-1')).status;
-    ok('D16 admin card lookup: how many decks play the card, the average copies, and which cards it is played with', cd.decks === 1 && cd.avgCopies === 4 && cd.playedWith.length > 5 && cd.playedWith.every(p => p.card !== 'ST02-002') && unk === 404);
+    ok('D16 admin card lookup: how many decks play the card, the average copies, and which cards it is played with', cd.decks === 1 && cd.avgCopies === 2 && cd.playedWith.length > 5 && cd.playedWith.every(p => p.card !== 'ST02-002') && unk === 404);
   }
   // --- the page side (src/decks-store.js) with a pretend browser
   {
