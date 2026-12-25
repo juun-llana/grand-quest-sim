@@ -89,6 +89,7 @@ function playWhy(c) {
 function atkWhy(c) {
   if (c.rested) return 'Rested Hires cannot attack';
   if ((c.rs || []).includes('attack')) return 'A restriction prevents this Hire from attacking';
+  if (c.na === S.turn) return 'Cannot attack during this turn';
   if (S.cfg.oneAttack && c.att) return 'Already attacked this turn';
   if (S.cfg.summoningSickness && c.rec >= S.turn) return 'Summoning sickness: recruited this turn';
   return '';

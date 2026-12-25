@@ -6014,5 +6014,109 @@ function runTests() {
     '116 Rule: a Hire is not limited to one attack per turn (oneAttack off by default); attackers still Rest, so a second attack needs the Hire switched back to active',
     GQ.newGame({}).cfg.oneAttack === false && GQ.newGame({}).cfg.attackRests === true
   );
+  {
+    /* 117: Revitalizing Wind ST02-014 */
+    const WN = GQ.CARDS.WIND;
+    const mkWd = cur => {
+      const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
+      x.phase = 'main';
+      x.turn = 7;
+      x.cur = cur;
+      x.players[cur].charged = true;
+      x.players[cur].treasure = 0;
+      const H2 = GQ.mk(x, cur, 'Two', 2, 600, 'hire', 1),
+        H3 = GQ.mk(x, cur, 'Three', 3, 600, 'hire', 1);
+      H2.rec = H3.rec = -1;
+      H2.rested = H3.rested = true;
+      x.players[cur].bg.push(H2, H3);
+      const E1 = GQ.mk(x, 1 - cur, 'Enemy', 2, 500, 'hire', 1);
+      E1.rec = -1;
+      E1.rested = true;
+      x.players[1 - cur].bg.push(E1);
+      const P = GQ.fxAttach(x, GQ.mk(x, cur, 'Revitalizing Wind', 1, 0, 'action'), WN);
+      x.players[cur].hand.push(P);
+      return { x, H2, H3, E1, P };
+    };
+    const play = (y, P, id) => {
+      y = GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: id } });
+      let n = 0;
+      while (n++ < 8 && (y.fx.win || y.fx.stack.length)) y = GQ.act(y, { t: 'fxPass' });
+      return y;
+    };
+    const thrown = f => {
+      try {
+        f();
+        return false;
+      } catch (e) {
+        return true;
+      }
+    };
+    ok(
+      '117a Card data: Revitalizing Wind ST02-014, yellow Action, cost 1, [Swift], 4 copies, yellow deck stays 50',
+      WN.no === 'ST02-014' &&
+        WN.type === 'action' &&
+        WN.cost === 1 &&
+        WN.timing === 'swift' &&
+        WN.n === 4 &&
+        GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
+          GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
+          YN
+    );
+    {
+      const { x, H2, H3, P } = mkWd(0);
+      const badTarget = thrown(() =>
+        GQ.act(x, { t: 'activate', id: P.id, ab: 'play', targets: { t1: H3.id } })
+      );
+      const y = play(x, P, H2.id);
+      const h = y.players[0].bg.find(c => c.id === H2.id);
+      ok(
+        '117b It targets only a cost-2 Hire of yours (a cost-3 Hire is refused); the chosen Hire switches to active mode, and then cannot attack during this turn',
+        badTarget &&
+          h &&
+          !h.rested &&
+          thrown(() => GQ.act(y, { t: 'attack', id: H2.id, target: y.players[1].bg[0].id }))
+      );
+    }
+    {
+      /* the mark lasts only for this turn: the same Hire attacks normally on its next turn */
+      const { x, H2, P } = mkWd(0);
+      let y = play(x, P, H2.id);
+      const marked = y.players[0].bg.find(c => c.id === H2.id).na === y.turn;
+      y.turn += 2;
+      y.players[0].bg.find(c => c.id === H2.id).rested = false;
+      ok(
+        '117c The "cannot attack" mark is only for the turn it was set: two turns later the same Hire can attack its Rested target',
+        marked &&
+          !thrown(() => GQ.act(y, { t: 'attack', id: H2.id, target: y.players[1].bg[0].id }))
+      );
+    }
+    {
+      /* Swift: on your opponent's turn it can be played inside a window (here: while they attack your Rested cost-2 Hire) */
+      const { x, H2, P } = mkWd(1);
+      x.cur = 0;
+      x.players[0].charged = true;
+      const A = GQ.mk(x, 0, 'Attacker', 2, 400, 'hire', 1);
+      A.rec = -1;
+      x.players[0].bg.push(A);
+      const noWin = thrown(() =>
+        GQ.act(x, { t: 'activate', id: P.id, ab: 'play', targets: { t1: H2.id } })
+      );
+      let y = GQ.act(x, { t: 'attack', id: A.id, target: H2.id });
+      let res = null;
+      try {
+        y = GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: { t1: H2.id } });
+        let n = 0;
+        while (n++ < 8 && (y.fx.win || y.fx.stack.length)) y = GQ.act(y, { t: 'fxPass' });
+        const h2 = y.players[1].bg.find(c => c.id === H2.id);
+        res = !h2.rested && h2.dmg === 400; /* the attack still happens: it does not cancel it */
+      } catch (e) {
+        res = false;
+      }
+      ok(
+        '117d It is Swift: outside any window on your opponent\u2019s turn it cannot be played, but while they attack your Rested cost-2 Hire it can be, and the Hire is then active (the attack still goes ahead and deals its damage)',
+        noWin && res === true
+      );
+    }
+  }
   return R.join('\n');
 }

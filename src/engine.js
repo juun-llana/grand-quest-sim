@@ -716,6 +716,22 @@ const GQ = (() => {
     tg: { t1: { owner: 'you', zone: 'bg', type: 'hire', is: 'rested', notAtkTgt: true } },
     eff: [{ op: 'redirect', to: 't1' }],
   };
+  /* ST02-014 Revitalizing Wind (yellow Action, cost 1): [Swift] choose 1 Hire with a cost of 2 in your Battleground: switch it to active mode; it cannot attack during this turn. The mark (c.na = the turn number) lasts only for the turn it was set, so on your opponent's turn it changes nothing. 4 copies (an unpaired yellow card), they replace 4 placeholder Hires so the deck stays at 50. */
+  const WIND = {
+    name: 'Revitalizing Wind',
+    no: 'ST02-014',
+    type: 'action',
+    cost: 1,
+    n: 4,
+    col: 'yellow',
+    timing: 'swift',
+    text: '[Swift] Choose 1 hire with a cost of 2 in your Battleground: Switch the chosen hire to active mode. It cannot attack during this turn.',
+    tg: { t1: { owner: 'you', zone: 'bg', type: 'hire', cost: { min: 2, max: 2 } } },
+    eff: [
+      { op: 'ready', to: 't1' },
+      { op: 'noAttack', to: 't1' },
+    ],
+  };
   const SEVER = {
     name: 'Severance',
     no: 'PH-SEVER',
@@ -839,8 +855,8 @@ const GQ = (() => {
       },
     ],
   };
-  /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. The 6 slots still short of 50 are placeholder Hire 3s until more real cards arrive. */
-  const PH_FILL = { 3: 6, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
+  /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. The 2 slots still short of 50 are placeholder Hire 3s until more real cards arrive. */
+  const PH_FILL = { 3: 2, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
   const DECK_C = HIRES8.map(h => Object.assign({}, h, { n: PH_FILL[h.cost] || 0 })).concat([
     CLOUD,
     RESTER,
@@ -857,6 +873,7 @@ const GQ = (() => {
     SUNBLADE,
     STORM,
     STRATOS,
+    WIND,
     { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 0 },
     {
       name: 'Ciradyn',
@@ -1412,6 +1429,7 @@ const GQ = (() => {
   function canAtk(s, c) {
     if (c.rested) E('Rested Hire cannot attack');
     if ((c.rs || []).includes('attack')) E('A restriction prevents this Hire from attacking');
+    if (c.na === s.turn) E('This Hire cannot attack during this turn');
     if (s.cfg.oneAttack && c.att) E('Already attacked this turn');
     if (s.cfg.summoningSickness && c.rec >= s.turn)
       E('Summoning sickness: recruited this turn, cannot attack yet');
@@ -2410,6 +2428,11 @@ const GQ = (() => {
       if (z) d.brc = (d.brc || 0) + 1;
       FL(x, p.name + ' Destination recovers to ' + d.max);
     },
+    noAttack: (x, i) =>
+      eachTgt(x, i, c => {
+        c.na = x.s.turn;
+        FL(x, c.name + ' cannot attack during this turn');
+      }),
     noDamage: (x, i) =>
       eachTgt(x, i, c => {
         c.dr = 1e9;
@@ -3714,6 +3737,7 @@ const GQ = (() => {
         c.type === 'hire' &&
         !c.rested &&
         !(T.oneAttack && c.att) &&
+        c.na !== sx.turn &&
         (!T.summoningSickness || c.rec < sx.turn) &&
         !(guardCard && c.id === guardCard.id);
       const bl = blockers(o),
@@ -4362,6 +4386,7 @@ const GQ = (() => {
       c.type === 'hire' &&
       !c.rested &&
       !(T.oneAttack && c.att) &&
+      c.na !== x.turn &&
       (!T.summoningSickness || c.rec < x.turn);
     const pot = x =>
       x.players[seat].bg.filter(c => canA(x, c)).reduce((a, c) => a + (c.tp || 0), 0);
@@ -4498,6 +4523,7 @@ const GQ = (() => {
           c.type === 'hire' &&
           !c.rested &&
           !(T.oneAttack && c.att) &&
+          c.na !== s.turn &&
           (!T.summoningSickness || c.rec < s.turn) &&
           !abilities(c).some(x => (x.cost || []).some(k => k.op === 'restSelf'))
       )
@@ -4828,6 +4854,7 @@ const GQ = (() => {
       SLIDE,
       SWORD,
       STRATOS,
+      WIND,
       CHARIOT,
       KLAUDRAKE,
       ROC,
