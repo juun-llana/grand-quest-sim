@@ -2610,7 +2610,7 @@ function runTests() {
     {
       const KD = GQ.DEF.decks.mordanis.find(e => e.no === 'ST01-008');
       const mkK = fn => {
-        let s = GQ.newGame({}),
+        let s = GQ.newGame({ startCrystals: 2, p1Rested: 2 }),
           k = 0;
         while (!(s.cur === 0 && s.phase === 'main') && k++ < 400)
           s = GQ.act(s, GQ.ai(s, GQ.actor(s)));
