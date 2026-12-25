@@ -977,7 +977,7 @@ const GQ = (() => {
     fxAutoTarget: false,
     tpDiv: 4,
     tpRound: 'ceil',
-    aetherDeck: 15,
+    aetherDeck: 0,
     autoDraw: true,
     mulligan: false,
     firstDraw: false,
@@ -1032,7 +1032,7 @@ const GQ = (() => {
     draw: 'PROVISIONAL cards drawn per turn',
     aetherGain: 'PROVISIONAL Aether gained per turn',
     startCrystals: 'Crystals from outside the game that start in the Keep',
-    aetherDeck: 'Historical Aether deck size',
+    aetherDeck: 'Aether deck size. 0 (default) = no Aether deck: nobody gains Aether each turn. Only a card effect can still add Aether',
   };
   /* ===== 2. STATE ===== */
   const ZONES = ['hand', 'deck', 'discard', 'bg', 'camp', 'keep', 'capz', 'exile'];
