@@ -6118,5 +6118,57 @@ function runTests() {
       );
     }
   }
+  {
+    /* 118: AI use of Revitalizing Wind (fuel for Skyfall Dragon / Simeon) */
+    const mkA = (withDragon, activeTwo, restedTwo, handWind = true) => {
+      const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      x.players[0].charged = true;
+      const mkH = (nm, cost, str, rested) => {
+        const c = GQ.mk(x, 0, nm, cost, str, 'hire', 1);
+        c.rec = -1;
+        c.rested = rested;
+        x.players[0].bg.push(c);
+        return c;
+      };
+      if (withDragon === 'dragon') GQ.fxAttach(x, mkH('Dragon', 4, 900, false), GQ.CARDS.DRAGON);
+      if (withDragon === 'plain') mkH('Plain', 4, 900, false);
+      if (activeTwo) mkH('Active Two', 2, 500, false);
+      if (restedTwo) mkH('Rested Two', 2, 500, true);
+      const e = GQ.mk(x, 1, 'Enemy', 3, 500, 'hire', 1);
+      e.rec = -1;
+      e.rested = true;
+      x.players[1].bg.push(e);
+      for (let i = 0; i < 4; i++) x.players[0].deck.push(GQ.mk(x, 0, 'Dr' + i, 1, 100, 'hire', 1));
+      if (handWind)
+        x.players[0].hand.push(
+          GQ.fxAttach(x, GQ.mk(x, 0, 'Revitalizing Wind', 1, 0, 'action'), GQ.CARDS.WIND)
+        );
+      return x;
+    };
+    const wantsWind = x => {
+      const a = GQ.ai(x, 0);
+      return !!(
+        a &&
+        a.t === 'activate' &&
+        a.ab === 'play' &&
+        x.players[0].hand.find(c => c.id === a.id && c.no === 'ST02-014')
+      );
+    };
+    ok(
+      '118a The AI plays Wind to refuel Skyfall Dragon: Dragon is Active, the opponent has a Rested Hire, and its only cost-2 Hire is Rested; it targets that Hire',
+      wantsWind(mkA('dragon', false, true)) &&
+        GQ.ai(mkA('dragon', false, true), 0).targets.t1 ===
+          mkA('dragon', false, true).players[0].bg.find(c => c.name === 'Rested Two').id
+    );
+    ok(
+      '118b It does not play Wind when it would be wasted: no payer card on the board, an Active cost-2 Hire already exists, or no Rested cost-2 Hire',
+      !wantsWind(mkA('plain', false, true)) &&
+        !wantsWind(mkA('dragon', true, true)) &&
+        !wantsWind(mkA('dragon', false, false))
+    );
+  }
   return R.join('\n');
 }

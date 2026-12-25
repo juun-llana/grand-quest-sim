@@ -3624,6 +3624,42 @@ const GQ = (() => {
   /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone, or 'name:seat' for one seat only */
   const AIX = { legacy: -1, off: new Set() },
     CTRL = { kill: 14, risk: 0 };
+  /* AI use of Revitalizing Wind (ST02-014, a Swift action: switch 1 of your cost-2 Hires to active; it cannot attack this turn). It is fuel: Skyfall Dragon and Simeon pay by resting an ACTIVE cost-2 Hire, so it is played in the AI's own Main phase only when it has a Rested cost-2 Hire, no Active cost-2 Hire, and a card that is waiting for such a payer: a Dragon that is Active and can attack, or Simeon on the field. Readying a Hire that was Rested anyway costs nothing in attacks, because it could not have attacked. */
+  function aiWind(s, seat, crystals) {
+    const me = s.players[seat];
+    const wind = me.hand.find(c => c.no === 'ST02-014' && c.cost <= crystals);
+    if (!wind) return null;
+    const two = me.bg.filter(c => c.type === 'hire' && !c.cap && c.cost === 2);
+    if (!two.some(c => c.rested) || two.some(c => !c.rested)) return null;
+    const needs = me.bg.some(c =>
+      abilities(c).some(
+        a =>
+          (a.cost || []).some(k => k.op === 'restTarget') &&
+          a.targets &&
+          a.targets.t1 &&
+          a.targets.t1.cost &&
+          a.targets.t1.cost.min === 2 &&
+          a.targets.t1.cost.max === 2 &&
+          (a.kind === 'activated' ||
+            (!c.rested &&
+              s.players[1 - seat].bg.some(h => h.type === 'hire' && !h.cap && h.rested) &&
+              (() => {
+                try {
+                  canAtk(s, c);
+                  return true;
+                } catch (e) {
+                  return false;
+                }
+              })()))
+      )
+    );
+    if (!needs) return null;
+    const ab = abilities(wind).find(a => a.id === 'play');
+    const ids =
+      ab && ab.targets && ab.targets.t1 ? legalIds(s, seat, wind.id, ab.targets.t1, {}) : [];
+    const pick = two.filter(c => ids.includes(c.id)).sort((a, b) => st(b) - st(a))[0];
+    return pick ? { t: 'activate', id: wind.id, ab: 'play', targets: { t1: pick.id } } : null;
+  }
   function aiH(s, seat, o) {
     if (s.winner !== null) return null;
     if (s.fx.ask || s.fx.win) return fxAI(s, seat);
@@ -3684,6 +3720,10 @@ const GQ = (() => {
       }
     }
     if (cp && cp.type === 'cap' && !me.locked && act() >= cp.dc) return { t: 'descend' };
+    {
+      const wd = aiWind(s, seat, act());
+      if (wd) return wd;
+    }
     /* ---- evaluation: score a whole attack plan for this turn (units: 10 = 1 TP) ---- */
     const hv = c => 4 * (c.cost || 0),
       VB = 20,
