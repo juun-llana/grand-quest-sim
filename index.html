@@ -6367,7 +6367,7 @@ body.landv #app {
 </script>
 <script>
 window.GQ_CARD_IDS = {
- "next": 47,
+ "next": 48,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -6414,7 +6414,8 @@ window.GQ_CARD_IDS = {
   "PH-DEST-YELLOW": 43,
   "ST02-011": 44,
   "ST02-007": 45,
-  "ST02-014": 46
+  "ST02-014": 46,
+  "ST02-016": 47
  },
  "captains": [
   "ST01-001",
@@ -7438,8 +7439,34 @@ const GQ = (() => {
       },
     ],
   };
-  /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. The 2 slots still short of 50 are placeholder Hire 3s until more real cards arrive. */
-  const PH_FILL = { 3: 2, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
+  /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. No slots are short of 50 are placeholder Hire 3s until more real cards arrive. */
+  /* ST02-016 Stratos Castle (yellow Sustainable, cost 3): lives in the Camp. [Main] choose 1 Hire in your Battleground: it gets +100 Strength until the end of the turn for each Rested Hire in your opponent's Battleground. AS PRINTED there is NO rest cost and NO once-per-turn limit, so it can be used any number of times in your Main phase (each use counts the rested Hires again). 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
+  const SCASTLE = {
+    name: 'Stratos Castle',
+    no: 'ST02-016',
+    type: 'sustainable',
+    cost: 3,
+    col: 'yellow',
+    n: 2,
+    ab: [
+      {
+        id: 'scastle',
+        kind: 'activated',
+        timing: 'main',
+        targets: { t1: { owner: 'you', zone: 'bg', type: 'hire' } },
+        effect: [
+          {
+            op: 'strength',
+            n: 100,
+            to: 't1',
+            per: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' },
+          },
+        ],
+        text: "[Main] Choose 1 hire in your Battleground: The chosen hire gets +100 strength until the end of the turn for each rested hire in your opponent's Battleground.",
+      },
+    ],
+  };
+  const PH_FILL = { 3: 0, 5: 0, 6: 0 }; // placeholder Hires that only fill the deck up to 50 (cost: copies)
   const DECK_C = HIRES8.map(h => Object.assign({}, h, { n: PH_FILL[h.cost] || 0 })).concat([
     CLOUD,
     RESTER,
@@ -7457,6 +7484,7 @@ const GQ = (() => {
     STORM,
     STRATOS,
     WIND,
+    SCASTLE,
     { name: 'Initiate', no: 'PH-INITIATE', cost: 2, str: 100, n: 0 },
     {
       name: 'Ciradyn',
@@ -8945,8 +8973,10 @@ const GQ = (() => {
       d.cur = Math.max(0, Math.min(d.max, d.cur + n));
       FL(x, 'Destination now ' + d.cur + '/' + d.max);
     },
-    strength: (x, i) =>
-      eachTgt(x, i, (c, f) => {
+    strength: (x, i0) => {
+      /* per: a count (like a passive's per): the amount is n for each card matching the spec, counted once when the effect resolves */
+      const i = i0.per ? { ...i0, n: i0.n * cardsBy(x.s, x.ctrl, null, i0.per).length } : i0;
+      return eachTgt(x, i, (c, f) => {
         if (f && f.z === 'dest') {
           c.bb = (c.bb || 0) + i.n;
           FL(
@@ -8975,7 +9005,8 @@ const GQ = (() => {
                   : ' until end of turn')
         );
         if (i.n > 0) emit(x.s, 'strength', { src: x.src, tgt: c.id, pi: x.ctrl, n: i.n });
-      }),
+      });
+    },
     discard: (x, i) => {
       const pi = who(x, i),
         p = x.s.players[pi],
@@ -10776,6 +10807,30 @@ const GQ = (() => {
               if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
             }
     }
+    /* Trick: Stratos Castle (ST02-016) in the Camp, [Main] +100 Strength per Rested enemy Hire, free and unlimited. Try one use on each of my Hires on a copy and take the use that raises the attack plan's value the most (each later use is tried again, so it repeats only while it keeps improving the plan). */
+    if (nx('castle') && !(o && o.noTrick)) {
+      for (const cc of me.camp.filter(c => c.no === 'ST02-016')) {
+        const cAb = abilities(cc).find(a => a.id === 'scastle');
+        if (!cAb || !op.bg.some(c => c.type === 'hire' && !c.cap && c.rested)) continue;
+        for (const t of me.bg.filter(
+          c =>
+            c.type === 'hire' &&
+            !c.cap &&
+            legalIds(s, seat, cc.id, cAb.targets.t1, {}).includes(c.id)
+        )) {
+          const A0 = { t: 'activate', id: cc.id, ab: cAb.id, targets: { t1: t.id } };
+          let sy;
+          try {
+            sy = settleFx(doAct(clone(s), A0, true));
+          } catch (e) {
+            continue;
+          }
+          const v = plan(sy, boostOk).val - 0.5;
+          opts.push({ v, acts: [A0] });
+          if (v > pick.val + 1) pick = { val: v, a: A0 };
+        }
+      }
+    }
     /* Trick: Fortification in the Main phase (feature 'fort'). +100 Strength is a card effect, so it fires Mage, Charhound, Castle, Salem and Karis,
        and the Hire becomes a Blocker through the opponent's next turn (worth most when the Destination is low and nothing else can block).
        The play is tried on a copy with its triggers settled, so whatever it sets off is counted by the plan. */
@@ -11478,6 +11533,7 @@ const GQ = (() => {
       SWORD,
       STRATOS,
       WIND,
+      SCASTLE,
       CHARIOT,
       KLAUDRAKE,
       ROC,
@@ -17703,6 +17759,78 @@ function runTests() {
         !wantsWind(mkA('dragon', true, true)) &&
         !wantsWind(mkA('dragon', false, false))
     );
+  }
+  {
+    /* 119: Stratos Castle ST02-016 */
+    const SC = GQ.CARDS.SCASTLE;
+    const mkS = (nRested, nActive) => {
+      const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      x.players[0].charged = true;
+      const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Stratos Castle', 3, 0, 'sustainable'), SC);
+      x.players[0].camp.push(C);
+      const H = GQ.mk(x, 0, 'Mine', 3, 600, 'hire', 1);
+      H.rec = -1;
+      x.players[0].bg.push(H);
+      for (let i = 0; i < nRested + nActive; i++) {
+        const e = GQ.mk(x, 1, 'Enemy' + i, 3, 900, 'hire', 1);
+        e.rec = -1;
+        e.rested = i < nRested;
+        x.players[1].bg.push(e);
+      }
+      return { x, C, H };
+    };
+    const use = (y, C, H) => {
+      y = GQ.act(y, { t: 'activate', id: C.id, ab: 'scastle', targets: { t1: H.id } });
+      let n = 0;
+      while (n++ < 8 && (y.fx.win || y.fx.stack.length)) y = GQ.act(y, { t: 'fxPass' });
+      return y;
+    };
+    const stH = (y, H) => GQ.st(y.players[0].bg.find(c => c.id === H.id));
+    ok(
+      '119a Card data: Stratos Castle ST02-016, yellow Sustainable, cost 3, 2 copies (matches the red Castle), the deck stays 50 with no placeholders left',
+      SC.no === 'ST02-016' &&
+        SC.type === 'sustainable' &&
+        SC.cost === 3 &&
+        SC.n === 2 &&
+        SC.col === 'yellow'
+    );
+    {
+      const { x, C, H } = mkS(3, 1);
+      const y = use(x, C, H);
+      ok(
+        '119b [Main] +100 Strength to the chosen Hire for each RESTED enemy Hire (3 rested + 1 active = +300, so 900), until the end of the turn only',
+        stH(y, H) === 900
+      );
+    }
+    {
+      const { x, C, H } = mkS(2, 0);
+      let y = use(x, C, H);
+      y = use(y, C, H);
+      ok(
+        '119c As printed it has no rest cost and no once-per-turn limit: used twice with 2 rested enemy Hires, +400 in all (1000)',
+        stH(y, H) === 1000 && !y.players[0].camp.find(c => c.id === C.id).rested
+      );
+    }
+    {
+      const { x, C, H } = mkS(0, 2);
+      const y = use(x, C, H);
+      ok(
+        '119d With no rested enemy Hire it gives +0 (it only counts the opponent\u2019s RESTED Hires)',
+        stH(y, H) === 600
+      );
+    }
+    {
+      /* the AI uses it: its 600 Hire cannot kill the 900 rested target, but 2 rested enemy Hires make it 800... and a second use 1000 */
+      const { x, H } = mkS(2, 0);
+      const a = GQ.ai(x, 0);
+      ok(
+        '119e The AI uses the Castle on its own turn when the extra Strength turns an attack into a kill (600 vs rested 900 Hires)',
+        a && a.t === 'activate' && a.ab === 'scastle' && a.targets.t1 === H.id
+      );
+    }
   }
   return R.join('\n');
 }

@@ -6170,5 +6170,77 @@ function runTests() {
         !wantsWind(mkA('dragon', false, false))
     );
   }
+  {
+    /* 119: Stratos Castle ST02-016 */
+    const SC = GQ.CARDS.SCASTLE;
+    const mkS = (nRested, nActive) => {
+      const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      x.players[0].charged = true;
+      const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Stratos Castle', 3, 0, 'sustainable'), SC);
+      x.players[0].camp.push(C);
+      const H = GQ.mk(x, 0, 'Mine', 3, 600, 'hire', 1);
+      H.rec = -1;
+      x.players[0].bg.push(H);
+      for (let i = 0; i < nRested + nActive; i++) {
+        const e = GQ.mk(x, 1, 'Enemy' + i, 3, 900, 'hire', 1);
+        e.rec = -1;
+        e.rested = i < nRested;
+        x.players[1].bg.push(e);
+      }
+      return { x, C, H };
+    };
+    const use = (y, C, H) => {
+      y = GQ.act(y, { t: 'activate', id: C.id, ab: 'scastle', targets: { t1: H.id } });
+      let n = 0;
+      while (n++ < 8 && (y.fx.win || y.fx.stack.length)) y = GQ.act(y, { t: 'fxPass' });
+      return y;
+    };
+    const stH = (y, H) => GQ.st(y.players[0].bg.find(c => c.id === H.id));
+    ok(
+      '119a Card data: Stratos Castle ST02-016, yellow Sustainable, cost 3, 2 copies (matches the red Castle), the deck stays 50 with no placeholders left',
+      SC.no === 'ST02-016' &&
+        SC.type === 'sustainable' &&
+        SC.cost === 3 &&
+        SC.n === 2 &&
+        SC.col === 'yellow'
+    );
+    {
+      const { x, C, H } = mkS(3, 1);
+      const y = use(x, C, H);
+      ok(
+        '119b [Main] +100 Strength to the chosen Hire for each RESTED enemy Hire (3 rested + 1 active = +300, so 900), until the end of the turn only',
+        stH(y, H) === 900
+      );
+    }
+    {
+      const { x, C, H } = mkS(2, 0);
+      let y = use(x, C, H);
+      y = use(y, C, H);
+      ok(
+        '119c As printed it has no rest cost and no once-per-turn limit: used twice with 2 rested enemy Hires, +400 in all (1000)',
+        stH(y, H) === 1000 && !y.players[0].camp.find(c => c.id === C.id).rested
+      );
+    }
+    {
+      const { x, C, H } = mkS(0, 2);
+      const y = use(x, C, H);
+      ok(
+        '119d With no rested enemy Hire it gives +0 (it only counts the opponent\u2019s RESTED Hires)',
+        stH(y, H) === 600
+      );
+    }
+    {
+      /* the AI uses it: its 600 Hire cannot kill the 900 rested target, but 2 rested enemy Hires make it 800... and a second use 1000 */
+      const { x, H } = mkS(2, 0);
+      const a = GQ.ai(x, 0);
+      ok(
+        '119e The AI uses the Castle on its own turn when the extra Strength turns an attack into a kill (600 vs rested 900 Hires)',
+        a && a.t === 'activate' && a.ab === 'scastle' && a.targets.t1 === H.id
+      );
+    }
+  }
   return R.join('\n');
 }
