@@ -1,13 +1,13 @@
-// Long Smart-AI run with checkpoints: node tools/nightrun.js MATCHUP TARGET SECONDS [OUTDIR]
+// Long run (Smart AI by default; 6th argument std = Standard AI) with checkpoints: node tools/nightrun.js MATCHUP TARGET SECONDS [OUTDIR]
 // MATCHUP = cm (ciradyn vs mordanis) | mm (mordanis mirror) | cc (ciradyn mirror). Appends one JSON line per game to OUTDIR/MATCHUP.jsonl and resumes from the lines already there.
 const fs = require('fs'), vm = require('vm'), path = require('path');
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../src/engine.js'), 'utf8') + ';globalThis.GQ=GQ');
 const M = { cm: ['ciradyn', 'mordanis'], mm: ['mordanis', 'mordanis'], cc: ['ciradyn', 'ciradyn'] };
-const [mu, target, secs, dir] = [process.argv[2], +process.argv[3], +process.argv[4], process.argv[5] || '/home/claude/night'];
+const [mu, target, secs, dir, lvl] = [process.argv[2], +process.argv[3], +process.argv[4], process.argv[5] || '/home/claude/night', process.argv[6] || 'smart'];
 const [DA, DB] = M[mu];
 const file = path.join(dir, mu + '.jsonl');
 const done = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).length : 0;
-const o = { s2: true, K: 6, margin: 0, N: 4 };
+const o = lvl === 'std' ? undefined : { s2: true, K: 6, margin: 0, N: 4 };
 const stop = Date.now() + secs * 1000;
 const names = {}; // card name -> deck colour tag, to attribute log lines
 for (const d of new Set([DA, DB])) for (const e of GQ.DEF.decks[d]) if (e.name) names[e.name] = 1;
