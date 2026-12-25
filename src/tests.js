@@ -6217,11 +6217,18 @@ function runTests() {
     }
     {
       const { x, C, H } = mkS(2, 0);
-      let y = use(x, C, H);
-      y = use(y, C, H);
+      const y = use(x, C, H);
+      const again = (() => {
+        try {
+          use(y, C, H);
+          return false;
+        } catch (e) {
+          return true;
+        }
+      })();
       ok(
-        '119c As printed it has no rest cost and no once-per-turn limit: used twice with 2 rested enemy Hires, +400 in all (1000)',
-        stH(y, H) === 1000 && !y.players[0].camp.find(c => c.id === C.id).rested
+        '119c It rests as its cost: after one use it is Rested and a second use is refused (+200 with 2 rested enemy Hires, so 800 in all)',
+        stH(y, H) === 800 && y.players[0].camp.find(c => c.id === C.id).rested === true && again
       );
     }
     {
@@ -6237,7 +6244,7 @@ function runTests() {
       const { x, H } = mkS(2, 0);
       const a = GQ.ai(x, 0);
       ok(
-        '119e The AI uses the Castle on its own turn when the extra Strength turns an attack into a kill (600 vs rested 900 Hires)',
+        '119e The AI uses the Castle on its own turn when the extra Strength turns an attack into a kill (600 vs rested 900 Hires, +300 with 3 rested)',
         a && a.t === 'activate' && a.ab === 'scastle' && a.targets.t1 === H.id
       );
     }

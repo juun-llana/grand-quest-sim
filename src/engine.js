@@ -856,7 +856,7 @@ const GQ = (() => {
     ],
   };
   /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. No slots are short of 50 are placeholder Hire 3s until more real cards arrive. */
-  /* ST02-016 Stratos Castle (yellow Sustainable, cost 3): lives in the Camp. [Main] choose 1 Hire in your Battleground: it gets +100 Strength until the end of the turn for each Rested Hire in your opponent's Battleground. AS PRINTED there is NO rest cost and NO once-per-turn limit, so it can be used any number of times in your Main phase (each use counts the rested Hires again). 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
+  /* ST02-016 Stratos Castle (yellow Sustainable, cost 3): lives in the Camp. [Main] Rest this card. Choose 1 Hire in your Battleground: it gets +100 Strength until the end of the turn for each Rested Hire in your opponent's Battleground. It readies at the start of your turn like every Camp card, so it is one use per turn cycle. 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
   const SCASTLE = {
     name: 'Stratos Castle',
     no: 'ST02-016',
@@ -869,6 +869,7 @@ const GQ = (() => {
         id: 'scastle',
         kind: 'activated',
         timing: 'main',
+        cost: [{ op: 'restSelf' }],
         targets: { t1: { owner: 'you', zone: 'bg', type: 'hire' } },
         effect: [
           {
@@ -4223,11 +4224,12 @@ const GQ = (() => {
               if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
             }
     }
-    /* Trick: Stratos Castle (ST02-016) in the Camp, [Main] +100 Strength per Rested enemy Hire, free and unlimited. Try one use on each of my Hires on a copy and take the use that raises the attack plan's value the most (each later use is tried again, so it repeats only while it keeps improving the plan). */
+    /* Trick: Stratos Castle (ST02-016) in the Camp, [Main] rest it: +100 Strength per Rested enemy Hire to one of my Hires. Try a use on each of my Hires on a copy and take the use that raises the attack plan's value the most. */
     if (nx('castle') && !(o && o.noTrick)) {
       for (const cc of me.camp.filter(c => c.no === 'ST02-016')) {
         const cAb = abilities(cc).find(a => a.id === 'scastle');
-        if (!cAb || !op.bg.some(c => c.type === 'hire' && !c.cap && c.rested)) continue;
+        if (cc.rested || !cAb || !op.bg.some(c => c.type === 'hire' && !c.cap && c.rested))
+          continue;
         for (const t of me.bg.filter(
           c =>
             c.type === 'hire' &&
