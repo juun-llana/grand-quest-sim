@@ -6010,5 +6010,9 @@ function runTests() {
       PAIRS.every(([r, y]) => cp('mordanis', r) > 0 && cp('mordanis', r) === cp('ciradyn', y))
     );
   }
+  ok(
+    '116 Rule: a Hire is not limited to one attack per turn (oneAttack off by default); attackers still Rest, so a second attack needs the Hire switched back to active',
+    GQ.newGame({}).cfg.oneAttack === false && GQ.newGame({}).cfg.attackRests === true
+  );
   return R.join('\n');
 }

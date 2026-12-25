@@ -7495,7 +7495,7 @@ const GQ = (() => {
     destMax: 2000,
     blockRecip: true,
     summoningSickness: true,
-    oneAttack: true,
+    oneAttack: false,
     attackRests: true,
     autoPay: true,
     handSize: 5,
@@ -7561,7 +7561,8 @@ const GQ = (() => {
       'PROVISIONAL how many of Player 1 starting Crystals begin Rested (they refresh on Player 1 next turn)',
     tpDiv: 'TP divisor when a deck entry has no explicit tp (applies on New game)',
     tpRound: 'TP rounding, ceil or floor (applies on New game)',
-    oneAttack: 'PROVISIONAL one attack per Hire per turn',
+    oneAttack:
+      'Limit each Hire to one attack per turn (OFF: a Hire is not limited; an attacker Rests, so it only attacks again if something switches it back to active mode)',
     attackRests: 'PROVISIONAL normal attackers Rest',
     autoPay: 'Rest Keep Crystals automatically when paying a cost (off = manual, logged)',
     handSize: 'PROVISIONAL opening hand',
@@ -17475,6 +17476,10 @@ function runTests() {
       PAIRS.every(([r, y]) => cp('mordanis', r) > 0 && cp('mordanis', r) === cp('ciradyn', y))
     );
   }
+  ok(
+    '116 Rule: a Hire is not limited to one attack per turn (oneAttack off by default); attackers still Rest, so a second attack needs the Hire switched back to active',
+    GQ.newGame({}).cfg.oneAttack === false && GQ.newGame({}).cfg.attackRests === true
+  );
   return R.join('\n');
 }
 // SHARED UI STATE: the three globals (S, hist, ui) and small helpers used by every other UI file.
@@ -22454,7 +22459,7 @@ SCREEN: the whole window is the table, laid out like a physical playmat. Each si
 CARD ART: put PNGs in a folder named art next to this file, named after the CARD NUMBER (art/st01-004.png, art/st01-001.png, art/st01-001-descended.png for the flipped side, art/card-back.png; the card name, such as art/lava-bat.png, also works), or add them in Menu > Card art (drag and drop). Cards without art use a generated frame. Live values are drawn over your art. A deck entry may set img to use another file name.
 ACCESSIBILITY: all controls are buttons or form fields with labels; cards are focusable (Tab, then Enter or Space); Esc cancels targeting or closes dialogs; status changes are announced; Menu > Display has A-/A+ text size, Cards -/+ card size and a High contrast theme (saved in this browser).
 EDIT (Menu > Debug > Show manual edit buttons): +/- buttons for Treasure, Keep, Aether, Destination current/max; card inspector toggles Rested/attacked, damage, zone moves; export JSON to the box, edit, Load; Deck list JSON edits the deck (applies on New game; add "blk":true for a Blocker). Older saves are migrated when loaded.
-PROVISIONAL (Config): Player 1 Rested Crystals, one attack per Hire, attackers Rest, autoPay, hand size, draw, Aether gain, block reciprocity. Descend cost, Captain effects and Aether spending are manual.`;
+PROVISIONAL (Config): Player 1 Rested Crystals, attackers Rest (a Hire is not limited to one attack per turn; it attacks again only if it is switched back to active mode), autoPay, hand size, draw, Aether gain, block reciprocity. Descend cost, Captain effects and Aether spending are manual.`;
 // LANDING PAGE and CARD LIST. ui.view is 'home' (the landing page), 'cards' (every card) or 'game' (the simulator).
 // render() hands the whole screen to landingRender() unless the view is 'game'.
 

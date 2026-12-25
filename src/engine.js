@@ -913,7 +913,7 @@ const GQ = (() => {
     destMax: 2000,
     blockRecip: true,
     summoningSickness: true,
-    oneAttack: true,
+    oneAttack: false,
     attackRests: true,
     autoPay: true,
     handSize: 5,
@@ -979,7 +979,8 @@ const GQ = (() => {
       'PROVISIONAL how many of Player 1 starting Crystals begin Rested (they refresh on Player 1 next turn)',
     tpDiv: 'TP divisor when a deck entry has no explicit tp (applies on New game)',
     tpRound: 'TP rounding, ceil or floor (applies on New game)',
-    oneAttack: 'PROVISIONAL one attack per Hire per turn',
+    oneAttack:
+      'Limit each Hire to one attack per turn (OFF: a Hire is not limited; an attacker Rests, so it only attacks again if something switches it back to active mode)',
     attackRests: 'PROVISIONAL normal attackers Rest',
     autoPay: 'Rest Keep Crystals automatically when paying a cost (off = manual, logged)',
     handSize: 'PROVISIONAL opening hand',
