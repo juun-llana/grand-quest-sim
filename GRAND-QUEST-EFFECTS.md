@@ -249,6 +249,8 @@ All three call the same engine on cloned states. `GQ.ai(state, seat, options)`.
 
 **Smart (`aiSearch2`, the default).** At each Main-phase decision it takes Standard's best next action plus the first actions of the top candidate plans, tries each on K determinized worlds (the opponent's hidden hand guessed), rolls the game to the end with Standard on both sides, and picks the best win rate (Standard's pick gets a margin). It re-plans after every action. A lethal check first looks for a line that reaches the goal this turn and plays it only if the opponent has no counterplay (Blocker, a ready response other than pure +Strength). Settings in the UI: K 6, margin 0, N 4. About 78% against Standard over 110 games and 86% against Aggressive over 50. The older whole-turn `aiSearch` lost to Standard and is kept for its tests only.
 
+**Scoring AI (`{s2:true, ev:true}`, added 26 December; not in the page menu yet).** Same candidate moves, guessed hidden hands and lethal check as Smart, but each candidate is played only to the START of the player's next turn (my rest of the turn plus the opponent's whole reply, both played by Standard) and the resulting position is scored by `evalPos`: a logistic model over 29 position numbers (`featOf`: Treasure, Destination health, Hire Strength active and rested, TP on the board, Crystals, cards in hand and deck, Camp, Captain, deck colour) fitted on 75,000 positions from 3,000 Standard self-play games (`tools/evdata.js`, `tools/evfit.py`; the weights are `EVW`, a quadratic variant is `EVQ`, switched on with `q`). Options: K worlds (default 6), H turns (2), margin (0). About 7 times faster than Smart. Results (Ciradyn vs Mordanis, decks swapped): 102-18 (85%) against Standard; 27-21 (56%, not significant) against Smart; the quadratic scorer 38-42 against the linear one (no gain).
+
 **Aggressive (`aggro`).** Standard for everything except attacking: attacks with every Hire that can, every turn, a Rested Hire it can kill and survive first, otherwise the Destination.
 
 ## 5. The page
@@ -267,7 +269,7 @@ All three call the same engine on cloned states. `GQ.ai(state, seat, options)`.
 ## 6. Tests and tools
 
 `node tests/run.js` runs the rules tests (a few hundred checks; a crash prints a stack trace and a PASS count of 0). `node build.js` builds `index.html`; `--out file` writes a copy. Format with Prettier first (see README.md).
-Headless tools in `tools/`: `match.js N seed A B` (AIs std, aggro, smart, s2:K:margin:N; seeded; 95% Wilson interval), `deckab.js` (a variant deck against today's, syntax `"no:str[/tp],..."`), `mirror.js` (first-player wins, game length, TP share by cost), `fortwatch.js` (every Fortification play in a batch), `effectsdoc.js` (this file).
+Headless tools in `tools/`: `match.js N seed A B` (AIs std, aggro, smart, s2:K:margin:N; seeded; 95% Wilson interval), `deckab.js` (a variant deck against today's, syntax `"no:str[/tp],..."`), `mirror.js` (first-player wins, game length, TP share by cost), `fortwatch.js` (every Fortification play in a batch), `effectsdoc.js` (this file), `evdata.js` (self-play positions for the scorer), `evfit.py` (fits the scorer), `nightrun.js` (long resumable runs). `match.js` also takes `ev:K:H:margin:N[:q]` and `MU=cm|mm|cc`.
 
 ## 7. Yellow (Ciradyn) deck: placeholder
 
