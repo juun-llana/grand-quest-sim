@@ -198,6 +198,8 @@ function render() {
   destFx();
   if (!swiftOn()) ui.swPick = false;
   ui.swShown = swiftOn() && !ui.swPick;
+  /* Inspect belongs to the card it was pressed on: once that card is no longer the selected one (tapped away, another card tapped, selection cleared), forget it so tapping the card again does not open the preview by itself */
+  if (ui.insp && ui.insp !== ui.sel) ui.insp = null;
   /* phones have no hover: the preview opens for a selected card that has no action menu, or when Inspect is pressed */
   if (document.body.classList.contains('mob')) {
     if (ui.insp && ui.insp === ui.sel && !ui.start) showPv(ui.insp, innerWidth);
