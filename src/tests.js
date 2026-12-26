@@ -1281,40 +1281,6 @@ function runTests() {
         '57d Draw on breach: ON = the breached player draws 1 card when a hit takes the Destination to 0 (not on ordinary damage, not on the follow-up hit), each breach; OFF = no draw; the default is ON; the attacker never draws',
         GQ.DEF.breachDraw === true && none && first && follow && H(on) === 2 && A(on) === 0
       );
-      {
-        const mkc = cap => {
-          const g = GQ.blank({
-            startCrystals: 0,
-            threshold: 99999,
-            destMax: 1000,
-            atkSafe: false,
-            breachDraw: false,
-            breachCap: cap,
-            tpScale: 1,
-          });
-          g.phase = 'main';
-          return g;
-        };
-        const tpOf = g => g.players[0].treasure;
-        let on = mkc(true),
-          off = mkc(false);
-        on = hit(on, 1000, 2);
-        off = hit(off, 1000, 2);
-        const b1 =
-          tpOf(on) === 1 && tpOf(off) === 2 && on.log.some(l => l.includes('scored +1 TP'));
-        on = hit(on, 100, 2);
-        off = hit(off, 100, 2);
-        const b2 = tpOf(on) === 3 && tpOf(off) === 4 && Dd(on) === 1000;
-        let a2 = mkc(true);
-        a2 = hit(a2, 400, 2);
-        const none = tpOf(a2) === 0;
-        let z = mkc(true);
-        z = hit(z, 1000, 1);
-        ok(
-          '57e Breach scores 1 TP (option, default off): the hit that takes a Destination to 0 scores only 1 TP (a 2 TP Hire scores 1; a 1 TP Hire still 1), the follow-up on the bare Destination scores the full TP, an ordinary hit scores nothing; OFF = the breach scores full TP',
-          GQ.DEF.breachCap === false && b1 && b2 && none && tpOf(z) === 1
-        );
-      }
     }
   }
   {

@@ -7558,7 +7558,6 @@ const GQ = (() => {
     bgCap: 0,
     instRecover: false,
     breachDraw: true,
-    breachCap: false,
     p1Rested: 0,
     p2Treasure: 0,
     fxPause: false,
@@ -7588,8 +7587,6 @@ const GQ = (() => {
       'On = when an attack takes a Destination to 0 it breaches, scores, and the Destination is restored to full immediately (no Destination ever sits at 0, so there is no free follow-up hit). Off (default) = it stays at 0 and the next unblocked attack scores and restores it',
     breachDraw:
       'On = the player whose Destination is breached (taken to 0) draws 1 card, every time it happens (an attack or effect damage that takes it to 0). Off = no draw. On by default',
-    breachCap:
-      "On = the hit that breaches a Destination (takes it to 0) scores only 1 TP, whatever the Hire's TP. Only the follow-up hit on the bare Destination at 0 scores the Hire's full TP. Off (default) = the breach hit scores the full TP",
     flatTp:
       'On = every Hire and Captain scores exactly 1 TP, whatever its printed or cost-based TP (applies on New game). Off (default) = normal TP',
     atkSafe:
@@ -8134,8 +8131,7 @@ const GQ = (() => {
       d.cur = Math.max(0, d.cur - pw(c));
       if (d.cur === 0) {
         emit(s, 'breach', { src: c.id, pi: s.cur, tgt: o.dest.id });
-        const bt = s.cfg.breachCap ? Math.min(c.tp, s.cfg.tpScale) : c.tp;
-        score(s, p, bt === c.tp ? c : { name: c.name, id: c.id, tp: bt });
+        score(s, p, c);
         breachDraw(s, 1 - s.cur);
         if (s.cfg.instRecover) {
           d.cur = d.max;
@@ -8148,7 +8144,7 @@ const GQ = (() => {
               ' Destination (' +
               b +
               '→0) and scored +' +
-              bt +
+              c.tp +
               ' TP; Destination restored immediately to ' +
               d.max
           );
@@ -8161,7 +8157,7 @@ const GQ = (() => {
               ' Destination (' +
               b +
               '→0) and scored +' +
-              bt +
+              c.tp +
               ' TP; it remains at 0'
           );
       } else
@@ -13092,40 +13088,6 @@ function runTests() {
         '57d Draw on breach: ON = the breached player draws 1 card when a hit takes the Destination to 0 (not on ordinary damage, not on the follow-up hit), each breach; OFF = no draw; the default is ON; the attacker never draws',
         GQ.DEF.breachDraw === true && none && first && follow && H(on) === 2 && A(on) === 0
       );
-      {
-        const mkc = cap => {
-          const g = GQ.blank({
-            startCrystals: 0,
-            threshold: 99999,
-            destMax: 1000,
-            atkSafe: false,
-            breachDraw: false,
-            breachCap: cap,
-            tpScale: 1,
-          });
-          g.phase = 'main';
-          return g;
-        };
-        const tpOf = g => g.players[0].treasure;
-        let on = mkc(true),
-          off = mkc(false);
-        on = hit(on, 1000, 2);
-        off = hit(off, 1000, 2);
-        const b1 =
-          tpOf(on) === 1 && tpOf(off) === 2 && on.log.some(l => l.includes('scored +1 TP'));
-        on = hit(on, 100, 2);
-        off = hit(off, 100, 2);
-        const b2 = tpOf(on) === 3 && tpOf(off) === 4 && Dd(on) === 1000;
-        let a2 = mkc(true);
-        a2 = hit(a2, 400, 2);
-        const none = tpOf(a2) === 0;
-        let z = mkc(true);
-        z = hit(z, 1000, 1);
-        ok(
-          '57e Breach scores 1 TP (option, default off): the hit that takes a Destination to 0 scores only 1 TP (a 2 TP Hire scores 1; a 1 TP Hire still 1), the follow-up on the bare Destination scores the full TP, an ordinary hit scores nothing; OFF = the breach scores full TP',
-          GQ.DEF.breachCap === false && b1 && b2 && none && tpOf(z) === 1
-        );
-      }
     }
   }
   {
@@ -17779,7 +17741,6 @@ let S = GQ.newGame(),
       ft: GQ.DEF.flatTp,
       ir: GQ.DEF.instRecover,
       bd: GQ.DEF.breachDraw,
-      bk: GQ.DEF.breachCap,
       d0: 'mordanis',
       d1: 'mordanis',
     },
@@ -21511,7 +21472,6 @@ function setupDlg() {
    ${chk('su-ft', u.ft, 'Flatten TP', 'Every Hire and Captain scores exactly 1 TP.')}
    ${chk('su-mu', u.mu, 'Opening mulligan', 'Before turn 1 each player may shuffle their hand back and draw a new one, once per game.')}
    ${chk('su-ir', u.ir, 'Destination recovers immediately', 'Reaching 0 scores and refills at once, so there is no free follow-up hit.')}
-   ${chk('su-bk', u.bk, 'Breach scores 1 TP', 'The hit that breaches a Destination scores only 1 TP. Only the follow-up on the bare Destination scores the full TP.')}
    ${chk('su-bd', u.bd, 'Draw on breach', 'The player whose Destination is breached draws 1 card each time.')}
   </fieldset>
   <fieldset><legend>Combat and board</legend>
@@ -21743,7 +21703,6 @@ function startFromForm() {
     ft = $('su-ft').checked,
     ir = $('su-ir').checked,
     bd = $('su-bd').checked,
-    bk = $('su-bk').checked,
     mu = $('su-mu').checked,
     en = $('su-en').checked,
     err = $('su-err');
@@ -21800,28 +21759,7 @@ function startFromForm() {
     d1 = $('su-d1').value;
   const lv = $('su-lv').value;
   const cry = Math.max(0, Math.min(2, Number($('su-cry').value) || 0));
-  ui.setup = {
-    mode,
-    nrole,
-    seat,
-    cry,
-    th,
-    sc,
-    dm,
-    pt,
-    bc,
-    ss,
-    as,
-    ft,
-    ir,
-    bd,
-    bk,
-    mu,
-    en,
-    d0,
-    d1,
-    lv,
-  };
+  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, bd, mu, en, d0, d1, lv };
   hist = [];
   netClose();
   S = GQ.newGame(
@@ -21838,7 +21776,6 @@ function startFromForm() {
       flatTp: ft,
       instRecover: ir,
       breachDraw: bd,
-      breachCap: bk,
       mulligan: mu,
       p2Energy: en ? 1 : 0,
       deckSel: [d0, d1],
@@ -22700,7 +22637,7 @@ TURN BANNER: at the start of every turn a band opens across the screen with whos
 SWIFT: whenever you could activate a Swift effect in an Effect Window (for example right after an attack is declared), a notice "Activate an effect?" appears in the middle of the screen with Yes and No and a line saying what caused it (an attack declared, a block, an effect on the stack, the end of the turn). Yes hides the notice so the board is clear and shows a small bar at the top with Cancel (back to the notice); click a highlighted card from there and the cards that can respond are outlined in yellow. Click one, press Activate (if it has several effects, pick one in a second menu), choose targets, or press No to pass. Lava Bat (ST01-004): Rest it, then give up to 1 Hire in your Battleground +100 Strength this turn; the target is optional (a Choose no target button appears). Lava Bat replaces the four placeholder Initiates in the Mordanis deck.
 ARMOR: [Armor X] means that during combat the Hire takes X less combat damage (attacking or defending, including blocking). Effect damage is not reduced. Shown as an Armor chip on the card.
 ANIMATIONS: an attacking Hire lunges at its target with an impact ring, and a Hire/Captain/Camp card sent to the Wayside (discard pile) flies there from the field. They follow the AI speed setting (Menu > Display; Instant turns them off) and are skipped when the system asks for reduced motion. Purely cosmetic.
-DESTINATION: each Destination has current/max Strength and keeps it across turns, even at 0. (New game option Destination recovers immediately, Config instRecover, default off: a Destination that reaches 0 scores and is restored to full at once, so it never sits at 0 and there is no free follow-up hit.) (New game option Draw on breach, Config breachDraw, default ON, a tick box in the New game box: the player whose Destination is breached draws 1 card each time.) (New game option Breach scores 1 TP, Config breachCap, default off: the hit that takes a Destination to 0 scores only 1 TP; the follow-up hit on the bare Destination scores the Hire's full TP.) A Destination attack Rests the attacker; only Hires with the Blocker flag (none in the default deck) may intercept, and a block stops the attack (provisional: reciprocal Hire damage, blockRecip). Unblocked, above 0: damage = attacker Strength; reaching 0 breaches and scores the attacker's TP once. Unblocked at 0: score TP, then restore to max in the same attack. Scorers stay Rested. Reaching the winning Treasure wins immediately, including on a breach.
+DESTINATION: each Destination has current/max Strength and keeps it across turns, even at 0. (New game option Destination recovers immediately, Config instRecover, default off: a Destination that reaches 0 scores and is restored to full at once, so it never sits at 0 and there is no free follow-up hit.) (New game option Draw on breach, Config breachDraw, default ON, a tick box in the New game box: the player whose Destination is breached draws 1 card each time.) A Destination attack Rests the attacker; only Hires with the Blocker flag (none in the default deck) may intercept, and a block stops the attack (provisional: reciprocal Hire damage, blockRecip). Unblocked, above 0: damage = attacker Strength; reaching 0 breaches and scores the attacker's TP once. Unblocked at 0: score TP, then restore to max in the same attack. Scorers stay Rested. Reaching the winning Treasure wins immediately, including on a breach.
 DESTINATION DAMAGE FROM EFFECTS: an effect that deals damage to a Destination (op damage on a target in zone dest) never scores TP and never takes it below 0. Any damage, from an attack or an effect, to a breached (0) Destination restores it to full (an attack also scores). So a player can damage their own breached Destination to recover it.
 HIRES: Cost, Strength (default 200 + 200 x cost, costs 1-8), TP = ceiling(cost/4) by default, multiplied by the TP scale (Config tpScale, default 5: a 2 TP Hire scores 10, the default goal is 40, and each Treasure circle shows the scale);  the New game box Flatten TP (Config flatTp, default off) makes every Hire and Captain score exactly 1 TP (tpDiv and tpRound in Config, applied on New game; a deck entry may give an explicit tp). Default deck: 4 copies of each cost 1-8, 4 Destroy Actions (cost 5), plus a Captain in the Captain zone. Normal attacks target only Rested opposing Battleground Hires; the attacking Hire takes no damage, only the defender is damaged (Config atkSafe, default on; off = old simultaneous damage); a Descended Captain is not a Hire for card targeting; damage accumulates and clears at End.
 SUMMONING SICKNESS (default on): a Hire cannot attack the turn it is recruited. Turn it off in the New game dialog or Config.
