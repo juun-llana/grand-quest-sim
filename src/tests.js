@@ -1278,8 +1278,8 @@ function runTests() {
       const follow = H(on) === 1 && Dd(on) === 1000;
       on = hit(on, 1000, 1);
       ok(
-        '57d Draw on breach: ON = the breached player draws 1 card when a hit takes the Destination to 0 (not on ordinary damage, not on the follow-up hit), each breach; OFF (default) = no draw; the attacker never draws',
-        GQ.DEF.breachDraw === false && none && first && follow && H(on) === 2 && A(on) === 0
+        '57d Draw on breach: ON = the breached player draws 1 card when a hit takes the Destination to 0 (not on ordinary damage, not on the follow-up hit), each breach; OFF = no draw; the default is ON; the attacker never draws',
+        GQ.DEF.breachDraw === true && none && first && follow && H(on) === 2 && A(on) === 0
       );
     }
   }

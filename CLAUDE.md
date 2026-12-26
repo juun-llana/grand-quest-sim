@@ -24,7 +24,7 @@ Cards designed as a pair keep the same number of copies in each deck: Mordanis/C
 - Summoning sickness stays ON.
 - Swift is a timing keyword, not haste.
 - Priority recruit means recruiting without paying the cost. Normal recruit means paying the cost. Keep the two distinct.
-- No game clock, no breach-draw rule, and no Battleground cap.
+- No game clock and no Battleground cap. Draw on breach (the breached player draws 1 card) is ON by default, with a tick box in the New game box to turn it off.
 
 ## Shipping
 - Run `node tools/ship.js` after every change: it pulls, runs the tests, audits the decks against these rules, builds the page, scans it for secrets, writes the effects doc and the hosted-page file. Add `--commit "message"` (and `--push`) once it says READY.
