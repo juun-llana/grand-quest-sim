@@ -832,7 +832,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-011 Stratos Winguard (yellow Human Hire, cost 6, 1200 Strength, 2 TP): [Permanent] +100 Strength for each RESTED card on the opponent's field. "Field" is the Camp plus the Battleground (so rested Camp cards count, the Destination and the Captain's zone do not). A passive with a count (mod.per), recomputed all the time, so it also rises and falls on your own turn. */
+  /* ST02-011 Stratos Winguard (yellow Human Hire, cost 6, 1200 Strength, 2 TP): [Permanent] +100 Strength for each RESTED card on the opponent's field. "Field" is the Camp plus the Battleground (so rested Camp cards count, the Destination and the Captain's zone do not). A passive with a count (mod.per), recomputed all the time. ERRATA 26 Dec: it only applies during YOUR turn (cond yourTurn), because it was too strong on defense; on the opponent's turn it is plain 1200. No art yet, so no errata overlay is needed. */
   const WINGUARD = {
     name: 'Stratos Winguard',
     no: 'ST02-011',
@@ -847,13 +847,14 @@ const GQ = (() => {
       {
         id: 'winguard',
         kind: 'passive',
+        cond: [{ c: 'yourTurn' }],
         mod: {
           op: 'strength',
           n: 100,
           to: 'self',
           per: { owner: 'opp', zone: ['bg', 'camp'], is: 'rested' },
         },
-        text: "[Permanent] This card has +100 strength for each rested card on your opponent's field.",
+        text: "[Permanent] During your turn, this card has +100 strength for each rested card on your opponent's field.",
       },
     ],
   };

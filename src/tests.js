@@ -6015,7 +6015,7 @@ function runTests() {
       return GQ.st(x.players[0].bg.find(c => c.id === W.id));
     };
     ok(
-      '114a Card data: Stratos Winguard ST02-011, yellow Human Hire, cost 6, 1200 Strength, 2 TP, 4 copies, [Permanent] +100 per rested card on the opponent\u2019s field',
+      '114a Card data: Stratos Winguard ST02-011, yellow Human Hire, cost 6, 1200 Strength, 2 TP, 4 copies, [Permanent] during your turn only, +100 per rested card on the opponent\u2019s field',
       WG.no === 'ST02-011' &&
         WG.cost === 6 &&
         WG.str === 1200 &&
@@ -6025,12 +6025,16 @@ function runTests() {
         WG.col === 'yellow'
     );
     ok(
-      '114b +100 for each RESTED card on the opponent\u2019s field, on either turn: none 1200, 1 rested 1300, 3 rested 1500; active enemies and your own rested cards add nothing',
-      mkW(0, 0, 0, 2) === 1200 && mkW(0, 1, 0, 2) === 1300 && mkW(1, 3, 0, 0) === 1500
+      '114b During YOUR turn: +100 for each RESTED card on the opponent\u2019s field: none 1200, 1 rested 1300, 3 rested 1500; active enemies and your own rested cards add nothing',
+      mkW(0, 0, 0, 2) === 1200 && mkW(0, 1, 0, 2) === 1300 && mkW(0, 3, 0, 0) === 1500
     );
     ok(
       '114c The field is the Camp plus the Battleground: rested Camp cards count too (2 Battleground + 2 Camp rested = 1600)',
       mkW(0, 2, 2, 0) === 1600 && mkW(0, 0, 2, 1) === 1400
+    );
+    ok(
+      '114d Errata: on the OPPONENT\u2019s turn the bonus is off, however many of their cards are rested (3 rested = plain 1200; 2 BG + 2 Camp rested = 1200)',
+      mkW(1, 3, 0, 0) === 1200 && mkW(1, 2, 2, 0) === 1200
     );
   }
   {
