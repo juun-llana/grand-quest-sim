@@ -12,6 +12,7 @@
 // Players can switch every patch off under Menu > Display > Errata overlay to see the original images.
 const ERRATA = {
   'ST02-003': { str: 300 }, // Quickstep Scout: printed 400, errata 300
+  'ST01-017': { cost: 2 }, // Lavalin Castle: printed 3, errata 2
 };
 
 // Where each printed field sits on the 450 x 629 image (left, top, width, height in %).

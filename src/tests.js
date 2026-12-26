@@ -4576,9 +4576,9 @@ function runTests() {
       const g = GQ.newGame({}),
         all = g.players[0].deck.concat(g.players[0].hand);
       ok(
-        '90a Deck data: Lavalin Castle ST01-017, red Sustainable, cost 3, 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
+        '90a Deck data: Lavalin Castle ST01-017, red Sustainable, cost 2 (printed 3, errata), 2 copies; Cave Goblin cut to 2; the Mordanis deck is still 50 cards',
         CE.type === 'sustainable' &&
-          CE.cost === 3 &&
+          CE.cost === 2 &&
           CE.col === 'red' &&
           CE.n === 2 &&
           all.filter(c => c.no === 'ST01-017').length === 2 &&
@@ -5093,7 +5093,7 @@ function runTests() {
       B = mkE(3, true),
       C = mkE(6, true),
       D = mkE(2, false);
-    const G = GQ.fxAttach(x, GQ.mk(x, 0, 'Giant Thunderstorm', 7, 0, 'action'), e);
+    const G = GQ.fxAttach(x, GQ.mk(x, 0, 'Giant Thunderstorm', 5, 0, 'action'), e);
     x.players[0].hand.push(G);
     const thr = tg => {
       try {
@@ -5108,8 +5108,8 @@ function runTests() {
     while (y.fx.win && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
     const inB = id => y.players[1].bg.some(c => c.id === id);
     ok(
-      '105 Giant Thunderstorm (ST02-015, yellow Thunder Action, cost 7, 2 copies (matches Lava Slide)): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 50',
-      e.cost === 7 &&
+      '105 Giant Thunderstorm (ST02-015, yellow Thunder Action, cost 5 (was 7), 2 copies (matches Lava Slide)): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 50',
+      e.cost === 5 &&
         e.tribe === 'Thunder' &&
         e.n === 2 &&
         thr({ t1: C.id }) &&
@@ -5118,7 +5118,7 @@ function runTests() {
         !inB(B.id) &&
         inB(C.id) &&
         inB(D.id) &&
-        y.players[0].keep.filter(k => k.rested).length === 7 &&
+        y.players[0].keep.filter(k => k.rested).length === 5 &&
         GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
           GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
           YN
@@ -6091,6 +6091,28 @@ function runTests() {
       );
     }
     {
+      /* Wind also draws 1 card for its controller, whichever Hire it targets */
+      const { x, H2, P } = mkWd(0);
+      x.players[0].deck.push(
+        GQ.mk(x, 0, 'Drawn A', 1, 0, 'action'),
+        GQ.mk(x, 0, 'Drawn B', 1, 0, 'action')
+      );
+      const deck0 = x.players[0].deck.length,
+        hand0 = x.players[0].hand.length,
+        top = x.players[0].deck[0].id,
+        topEnd = x.players[0].deck[deck0 - 1].id;
+      const y = play(x, P, H2.id);
+      const drew = y.players[0].deck.length === deck0 - 1 && y.players[0].hand.length === hand0;
+      ok(
+        '117e Revitalizing Wind also draws 1 card: the deck loses exactly 1 card, the hand is the same size (Wind leaves, 1 card arrives), and the opponent draws nothing',
+        WN.text.includes('draw 1 card') &&
+          drew &&
+          (y.players[0].hand.some(c => c.id === top) ||
+            y.players[0].hand.some(c => c.id === topEnd)) &&
+          y.players[1].hand.length === x.players[1].hand.length
+      );
+    }
+    {
       /* Swift: on your opponent's turn it can be played inside a window (here: while they attack your Rested cost-2 Hire) */
       const { x, H2, P } = mkWd(1);
       x.cur = 0;
@@ -6179,7 +6201,7 @@ function runTests() {
       x.turn = 9;
       x.cur = 0;
       x.players[0].charged = true;
-      const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Stratos Castle', 3, 0, 'sustainable'), SC);
+      const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Stratos Castle', 2, 0, 'sustainable'), SC);
       x.players[0].camp.push(C);
       const H = GQ.mk(x, 0, 'Mine', 3, 600, 'hire', 1);
       H.rec = -1;
@@ -6200,10 +6222,10 @@ function runTests() {
     };
     const stH = (y, H) => GQ.st(y.players[0].bg.find(c => c.id === H.id));
     ok(
-      '119a Card data: Stratos Castle ST02-016, yellow Sustainable, cost 3, 2 copies (matches the red Castle), the deck stays 50 with no placeholders left',
+      '119a Card data: Stratos Castle ST02-016, yellow Sustainable, cost 2 (was 3), 2 copies (matches the red Castle), the deck stays 50 with no placeholders left',
       SC.no === 'ST02-016' &&
         SC.type === 'sustainable' &&
-        SC.cost === 3 &&
+        SC.cost === 2 &&
         SC.n === 2 &&
         SC.col === 'yellow'
     );

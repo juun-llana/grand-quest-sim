@@ -74,13 +74,13 @@ const GQ = (() => {
     ],
   };
   // The old placeholder action card (kept for the generic decks and older saved games).
-  // ST01-017 Lavalin Castle (red Sustainable, cost 3): lives in the Camp. When one of your cards gets +Strength from
+  // ST01-017 Lavalin Castle (red Sustainable, cost 2; printed 3, errata): lives in the Camp. When one of your cards gets +Strength from
   // one of your card effects, you may rest it to Recover that much damage on your Destination. It readies on your turn.
   const CASTLE = {
     name: 'Lavalin Castle',
     no: 'ST01-017',
     type: 'sustainable',
-    cost: 3,
+    cost: 2,
     col: 'red',
     n: 2,
     ab: [
@@ -672,12 +672,12 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-015 Giant Thunderstorm (yellow Action, Thunder, cost 7): [Activate Main] choose up to 2 RESTED Hires with cost 5 or less on the opponent's field: destroy them.
+  /* ST02-015 Giant Thunderstorm (yellow Action, Thunder, cost 5, was 7): [Activate Main] choose up to 2 RESTED Hires with cost 5 or less on the opponent's field: destroy them.
      "Up to 2" = one required target plus one optional different one (same as Lava Slide). 2 copies; two placeholder Hire 7 were cut out to keep the deck at 40. */
   const STORM = {
     name: 'Giant Thunderstorm',
     type: 'action',
-    cost: 7,
+    cost: 5,
     n: 2,
     col: 'yellow',
     tribe: 'Thunder',
@@ -716,7 +716,7 @@ const GQ = (() => {
     tg: { t1: { owner: 'you', zone: 'bg', type: 'hire', is: 'rested', notAtkTgt: true } },
     eff: [{ op: 'redirect', to: 't1' }],
   };
-  /* ST02-014 Revitalizing Wind (yellow Action, cost 1): [Swift] choose 1 Hire with a cost of 2 in your Battleground: switch it to active mode; it cannot attack during this turn. The mark (c.na = the turn number) lasts only for the turn it was set, so on your opponent's turn it changes nothing. 4 copies (an unpaired yellow card), they replace 4 placeholder Hires so the deck stays at 50. */
+  /* ST02-014 Revitalizing Wind (yellow Action, cost 1): [Swift] choose 1 Hire with a cost of 2 in your Battleground: switch it to active mode; it cannot attack during this turn; then draw 1 card. The mark (c.na = the turn number) lasts only for the turn it was set, so on your opponent's turn it changes nothing. 4 copies (an unpaired yellow card), they replace 4 placeholder Hires so the deck stays at 50. */
   const WIND = {
     name: 'Revitalizing Wind',
     no: 'ST02-014',
@@ -725,11 +725,12 @@ const GQ = (() => {
     n: 4,
     col: 'yellow',
     timing: 'swift',
-    text: '[Swift] Choose 1 hire with a cost of 2 in your Battleground: Switch the chosen hire to active mode. It cannot attack during this turn.',
+    text: '[Swift] Choose 1 hire with a cost of 2 in your Battleground: Switch the chosen hire to active mode. It cannot attack during this turn. Then, draw 1 card.',
     tg: { t1: { owner: 'you', zone: 'bg', type: 'hire', cost: { min: 2, max: 2 } } },
     eff: [
       { op: 'ready', to: 't1' },
       { op: 'noAttack', to: 't1' },
+      { op: 'draw', n: 1 },
     ],
   };
   const SEVER = {
@@ -856,12 +857,12 @@ const GQ = (() => {
     ],
   };
   /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. No slots are short of 50 are placeholder Hire 3s until more real cards arrive. */
-  /* ST02-016 Stratos Castle (yellow Sustainable, cost 3): lives in the Camp. [Main] Rest this card. Choose 1 Hire in your Battleground: it gets +100 Strength until the end of the turn for each Rested Hire in your opponent's Battleground. It readies at the start of your turn like every Camp card, so it is one use per turn cycle. 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
+  /* ST02-016 Stratos Castle (yellow Sustainable, cost 2, was 3): lives in the Camp. [Main] Rest this card. Choose 1 Hire in your Battleground: it gets +100 Strength until the end of the turn for each Rested Hire in your opponent's Battleground. It readies at the start of your turn like every Camp card, so it is one use per turn cycle. 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
   const SCASTLE = {
     name: 'Stratos Castle',
     no: 'ST02-016',
     type: 'sustainable',
-    cost: 3,
+    cost: 2,
     col: 'yellow',
     n: 2,
     ab: [
@@ -879,7 +880,7 @@ const GQ = (() => {
             per: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' },
           },
         ],
-        text: "[Main] Choose 1 hire in your Battleground: The chosen hire gets +100 strength until the end of the turn for each rested hire in your opponent's Battleground.",
+        text: "[Main] Rest this card. Choose 1 hire in your Battleground: The chosen hire gets +100 strength until the end of the turn for each rested hire in your opponent's Battleground.",
       },
     ],
   };
@@ -1032,7 +1033,8 @@ const GQ = (() => {
     draw: 'PROVISIONAL cards drawn per turn',
     aetherGain: 'PROVISIONAL Aether gained per turn',
     startCrystals: 'Crystals from outside the game that start in the Keep',
-    aetherDeck: 'Aether deck size. 0 (default) = no Aether deck: nobody gains Aether each turn. Only a card effect can still add Aether',
+    aetherDeck:
+      'Aether deck size. 0 (default) = no Aether deck: nobody gains Aether each turn. Only a card effect can still add Aether',
   };
   /* ===== 2. STATE ===== */
   const ZONES = ['hand', 'deck', 'discard', 'bg', 'camp', 'keep', 'capz', 'exile'];
