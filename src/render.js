@@ -457,8 +457,7 @@ function hint() {
   if (ui.mode) return 'Targeting: choose a highlighted card, or cancel.';
   if (S.phase === 'mull')
     return 'Look at your opening hand, then keep it or take your one mulligan.';
-  if (S.phase === 'draw')
-    return 'Start of turn: draw to begin Main.';
+  if (S.phase === 'draw') return 'Start of turn: draw to begin Main.';
   return 'Main: select a hand card to recruit, charge or play; click a Battleground Hire to attack (sword) or use its effect (star); or end the turn.';
 }
 // The card inspector / editor (Debug).
@@ -507,6 +506,7 @@ function setupDlg() {
    ${chk('su-ft', u.ft, 'Flatten TP', 'Every Hire and Captain scores exactly 1 TP.')}
    ${chk('su-mu', u.mu, 'Opening mulligan', 'Before turn 1 each player may shuffle their hand back and draw a new one, once per game.')}
    ${chk('su-ir', u.ir, 'Destination recovers immediately', 'Reaching 0 scores and refills at once, so there is no free follow-up hit.')}
+   ${chk('su-bd', u.bd, 'Draw on breach', 'The player whose Destination is breached draws 1 card each time.')}
   </fieldset>
   <fieldset><legend>Combat and board</legend>
    ${chk('su-ss', u.ss, 'Summoning sickness', 'Hires cannot attack the turn they are recruited.')}
@@ -736,6 +736,7 @@ function startFromForm() {
     as = !$('su-as').checked,
     ft = $('su-ft').checked,
     ir = $('su-ir').checked,
+    bd = $('su-bd').checked,
     mu = $('su-mu').checked,
     en = $('su-en').checked,
     err = $('su-err');
@@ -792,7 +793,7 @@ function startFromForm() {
     d1 = $('su-d1').value;
   const lv = $('su-lv').value;
   const cry = Math.max(0, Math.min(2, Number($('su-cry').value) || 0));
-  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, mu, en, d0, d1, lv };
+  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, bd, mu, en, d0, d1, lv };
   hist = [];
   netClose();
   S = GQ.newGame(
@@ -808,6 +809,7 @@ function startFromForm() {
       atkSafe: as,
       flatTp: ft,
       instRecover: ir,
+      breachDraw: bd,
       mulligan: mu,
       p2Energy: en ? 1 : 0,
       deckSel: [d0, d1],

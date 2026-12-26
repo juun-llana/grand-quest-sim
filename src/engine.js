@@ -972,6 +972,7 @@ const GQ = (() => {
     flatTp: false,
     bgCap: 0,
     instRecover: false,
+    breachDraw: false,
     p1Rested: 0,
     p2Treasure: 0,
     fxPause: false,
@@ -999,6 +1000,8 @@ const GQ = (() => {
       'Unit for Treasure: every Hire/Captain TP (printed or cost-based, or 1 with Flatten TP) is multiplied by this, and Winning Treasure is entered in the same units (default 5: a 2 TP Hire scores 10 and the default goal 40 = 8 circles of 5). 1 = the old values. Applies on New game. Effect amounts that add or spend Treasure are in these units',
     instRecover:
       'On = when an attack takes a Destination to 0 it breaches, scores, and the Destination is restored to full immediately (no Destination ever sits at 0, so there is no free follow-up hit). Off (default) = it stays at 0 and the next unblocked attack scores and restores it',
+    breachDraw:
+      'On = the player whose Destination is breached (taken to 0) draws 1 card, every time it happens (an attack or effect damage that takes it to 0). Off (default) = no draw',
     flatTp:
       'On = every Hire and Captain scores exactly 1 TP, whatever its printed or cost-based TP (applies on New game). Off (default) = normal TP',
     atkSafe:
@@ -1329,6 +1332,16 @@ const GQ = (() => {
     }
     emit(s, 'destroyed', { src: c.id, pi: c.o, ghost: { c, z: f.z, pi: f.pi } });
   }
+  // Game option breachDraw: the owner of a Destination that was just breached draws 1 card.
+  function breachDraw(s, pi) {
+    if (!s.cfg.breachDraw) return;
+    const p = s.players[pi],
+      c = p.deck.pop();
+    if (c) {
+      p.hand.push(c);
+      L(s, p.name + ' drew 1 card (their Destination was breached); deck ' + p.deck.length);
+    } else L(s, p.name + ' deck empty (breach draw)');
+  }
   /* Effect damage to a Destination: never scores and never goes below 0. Any damage to a breached (0) Destination restores it to full. */
   function destEffectDamage(s, pi, n, x) {
     const d = s.players[pi].dest,
@@ -1351,6 +1364,7 @@ const GQ = (() => {
     const b = d.cur;
     d.cur = Math.max(0, d.cur - m);
     if (d.cur === 0) {
+      breachDraw(s, pi);
       if (s.cfg.instRecover) {
         d.cur = d.max;
         d.brc = (d.brc || 0) + 1;
@@ -1533,6 +1547,7 @@ const GQ = (() => {
       if (d.cur === 0) {
         emit(s, 'breach', { src: c.id, pi: s.cur, tgt: o.dest.id });
         score(s, p, c);
+        breachDraw(s, 1 - s.cur);
         if (s.cfg.instRecover) {
           d.cur = d.max;
           d.brc = (d.brc || 0) + 1;

@@ -197,7 +197,7 @@ The page is one HTML file built from \`src/\` (see README.md). The rules engine 
 
 **Combat.** Hire vs Hire: both deal their Strength to each other at once (\`atkSafe\` off by default; with it on only the defender is damaged). A Hire whose damage reaches its Strength is destroyed. Armor X reduces combat damage taken. \`dmgplus\` adds damage dealt. An Active [Blocker] may block a Destination attack or a Hire attack: it Rests, the attack goes to the Blocker, and the Blocker and attacker damage each other (\`blockRecip\`, provisional). A Rested Blocker, or the attacked Hire itself, cannot block.
 
-**Destination.** Strength ${cfg.destMax}. An unblocked attack deals the attacker's Strength. At 0 it is breached and the attacker scores its TP. With \`instRecover\` off (default) a breached Destination stays at 0 until the next attack gets through, which scores again and restores it to full. Any damage to a breached Destination restores it to full. Effect damage cannot take it below 0 and never scores or breaches.
+**Destination.** Strength ${cfg.destMax}. An unblocked attack deals the attacker's Strength. At 0 it is breached and the attacker scores its TP. With \`instRecover\` off (default) a breached Destination stays at 0 until the next attack gets through, which scores again and restores it to full. Any damage to a breached Destination restores it to full. Option \`breachDraw\` (default off): the player whose Destination is breached draws 1 card each time it is taken to 0 (not on the follow-up hit). Effect damage cannot take it below 0 and never scores or breaches.
 
 **State check.** After every change, any Hire whose damage is at least its Strength (including Strength 0 or less) is destroyed.
 

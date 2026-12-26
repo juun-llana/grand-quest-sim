@@ -1339,6 +1339,37 @@ function runTests() {
       '57c Rule off (default): the Destination stays at 0 after a breach and the next hit scores and restores it',
       GQ.DEF.instRecover === false && Tt(t) === 2 && Dd(t) === 1000
     );
+    {
+      const mkb = bd => {
+        const g = GQ.blank({
+          startCrystals: 0,
+          threshold: 99999,
+          destMax: 1000,
+          atkSafe: false,
+          breachDraw: bd,
+        });
+        g.phase = 'main';
+        for (let i = 0; i < 5; i++) g.players[1].deck.push(GQ.mk(g, 1, 'D' + i, 1, 100, 'hire', 1));
+        return g;
+      };
+      const H = g => g.players[1].hand.length,
+        A = g => g.players[0].hand.length;
+      let on = mkb(true),
+        off = mkb(false);
+      on = hit(on, 600, 1);
+      off = hit(off, 600, 1);
+      const none = H(on) === 0 && H(off) === 0;
+      on = hit(on, 400, 1);
+      off = hit(off, 400, 1);
+      const first = H(on) === 1 && H(off) === 0 && A(on) === 0 && on.players[0].treasure === 1;
+      on = hit(on, 100, 1);
+      const follow = H(on) === 1 && Dd(on) === 1000;
+      on = hit(on, 1000, 1);
+      ok(
+        '57d Draw on breach: ON = the breached player draws 1 card when a hit takes the Destination to 0 (not on ordinary damage, not on the follow-up hit), each breach; OFF (default) = no draw; the attacker never draws',
+        GQ.DEF.breachDraw === false && none && first && follow && H(on) === 2 && A(on) === 0
+      );
+    }
   }
   {
     const all = g => g.players.flatMap(q => [...q.deck, ...q.hand, ...q.capz]),
