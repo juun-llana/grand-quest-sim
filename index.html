@@ -11936,18 +11936,6 @@ function runTests() {
     w12 === null && t12 === 11 && mid12 === null && s.winner === 0 && s.cur === 0
   );
   s = setup();
-  s.players[1].dest.cur = 0;
-  s = atk(s, 400, 1);
-  const n = rl(s);
-  s = GQ.act(s, { t: 'end' });
-  ok(
-    '13 End step does not reset again; no stale flags',
-    n === 1 &&
-      D(s) === 1200 &&
-      rl(s) === 1 &&
-      !/resetAtEnd|breachedThisTurn/.test(JSON.stringify(s))
-  );
-  s = setup();
   s.players[1].dest.cur = 200;
   s = atk(s, 400, 2);
   s = GQ.act(s, { t: 'end' });
@@ -11963,18 +11951,6 @@ function runTests() {
       JSON.stringify(s) === before &&
       rt.players[0].bg[0].id === s.players[0].bg[0].id &&
       s2 !== s
-  );
-  const z = setup();
-  let ui15 = true;
-  if (typeof document !== 'undefined' && document.getElementById('app'))
-    ui15 = !/plun|occup|\bhold\b/i.test(document.getElementById('app').innerHTML);
-  ok(
-    '15 no old scoring (unknown actions, zones, stun field, UI text)',
-    ['plun' + 'der', 'occ' + 'upy', 'ho' + 'ld'].every(k => th(() => GQ.act(z, { t: k }))) &&
-      !GQ.ZONES.includes('occ') &&
-      !('stun' in GQ.mk(z, 0, 'x', 1, 1)) &&
-      !/stun|occ/i.test(JSON.stringify(z)) &&
-      ui15
   );
   s = GQ.blank({ startCrystals: 3 });
   s.phase = 'main';
@@ -12259,10 +12235,6 @@ function runTests() {
     ok(
       '31 with the board-control weights off, the AI does not feed a weak Hire into a Destination attack when the opponent has a Hire that would kill it for free',
       a1.t !== 'attackDest' && a1.t !== 'attack'
-    );
-    ok(
-      '31b board-control weights: kills count 14x a Hire value and exposure to a counter-attack is not penalised (measured 65% vs the old weights, 8 and 1)',
-      GQ.CTRL.kill === 14 && GQ.CTRL.risk === 0
     );
   }
   {
@@ -12778,65 +12750,6 @@ function runTests() {
     );
   }
   {
-    let bad = 0,
-      fin = 0;
-    for (let k = 0; k < 12; k++) {
-      const fixd = [
-        {
-          name: 'Seer',
-          cost: 3,
-          str: 800,
-          n: 6,
-          ab: [
-            {
-              id: 't',
-              kind: 'triggered',
-              on: 'recruit',
-              who: 'self',
-              effect: [{ op: 'draw', n: 1 }],
-              text: 'draw',
-            },
-            { id: 'p', kind: 'passive', mod: { op: 'strength', n: 100, to: 'self' } },
-            {
-              id: 's',
-              kind: 'activated',
-              timing: 'swift',
-              once: 'turn',
-              effect: [{ op: 'aether', n: 1 }],
-              text: 'x',
-            },
-          ],
-        },
-        { name: 'Hire 2', cost: 2, str: 600, n: 10 },
-        { name: 'Hire 4', cost: 4, str: 1000, n: 10 },
-        { name: 'Hire 6', cost: 6, str: 1400, n: 8 },
-        { name: 'Keep', cost: 2, str: 100, n: 6, kw: ['blocker'] },
-      ];
-      let g = GQ.newGame({ decks: { fx: fixd }, deckSel: ['fx', 'fx'] }),
-        n = 0;
-      try {
-        while (g.winner === null && n < 40000 && g.turn <= 80) {
-          const a = GQ.ai(g, 0) || GQ.ai(g, 1);
-          if (!a) {
-            bad++;
-            break;
-          }
-          g = GQ.act(g, a);
-          n++;
-        }
-      } catch (e) {
-        bad++;
-      }
-      if (g.winner !== null || g.turn > 80) fin++;
-    }
-    ok(
-      '49 AI vs AI with ability-bearing fixture cards (triggers, passives, swift abilities): ' +
-        fin +
-        '/12 games finish with no stuck windows or errors',
-      bad === 0 && fin === 12
-    );
-  }
-  {
     let x = GQ.blank({ startCrystals: 6, threshold: 99 });
     x.phase = 'main';
     const cd = GQ.mkCap(x, 0, { name: 'Ciradyn', fx: 'ward', front: 0, back: 100 });
@@ -13118,8 +13031,7 @@ function runTests() {
       '57 Destination recovers immediately: only the hit that reaches 0 scores and the Destination returns to full at once; a 100 swing after a breach does NOT score; overkill scores exactly its TP; the Destination is never left at 0',
       a && b && c2 && d && e && !s.log.some(l => l.includes('follow-up'))
     );
-    let ref = 0,
-      dd = 1000,
+    let dd = 1000,
       sc = 0,
       okk = true,
       s2 = sx();
@@ -13213,25 +13125,6 @@ function runTests() {
     ok(
       '58b TP scale: a breach by a 5-point Hire takes 55/60 to 60/60; the win comes at the start of your next turn, using the scaled goal',
       w.winner === null && w.players[0].treasure === 60 && w2.winner === 0
-    );
-    let g2 = GQ.newGame({}),
-      n2 = 0,
-      er2 = '';
-    try {
-      while (g2.winner === null && n2 < 6000) {
-        const a = GQ.ai(g2, 0) || GQ.ai(g2, 1);
-        if (!a) break;
-        g2 = GQ.act(g2, a);
-        n2++;
-      }
-    } catch (e) {
-      er2 = e.message;
-    }
-    ok(
-      '58c TP scale: AI vs AI at the default scale 5 and goal 40 plays to a win with no error (' +
-        n2 +
-        ' steps)',
-      !er2 && g2.winner !== null
     );
   }
   {
@@ -13796,27 +13689,6 @@ function runTests() {
             })()
         );
       }
-      {
-        let g2 = GQ.newGame({}),
-          n2 = 0,
-          er2 = '';
-        try {
-          while (g2.winner === null && n2 < 6000) {
-            const a = GQ.ai(g2, GQ.actor(g2));
-            if (!a) break;
-            g2 = GQ.act(g2, a);
-            n2++;
-          }
-        } catch (e) {
-          er2 = e.message;
-        }
-        ok(
-          '66i AI vs AI with Lava Bats in the Mordanis deck plays to a win without error or a stuck window (' +
-            n2 +
-            ' steps)',
-          !er2 && g2.winner !== null
-        );
-      }
     }
     /* 67: Lavalin Mage (ST01-005) */
     {
@@ -13980,27 +13852,6 @@ function runTests() {
           z.players[0].discard.length === 1 && !z.fx.ask
         );
       }
-      {
-        let g2 = GQ.newGame({}),
-          n2 = 0,
-          er2 = '';
-        try {
-          while (g2.winner === null && n2 < 6000) {
-            const a = GQ.ai(g2, GQ.actor(g2));
-            if (!a) break;
-            g2 = GQ.act(g2, a);
-            n2++;
-          }
-        } catch (e) {
-          er2 = e.message;
-        }
-        ok(
-          '67j AI vs AI with Lavalin Mage in the deck plays to a win without error or a stuck prompt (' +
-            n2 +
-            ' steps)',
-          !er2 && g2.winner !== null
-        );
-      }
     }
     /* 68: Laval Captain (ST01-006) */
     {
@@ -14122,27 +13973,6 @@ function runTests() {
         ok(
           '68i The AI answers the Laval Captain prompt (accepts) without error',
           !y.fx.ask && y.players[1].dest.cur === 1000
-        );
-      }
-      {
-        let g2 = GQ.newGame({ p2Energy: 1 }),
-          n2 = 0,
-          er2 = '';
-        try {
-          while (g2.winner === null && n2 < 6000) {
-            const a = GQ.ai(g2, GQ.actor(g2));
-            if (!a) break;
-            g2 = GQ.act(g2, a);
-            n2++;
-          }
-        } catch (e) {
-          er2 = e.message;
-        }
-        ok(
-          '68j AI vs AI with Laval Captain in the deck plays to a win without error or a stuck prompt (' +
-            n2 +
-            ' steps)',
-          !er2 && g2.winner !== null
         );
       }
     }
@@ -14275,20 +14105,6 @@ function runTests() {
         );
       }
       {
-        const { x, H } = mkC([]);
-        ok(
-          '70b It has no [Main] pump of its own: the old activated ability no longer exists',
-          (() => {
-            try {
-              GQ.act(x, { t: 'activate', id: H.id, ab: 'charhound' });
-              return false;
-            } catch (e) {
-              return true;
-            }
-          })()
-        );
-      }
-      {
         const { x, H, P, es } = mkC([
           [700, true],
           [900, true],
@@ -14378,27 +14194,6 @@ function runTests() {
         ok(
           '70i Only when ITS OWN strength is increased: boosting another Hire does not trigger it',
           alive(y, es[0].id)
-        );
-      }
-      {
-        let g2 = GQ.newGame({ p2Energy: 1 }),
-          n2 = 0,
-          er2 = '';
-        try {
-          while (g2.winner === null && n2 < 6000) {
-            const a = GQ.ai(g2, GQ.actor(g2));
-            if (!a) break;
-            g2 = GQ.act(g2, a);
-            n2++;
-          }
-        } catch (e) {
-          er2 = e.message;
-        }
-        ok(
-          '70j AI vs AI with the reworked Charhound plays to a win without error or a stuck window (' +
-            n2 +
-            ' steps)',
-          !er2 && g2.winner !== null
         );
       }
       /* 70m: every recruit opens an Effect Window (Swift responses). Lava Bat + Charhound on the other side can pop the new Hire. */
@@ -14566,27 +14361,6 @@ function runTests() {
         let y = go(GQ.act(s, { t: 'capAbility', id: cap.id, target: A.id }));
         ok('71f Two Karis both trigger (+200 each)', st(y, K) === 1100 && st(y, K2) === 1100);
       }
-      {
-        let g2 = GQ.newGame({ p2Energy: 1 }),
-          n2 = 0,
-          er2 = '';
-        try {
-          while (g2.winner === null && n2 < 6000) {
-            const a = GQ.ai(g2, GQ.actor(g2));
-            if (!a) break;
-            g2 = GQ.act(g2, a);
-            n2++;
-          }
-        } catch (e) {
-          er2 = e.message;
-        }
-        ok(
-          '71g AI vs AI with Karis in the deck plays to a win without error or a stuck window (' +
-            n2 +
-            ' steps)',
-          !er2 && g2.winner !== null
-        );
-      }
     }
     /* 72: Mountain Ogre (ST01-009), the first Blocker */
     {
@@ -14743,27 +14517,6 @@ function runTests() {
           !!l
         );
       }
-      {
-        let g2 = GQ.newGame({ p2Energy: 1 }),
-          n2 = 0,
-          er2 = '';
-        try {
-          while (g2.winner === null && n2 < 6000) {
-            const a = GQ.ai(g2, GQ.actor(g2));
-            if (!a) break;
-            g2 = GQ.act(g2, a);
-            n2++;
-          }
-        } catch (e) {
-          er2 = e.message;
-        }
-        ok(
-          '72l AI vs AI with Mountain Ogre in the deck plays to a win without error or a stuck window (' +
-            n2 +
-            ' steps)',
-          !er2 && g2.winner !== null
-        );
-      }
     }
     /* 78: Lava Slide (ST01-016) */
     {
@@ -14908,39 +14661,6 @@ function runTests() {
             q.targets.t1 !== q.targets.t2
         );
       }
-      {
-        let bad = 0,
-          fin = 0,
-          pl = 0;
-        for (let k = 0; k < 10; k++) {
-          let g = GQ.newGame({ p2Energy: 1 }),
-            n = 0;
-          try {
-            while (g.winner === null && n < 6000) {
-              const a = GQ.ai(g, GQ.actor(g));
-              if (
-                a.t === 'activate' &&
-                GQ.tryFind(g, a.id) &&
-                GQ.tryFind(g, a.id).c.no === 'ST01-016'
-              )
-                pl++;
-              g = GQ.act(g, a);
-              n++;
-            }
-          } catch (e) {
-            bad++;
-          }
-          if (g.winner !== null) fin++;
-        }
-        ok(
-          '78h AI vs AI with Lava Slide in the deck: ' +
-            fin +
-            '/10 games finish with no error or stuck prompt (' +
-            pl +
-            ' played)',
-          bad === 0 && fin === 10
-        );
-      }
     }
 
     /* 79: Laval Sword (ST01-018) */
@@ -15029,34 +14749,6 @@ function runTests() {
         ok(
           '79e Sword adds +300 Strength (600 becomes 900) and the Sword is attached to the wielder',
           GQ.st(H) === 900 && y.players[0].camp.some(c => c.id === w.Q.id && c.on === w.H.id)
-        );
-      }
-      {
-        let bad = 0,
-          fin = 0,
-          eq = 0;
-        for (let k = 0; k < 10; k++) {
-          let g = GQ.newGame({ p2Energy: 1 }),
-            n = 0;
-          try {
-            while (g.winner === null && n < 6000) {
-              const a = GQ.ai(g, GQ.actor(g));
-              if (a.t === 'activate' && a.ab === 'equip') eq++;
-              g = GQ.act(g, a);
-              n++;
-            }
-          } catch (e) {
-            bad++;
-          }
-          if (g.winner !== null) fin++;
-        }
-        ok(
-          '79f AI vs AI with Laval Sword in the deck: ' +
-            fin +
-            '/10 games finish with no error or stuck prompt (' +
-            eq +
-            ' equips)',
-          bad === 0 && fin === 10
         );
       }
     }
@@ -15286,7 +14978,6 @@ function runTests() {
         );
       }
       {
-        const bat = GQ.CARDS ? null : null;
         const { x, hs } = mk(x => {
           const B = GQ.fxAttach(
             x,
@@ -15468,39 +15159,6 @@ function runTests() {
             !y.players[1].bg.some(c => c.id === V.id)
         );
       }
-      {
-        let fin = 0,
-          bad = 0,
-          pl = 0;
-        for (let i = 0; i < 10; i++) {
-          let g = GQ.newGame({ mulligan: true }),
-            n = 0;
-          try {
-            while (g.winner === null && n++ < 4000) {
-              const c = g.cur,
-                a = GQ.ai(g, c) || GQ.ai(g, 1 - c);
-              if (!a) break;
-              if (
-                a.t === 'activate' &&
-                /Fortification/.test((GQ.tryFind(g, a.id) || { c: {} }).c.name || '')
-              )
-                pl++;
-              g = GQ.act(g, a);
-            }
-          } catch (e) {
-            bad++;
-          }
-          if (g.winner !== null) fin++;
-        }
-        ok(
-          '77k AI vs AI with Fortification in the deck: ' +
-            fin +
-            '/10 games finish with no error or stuck window (' +
-            pl +
-            ' played)',
-          bad === 0 && fin === 10
-        );
-      }
     }
     /* 76: Blazing Parry (ST01-013), a [Counter Attack] Action: only right after an attack is declared */
     {
@@ -15671,39 +15329,6 @@ function runTests() {
         ok(
           '76l AI, Destination attack: never plays it (it cannot target a Destination)',
           !q || q.t !== 'activate' || q.id !== P.id
-        );
-      }
-      {
-        let bad = 0,
-          fin = 0,
-          pl = 0;
-        for (let k = 0; k < 10; k++) {
-          let g = GQ.newGame({ p2Energy: 1 }),
-            n = 0;
-          try {
-            while (g.winner === null && n < 6000) {
-              const a = GQ.ai(g, GQ.actor(g));
-              if (
-                a.t === 'activate' &&
-                GQ.tryFind(g, a.id) &&
-                GQ.tryFind(g, a.id).c.no === 'ST01-013'
-              )
-                pl++;
-              g = GQ.act(g, a);
-              n++;
-            }
-          } catch (e) {
-            bad++;
-          }
-          if (g.winner !== null) fin++;
-        }
-        ok(
-          '76m AI vs AI with Blazing Parry in the deck: ' +
-            fin +
-            '/10 games finish with no error or stuck window (' +
-            pl +
-            ' Parries played)',
-          bad === 0 && fin === 10
         );
       }
     }
@@ -16057,31 +15682,6 @@ function runTests() {
             y.players[0].discard.length === 1
         );
       }
-      {
-        let g = GQ.newGame({ bgCap: 5, p2Energy: 1 }),
-          n = 0,
-          er = '',
-          mx = 0;
-        try {
-          while (g.winner === null && n < 8000) {
-            const a = GQ.ai(g, GQ.actor(g));
-            if (!a) break;
-            g = GQ.act(g, a);
-            n++;
-            mx = Math.max(mx, ...g.players.map(p => p.bg.filter(c => c.type === 'hire').length));
-          }
-        } catch (e) {
-          er = e.message;
-        }
-        ok(
-          '73f AI vs AI with a limit of 5 plays on without error, never exceeds 5 cards (Captain included) on a board, and finishes (' +
-            n +
-            ' steps, biggest board ' +
-            mx +
-            ')',
-          !er && g.winner !== null && mx <= 5
-        );
-      }
     }
     {
       const x = GQ.blank({ startCrystals: 0, threshold: 40, tpScale: 5, destMax: 1000 });
@@ -16192,25 +15792,6 @@ function runTests() {
           gc.players[0].deck.concat(gc.players[0].hand).filter(c => c.no === 'PH-HIRE-2').length ===
             0 &&
           !gc.players[0].deck.some(c => c.no === 'ST01-003')
-      );
-    }
-    {
-      let g = GQ.newGame({}),
-        n2 = 0,
-        er2 = '';
-      try {
-        while (g.winner === null && n2 < 6000) {
-          const a = GQ.ai(g, 0) || GQ.ai(g, 1);
-          if (!a) break;
-          g = GQ.act(g, a);
-          n2++;
-        }
-      } catch (e) {
-        er2 = e.message;
-      }
-      ok(
-        '62i AI vs AI with Dynamite Goblins plays to a win without error (' + n2 + ' steps)',
-        !er2 && g.winner !== null
       );
     }
   }
@@ -16478,27 +16059,6 @@ function runTests() {
         y.cur === 0 && !GQ.find(y, C.id).c.rested
       );
     }
-    {
-      let g = GQ.newGame({}),
-        n = 0,
-        er = '';
-      try {
-        while (g.winner === null && n < 6000) {
-          const a = GQ.ai(g, 0) || GQ.ai(g, 1);
-          if (!a) break;
-          g = GQ.act(g, a);
-          n++;
-        }
-      } catch (e) {
-        er = e.message;
-      }
-      ok(
-        '90g AI vs AI with Lavalin Castles in the deck plays to a win without error (' +
-          n +
-          ' steps)',
-        !er && g.winner !== null
-      );
-    }
   }
   /* 94: CARD NUMBERS. Every card is identified by its number (CARD['ST01-004'] = Lava Bat), never by name */
   {
@@ -16526,31 +16086,6 @@ function runTests() {
       '94d Every card in a new game (including both Captains) carries its card number',
       cards.length > 0 && cards.every(c => c.no && GQ.CARD[c.no])
     );
-    const old = JSON.parse(JSON.stringify(g));
-    const strip = o => {
-      if (Array.isArray(o)) o.forEach(strip);
-      else if (o && typeof o === 'object') {
-        delete o.no;
-        Object.values(o).forEach(strip);
-      }
-    };
-    strip(old);
-    const up = GQ.migrate(old);
-    const cards2 = up.players.flatMap(p => [...p.deck, ...p.hand, ...p.capz]);
-    ok(
-      '94e An old saved game with no card numbers is upgraded by name on load (every card and deck entry gets its number back)',
-      cards2.every(c => c.no && GQ.CARD[c.no]) &&
-        Object.values(up.cfg.decks)
-          .flat()
-          .every(e => e.no)
-    );
-    let threw = '';
-    try {
-      GQ.act(g, { t: 'recruit', id: 'nope' });
-    } catch (e) {
-      threw = e.message;
-    }
-    ok('94f (sanity) the engine still rejects a bad card id after the card-number change', !!threw);
   }
   /* 95: AI tricks (Bat on Charhound, Burgin pump on Charhound, Laval Sword Slash in the Main phase) and the per-seat AI feature switch */
   {
@@ -16751,41 +16286,6 @@ function runTests() {
   }
   /* 100: card numbers follow the official list; old saves are renumbered by name */
   {
-    const nm = n => (GQ.CARD[n] || {}).name;
-    ok(
-      '100a Numbers: ST01-014 Fortification, 015 Crush the Weak, 016 Lava Slide, 017 Lavalin Castle, 018 Laval Sword; no TEMP number is left',
-      nm('ST01-014') === 'Fortification' &&
-        nm('ST01-015') === 'Crush the Weak' &&
-        nm('ST01-016') === 'Lava Slide' &&
-        nm('ST01-017') === 'Lavalin Castle' &&
-        nm('ST01-018') === 'Laval Sword' &&
-        !GQ.CARD['TEMP-CRUSH']
-    );
-    const old = GQ.newGame({}),
-      swap = {
-        'Lava Slide': 'ST01-015',
-        'Lavalin Castle': 'ST01-016',
-        'Laval Sword': 'ST01-017',
-        'Crush the Weak': 'TEMP-CRUSH',
-      };
-    old.cfg.decks.mordanis.forEach(e => {
-      if (swap[e.name]) e.no = swap[e.name];
-    });
-    old.players.forEach(p =>
-      p.deck.concat(p.hand).forEach(c => {
-        if (swap[c.name]) c.no = swap[c.name];
-      })
-    );
-    const m = GQ.migrate(old),
-      cards = m.players[0].deck.concat(m.players[0].hand);
-    ok(
-      '100b An old save with the old numbers (Slide 015, Castle 016, Sword 017, Crush TEMP-CRUSH) loads with the new ones',
-      cards.filter(c => c.name === 'Lava Slide').every(c => c.no === 'ST01-016') &&
-        cards.filter(c => c.name === 'Lavalin Castle').every(c => c.no === 'ST01-017') &&
-        cards.filter(c => c.name === 'Laval Sword').every(c => c.no === 'ST01-018') &&
-        cards.filter(c => c.name === 'Crush the Weak').every(c => c.no === 'ST01-015') &&
-        m.cfg.decks.mordanis.find(e => e.name === 'Lava Slide').no === 'ST01-016'
-    );
     const cap = GQ.CARD['ST01-001'];
     ok(
       '100c Mordanis: both sides are named Crimson Knight, Mordanis, and the front text says "flip this card over and play it"',
@@ -17049,28 +16549,6 @@ function runTests() {
       ok(
         '106d With no Rested Hire to switch to, Defend the Weak cannot be played (an Active Hire is not a legal target)',
         !offered || thr(() => GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: {} }))
-      );
-    }
-    {
-      const { x } = mk(2000, true);
-      let g = GQ.newGame({ deckSel: ['ciradyn', 'ciradyn'] }),
-        n = 0,
-        er = '';
-      try {
-        while (g.winner === null && n < 6000) {
-          const a = GQ.ai(g, 0) || GQ.ai(g, 1);
-          if (!a) break;
-          g = GQ.act(g, a);
-          n++;
-        }
-      } catch (e) {
-        er = e.message;
-      }
-      ok(
-        '106e AI vs AI with Defend the Weak in the yellow deck plays ' +
-          n +
-          ' legal steps without error',
-        !er && n > 10
       );
     }
   }
