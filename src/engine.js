@@ -716,13 +716,13 @@ const GQ = (() => {
     tg: { t1: { owner: 'you', zone: 'bg', type: 'hire', is: 'rested', notAtkTgt: true } },
     eff: [{ op: 'redirect', to: 't1' }],
   };
-  /* ST02-014 Revitalizing Wind (yellow Action, cost 1): [Swift] choose 1 Hire with a cost of 2 in your Battleground: switch it to active mode; it cannot attack during this turn; then draw 1 card. The mark (c.na = the turn number) lasts only for the turn it was set, so on your opponent's turn it changes nothing. 4 copies (an unpaired yellow card), they replace 4 placeholder Hires so the deck stays at 50. */
+  /* ST02-014 Revitalization (yellow Action, cost 1; renamed from Revitalizing Wind on 26 December): [Swift] choose 1 Hire with a cost of 2 in your Battleground: switch it to active mode; it cannot attack during this turn; then draw 1 card. The mark (c.na = the turn number) lasts only for the turn it was set, so on your opponent's turn it changes nothing. 2 copies (was 4: cut to 2 on 26 December so that Severance fits and the deck stays at 50). */
   const WIND = {
-    name: 'Revitalizing Wind',
+    name: 'Revitalization',
     no: 'ST02-014',
     type: 'action',
     cost: 1,
-    n: 4,
+    n: 2,
     col: 'yellow',
     timing: 'swift',
     text: '[Swift] Choose 1 hire with a cost of 2 in your Battleground: Switch the chosen hire to active mode. It cannot attack during this turn. Then, draw 1 card.',
@@ -733,12 +733,13 @@ const GQ = (() => {
       { op: 'draw', n: 1 },
     ],
   };
+  /* Severance (placeholder number PH-SEVER until the real one is given): yellow Action, cost 4 (was 6), 2 copies, paired with Crush the Weak (ST01-015) which also has 2. */
   const SEVER = {
     name: 'Severance',
     no: 'PH-SEVER',
     type: 'action',
     cost: 4,
-    n: 0,
+    n: 2,
     col: 'yellow',
     timing: 'main',
     text: "[Main] Choose 1 of your opponent's rested hires: Destroy the chosen hire.",
@@ -3657,7 +3658,7 @@ const GQ = (() => {
   /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone, or 'name:seat' for one seat only */
   const AIX = { legacy: -1, off: new Set() },
     CTRL = { kill: 14, risk: 0 };
-  /* AI use of Revitalizing Wind (ST02-014, a Swift action: switch 1 of your cost-2 Hires to active; it cannot attack this turn). It is fuel: Skyfall Dragon and Simeon pay by resting an ACTIVE cost-2 Hire, so it is played in the AI's own Main phase only when it has a Rested cost-2 Hire, no Active cost-2 Hire, and a card that is waiting for such a payer: a Dragon that is Active and can attack, or Simeon on the field. Readying a Hire that was Rested anyway costs nothing in attacks, because it could not have attacked. */
+  /* AI use of Revitalization (ST02-014, a Swift action: switch 1 of your cost-2 Hires to active; it cannot attack this turn). It is fuel: Skyfall Dragon and Simeon pay by resting an ACTIVE cost-2 Hire, so it is played in the AI's own Main phase only when it has a Rested cost-2 Hire, no Active cost-2 Hire, and a card that is waiting for such a payer: a Dragon that is Active and can attack, or Simeon on the field. Readying a Hire that was Rested anyway costs nothing in attacks, because it could not have attacked. */
   function aiWind(s, seat, crystals) {
     const me = s.players[seat];
     const wind = me.hand.find(c => c.no === 'ST02-014' && c.cost <= crystals);

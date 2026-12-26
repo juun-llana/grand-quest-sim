@@ -1167,6 +1167,17 @@ function runTests() {
         y.players[1].bg.length === 2 &&
         GQ.CARDS.CRUSH.cost === 3
     );
+    {
+      const g = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }),
+        all = g.players[0].deck.concat(g.players[0].hand);
+      ok(
+        '53b Severance is in the yellow deck: 2 copies (pairs with Crush the Weak, 2 copies), Revitalization cut to 2, and the deck is still 50 cards',
+        all.filter(c => c.no === 'PH-SEVER').length === 2 &&
+          all.filter(c => c.no === 'ST02-014').length === 2 &&
+          GQ.DEF.decks.mordanis.find(d => d.no === 'ST01-015').n === 2 &&
+          all.length === YN
+      );
+    }
   }
 
   {
@@ -6003,10 +6014,11 @@ function runTests() {
       ['ST01-011', 'ST02-012'],
       ['ST01-009', 'ST02-010'],
       ['ST01-001', 'ST02-001'],
+      ['ST01-015', 'PH-SEVER'],
     ];
     const cp = (k, no) => GQ.DEF.decks[k].filter(e => e.no === no).reduce((a, e) => a + e.n, 0);
     ok(
-      '115 Pair ratios: each yellow card paired with a red one (Cave Goblin/Hatchling, Blazing Parry/Defend the Weak, Laval Sword/Sunblade, Goblin Brute/Sunblade Knight, Lava Slide/Giant Thunderstorm, Karis/Skyfall Dragon, Salem/Simeon, Mountain Ogre/Stratos Colossus, and the Captains) has the same number of copies',
+      '115 Pair ratios (Crush the Weak/Severance included, 2 each): each yellow card paired with a red one (Cave Goblin/Hatchling, Blazing Parry/Defend the Weak, Laval Sword/Sunblade, Goblin Brute/Sunblade Knight, Lava Slide/Giant Thunderstorm, Karis/Skyfall Dragon, Salem/Simeon, Mountain Ogre/Stratos Colossus, and the Captains) has the same number of copies',
       PAIRS.every(([r, y]) => cp('mordanis', r) > 0 && cp('mordanis', r) === cp('ciradyn', y))
     );
   }
@@ -6015,7 +6027,7 @@ function runTests() {
     GQ.newGame({}).cfg.oneAttack === false && GQ.newGame({}).cfg.attackRests === true
   );
   {
-    /* 117: Revitalizing Wind ST02-014 */
+    /* 117: Revitalization (was Revitalizing Wind) ST02-014 */
     const WN = GQ.CARDS.WIND;
     const mkWd = cur => {
       const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
@@ -6033,7 +6045,7 @@ function runTests() {
       E1.rec = -1;
       E1.rested = true;
       x.players[1 - cur].bg.push(E1);
-      const P = GQ.fxAttach(x, GQ.mk(x, cur, 'Revitalizing Wind', 1, 0, 'action'), WN);
+      const P = GQ.fxAttach(x, GQ.mk(x, cur, 'Revitalization', 1, 0, 'action'), WN);
       x.players[cur].hand.push(P);
       return { x, H2, H3, E1, P };
     };
@@ -6052,12 +6064,13 @@ function runTests() {
       }
     };
     ok(
-      '117a Card data: Revitalizing Wind ST02-014, yellow Action, cost 1, [Swift], 4 copies, yellow deck stays 50',
+      '117a Card data: Revitalization (formerly Revitalizing Wind) ST02-014, yellow Action, cost 1, [Swift], 2 copies, yellow deck stays 50',
       WN.no === 'ST02-014' &&
         WN.type === 'action' &&
         WN.cost === 1 &&
         WN.timing === 'swift' &&
-        WN.n === 4 &&
+        WN.n === 2 &&
+        WN.name === 'Revitalization' &&
         GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].deck.length +
           GQ.newGame({ deckSel: ['ciradyn', 'mordanis'] }).players[0].hand.length ===
           YN
@@ -6104,7 +6117,7 @@ function runTests() {
       const y = play(x, P, H2.id);
       const drew = y.players[0].deck.length === deck0 - 1 && y.players[0].hand.length === hand0;
       ok(
-        '117e Revitalizing Wind also draws 1 card: the deck loses exactly 1 card, the hand is the same size (Wind leaves, 1 card arrives), and the opponent draws nothing',
+        '117e Revitalization also draws 1 card: the deck loses exactly 1 card, the hand is the same size (Wind leaves, 1 card arrives), and the opponent draws nothing',
         WN.text.includes('draw 1 card') &&
           drew &&
           (y.players[0].hand.some(c => c.id === top) ||
@@ -6141,7 +6154,7 @@ function runTests() {
     }
   }
   {
-    /* 118: AI use of Revitalizing Wind (fuel for Skyfall Dragon / Simeon) */
+    /* 118: AI use of Revitalization (fuel for Skyfall Dragon / Simeon) */
     const mkA = (withDragon, activeTwo, restedTwo, handWind = true) => {
       const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
       x.phase = 'main';
@@ -6166,7 +6179,7 @@ function runTests() {
       for (let i = 0; i < 4; i++) x.players[0].deck.push(GQ.mk(x, 0, 'Dr' + i, 1, 100, 'hire', 1));
       if (handWind)
         x.players[0].hand.push(
-          GQ.fxAttach(x, GQ.mk(x, 0, 'Revitalizing Wind', 1, 0, 'action'), GQ.CARDS.WIND)
+          GQ.fxAttach(x, GQ.mk(x, 0, 'Revitalization', 1, 0, 'action'), GQ.CARDS.WIND)
         );
       return x;
     };
