@@ -972,7 +972,6 @@ const GQ = (() => {
     flatTp: false,
     bgCap: 0,
     instRecover: false,
-    scar: 0,
     p1Rested: 0,
     p2Treasure: 0,
     fxPause: false,
@@ -1000,8 +999,6 @@ const GQ = (() => {
       'Unit for Treasure: every Hire/Captain TP (printed or cost-based, or 1 with Flatten TP) is multiplied by this, and Winning Treasure is entered in the same units (default 5: a 2 TP Hire scores 10 and the default goal 40 = 8 circles of 5). 1 = the old values. Applies on New game. Effect amounts that add or spend Treasure are in these units',
     instRecover:
       'On = when an attack takes a Destination to 0 it breaches, scores, and the Destination is restored to full immediately (no Destination ever sits at 0, so there is no free follow-up hit). Off (default) = it stays at 0 and the next unblocked attack scores and restores it',
-    scar:
-      'Scarred Destination (0 = off, default). Each time a Destination is breached its maximum Strength drops by this much for the rest of the game (never below 400), and every refill or heal only goes up to the new maximum. Late breaches get easier, so the game cannot stall. Suggested: 400',
     flatTp:
       'On = every Hire and Captain scores exactly 1 TP, whatever its printed or cost-based TP (applies on New game). Off (default) = normal TP',
     atkSafe:
@@ -1167,7 +1164,6 @@ const GQ = (() => {
     c.threshold = Math.max(1, Math.floor(+c.threshold || DEF.threshold));
     c.tpScale = Math.max(1, Math.floor(+c.tpScale || DEF.tpScale));
     c.destMax = Math.max(1, Math.floor(+c.destMax || DEF.destMax));
-    c.scar = Math.max(0, Math.floor(+c.scar || 0));
     c.p2Treasure = Math.max(0, Math.min(c.threshold - 1, Math.floor(+c.p2Treasure || 0)));
     const s = {
       gid: Math.random().toString(36).slice(2),
@@ -1537,11 +1533,6 @@ const GQ = (() => {
       if (d.cur === 0) {
         emit(s, 'breach', { src: c.id, pi: s.cur, tgt: o.dest.id });
         score(s, p, c);
-        if (s.cfg.scar > 0) {
-          const m0 = d.max;
-          d.max = Math.max(Math.min(400, m0), m0 - s.cfg.scar);
-          if (d.max < m0) L(s, o.name + ' Destination is scarred: maximum Strength ' + m0 + ' → ' + d.max);
-        }
         if (s.cfg.instRecover) {
           d.cur = d.max;
           d.brc = (d.brc || 0) + 1;

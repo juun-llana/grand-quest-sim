@@ -6085,51 +6085,6 @@ function runTests() {
       !!a && legal
     );
   }
-  {
-    /* 122: Scarred Destination (cfg scar) */
-    const run = cfgScar => {
-      let x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000, scar: cfgScar });
-      x.phase = 'main';
-      x.turn = 7;
-      x.cur = 0;
-      const mkA = (id, str) => {
-        const h = GQ.mk(x, 0, 'A' + id, 1, str, 'hire', 1);
-        h.rec = -1;
-        x.players[0].bg.push(h);
-        return h;
-      };
-      const a1 = mkA(1, 2500),
-        a2 = mkA(2, 300),
-        a3 = mkA(3, 2500),
-        a4 = mkA(4, 2500);
-      const hit = h => {
-        x = GQ.act(x, { t: 'attackDest', id: h.id });
-        let n = 0;
-        while (n++ < 8 && (x.fx.win || x.fx.stack.length)) x = GQ.act(x, { t: 'fxPass' });
-        h.rested = false;
-      };
-      const out = [];
-      hit(a1);
-      out.push([x.players[1].dest.cur, x.players[1].dest.max]);
-      hit(a2);
-      out.push([x.players[1].dest.cur, x.players[1].dest.max]);
-      hit(a3);
-      out.push([x.players[1].dest.cur, x.players[1].dest.max]);
-      hit(a4);
-      out.push([x.players[1].dest.cur, x.players[1].dest.max]);
-      return out;
-    };
-    const off = run(0),
-      on = run(1500);
-    ok(
-      '122a Scarred Destination is off by default (DEF.scar 0): breach and follow-up leave the maximum at 2000',
-      GQ.DEF.scar === 0 && off.every(r => r[1] === 2000) && off[0][0] === 0 && off[1][0] === 2000
-    );
-    ok(
-      '122b With scar on, a breach lowers that Destination maximum; the follow-up restores to the NEW maximum; the maximum never goes below 400',
-      on[0][0] === 0 && on[0][1] === 500 && on[1][0] === 500 && on[1][1] === 500 && on[2][1] === 400 && on[3][0] === 400
-    );
-  }
   ok(
     '116 Rule: a Hire is not limited to one attack per turn (oneAttack off by default); attackers still Rest, so a second attack needs the Hire switched back to active',
     GQ.newGame({}).cfg.oneAttack === false && GQ.newGame({}).cfg.attackRests === true
