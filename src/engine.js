@@ -737,7 +737,7 @@ const GQ = (() => {
     name: 'Severance',
     no: 'PH-SEVER',
     type: 'action',
-    cost: 6,
+    cost: 4,
     n: 0,
     col: 'yellow',
     timing: 'main',

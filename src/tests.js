@@ -1149,7 +1149,7 @@ function runTests() {
       B = put(x, 1, 'bg', 900, 1),
       C = put(x, 1, 'bg', 900, 1, { rested: true });
     C.cap = true;
-    const Z = GQ.fxAttach(x, GQ.mk(x, 0, 'Severance', 6, 0, 'action', 0), e);
+    const Z = GQ.fxAttach(x, GQ.mk(x, 0, 'Severance', 4, 0, 'action', 0), e);
     x.players[0].hand.push(Z);
     let bad = 0;
     try {
@@ -1160,8 +1160,8 @@ function runTests() {
     let y = GQ.act(x, { t: 'activate', id: Z.id, ab: 'play', targets: { t1: A.id } });
     if (y.fx.win) y = GQ.act(y, { t: 'fxPass' });
     ok(
-      '53 Severance (cost 6): destroys one opposing Rested Hire; an Active Hire and a Captain cannot be chosen; the cost is paid',
-      e.cost === 6 &&
+      '53 Severance (cost 4, was 6): destroys one opposing Rested Hire; an Active Hire and a Captain cannot be chosen; the cost is paid',
+      e.cost === 4 &&
         bad === 1 &&
         !y.players[1].bg.some(c => c.id === A.id) &&
         y.players[1].bg.length === 2 &&
