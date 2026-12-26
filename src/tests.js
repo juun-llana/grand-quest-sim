@@ -6022,6 +6022,41 @@ function runTests() {
       PAIRS.every(([r, y]) => cp('mordanis', r) > 0 && cp('mordanis', r) === cp('ciradyn', y))
     );
   }
+  {
+    /* 120: the position scorer and the scoring AI (evalPos, featOf, aiSearch2 with ev) */
+    let g = GQ.newGame({ p2Energy: 1, mulligan: true, deckSel: ['ciradyn', 'mordanis'] }),
+      n = 0;
+    while (g.winner === null && n++ < 900 && !(g.phase === 'main' && g.turn >= 8)) {
+      const c = g.cur;
+      g = GQ.act(g, GQ.ai(g, c) || GQ.ai(g, 1 - c));
+    }
+    const me = g.cur,
+      p0 = GQ.evalPos(g, me),
+      p0q = GQ.evalPos(g, me, true),
+      f = GQ.featOf(g, me);
+    const up = GQ.clone ? GQ.clone(g) : JSON.parse(JSON.stringify(g));
+    up.players[me].treasure += 25;
+    const dn = JSON.parse(JSON.stringify(g));
+    dn.players[1 - me].treasure += 25;
+    const a = GQ.ai(g, me, { s2: true, ev: true, K: 2, H: 2, margin: 0, N: 2 });
+    let legal = false;
+    try {
+      GQ.act(g, a);
+      legal = true;
+    } catch (e) {}
+    ok(
+      "120 Position scorer: featOf gives 29 numbers, evalPos is a probability (linear and quadratic), it rises with my Treasure and falls with the opponent's, and the scoring AI (ev) returns a legal action",
+      f.length === 29 &&
+        p0 > 0 &&
+        p0 < 1 &&
+        p0q > 0 &&
+        p0q < 1 &&
+        GQ.evalPos(up, me) > p0 &&
+        GQ.evalPos(dn, me) < p0 &&
+        GQ.evalPos(up, me, true) > p0q &&
+        legal
+    );
+  }
   ok(
     '116 Rule: a Hire is not limited to one attack per turn (oneAttack off by default); attackers still Rest, so a second attack needs the Hire switched back to active',
     GQ.newGame({}).cfg.oneAttack === false && GQ.newGame({}).cfg.attackRests === true

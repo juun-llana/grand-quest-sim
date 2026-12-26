@@ -1,4 +1,4 @@
-// Headless match runner: node tools/match.js N seed0 A B  (A,B in std|aggro|smart|search:K:D:N)
+// Headless match runner: node tools/match.js N seed0 A B  (A,B in std|aggro|smart|ev:K:H:margin|s2:K:margin:N|search:K:D:N). MU=cm|mm|cc picks the decks (default cm: Ciradyn vs Mordanis, swapped every two games so A plays both).
 // Prints wins for A (both seats, alternating) with a 95% Wilson interval. Run two copies for two cores.
 const fs = require('fs'),
   vm = require('vm'),
@@ -21,26 +21,36 @@ function pol(spec) {
         ? { search: true }
         : p[0] === 'mc'
           ? { search: true, K: +p[1] || 4, depth: +p[2] || 2 }
-          : p[0] === 's2'
+          : p[0] === 'ev'
             ? {
                 s2: true,
-                K: +p[1] || 8,
-                margin: p[2] === undefined ? 1 : +p[2],
-                N: +p[3] || 4,
-                nolethal: p[4] === 'nl',
+                ev: true,
+                K: +p[1] || 6,
+                H: +p[2] || 2,
+                margin: p[3] === undefined ? 0 : +p[3],
+                N: +p[4] || 4,
+                q: p[5] === 'q',
               }
-            : p[0] === 'wr'
+            : p[0] === 's2'
               ? {
-                  search: true,
-                  term: true,
+                  s2: true,
                   K: +p[1] || 8,
-                  depth: 40,
-                  margin: +p[2] || 0,
-                  N: +p[3] || 5,
+                  margin: p[2] === undefined ? 1 : +p[2],
+                  N: +p[3] || 4,
                   nolethal: p[4] === 'nl',
-                  noguard: p[4] === 'ng' || p[5] === 'ng',
                 }
-              : undefined;
+              : p[0] === 'wr'
+                ? {
+                    search: true,
+                    term: true,
+                    K: +p[1] || 8,
+                    depth: 40,
+                    margin: +p[2] || 0,
+                    N: +p[3] || 5,
+                    nolethal: p[4] === 'nl',
+                    noguard: p[4] === 'ng' || p[5] === 'ng',
+                  }
+                : undefined;
   return (g, c) => GQ.ai(g, c, o);
 }
 const pa = pol(A),
@@ -61,7 +71,13 @@ for (let i = 0; i < N; i++) {
       return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
     };
   }
-  let g = GQ.newGame({ p2Energy: 1, mulligan: true }),
+  const MU = {
+      cm: ['ciradyn', 'mordanis'],
+      mm: ['mordanis', 'mordanis'],
+      cc: ['ciradyn', 'ciradyn'],
+    }[process.env.MU || 'cm'],
+    sel = i % 4 < 2 ? MU : [MU[1], MU[0]];
+  let g = GQ.newGame({ p2Energy: 1, mulligan: true, deckSel: sel }),
     n = 0;
   while (g.winner === null && n++ < 8000) {
     const c = g.cur;
