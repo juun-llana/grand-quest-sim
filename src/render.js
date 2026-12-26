@@ -506,6 +506,7 @@ function setupDlg() {
    ${chk('su-ft', u.ft, 'Flatten TP', 'Every Hire and Captain scores exactly 1 TP.')}
    ${chk('su-mu', u.mu, 'Opening mulligan', 'Before turn 1 each player may shuffle their hand back and draw a new one, once per game.')}
    ${chk('su-ir', u.ir, 'Destination recovers immediately', 'Reaching 0 scores and refills at once, so there is no free follow-up hit.')}
+   ${chk('su-bk', u.bk, 'Breach scores 1 TP', 'The hit that breaches a Destination scores only 1 TP. Only the follow-up on the bare Destination scores the full TP.')}
    ${chk('su-bd', u.bd, 'Draw on breach', 'The player whose Destination is breached draws 1 card each time.')}
   </fieldset>
   <fieldset><legend>Combat and board</legend>
@@ -737,6 +738,7 @@ function startFromForm() {
     ft = $('su-ft').checked,
     ir = $('su-ir').checked,
     bd = $('su-bd').checked,
+    bk = $('su-bk').checked,
     mu = $('su-mu').checked,
     en = $('su-en').checked,
     err = $('su-err');
@@ -793,7 +795,28 @@ function startFromForm() {
     d1 = $('su-d1').value;
   const lv = $('su-lv').value;
   const cry = Math.max(0, Math.min(2, Number($('su-cry').value) || 0));
-  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, bd, mu, en, d0, d1, lv };
+  ui.setup = {
+    mode,
+    nrole,
+    seat,
+    cry,
+    th,
+    sc,
+    dm,
+    pt,
+    bc,
+    ss,
+    as,
+    ft,
+    ir,
+    bd,
+    bk,
+    mu,
+    en,
+    d0,
+    d1,
+    lv,
+  };
   hist = [];
   netClose();
   S = GQ.newGame(
@@ -810,6 +833,7 @@ function startFromForm() {
       flatTp: ft,
       instRecover: ir,
       breachDraw: bd,
+      breachCap: bk,
       mulligan: mu,
       p2Energy: en ? 1 : 0,
       deckSel: [d0, d1],

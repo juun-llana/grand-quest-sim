@@ -974,6 +974,7 @@ const GQ = (() => {
     bgCap: 0,
     instRecover: false,
     breachDraw: true,
+    breachCap: false,
     p1Rested: 0,
     p2Treasure: 0,
     fxPause: false,
@@ -1003,6 +1004,8 @@ const GQ = (() => {
       'On = when an attack takes a Destination to 0 it breaches, scores, and the Destination is restored to full immediately (no Destination ever sits at 0, so there is no free follow-up hit). Off (default) = it stays at 0 and the next unblocked attack scores and restores it',
     breachDraw:
       'On = the player whose Destination is breached (taken to 0) draws 1 card, every time it happens (an attack or effect damage that takes it to 0). Off = no draw. On by default',
+    breachCap:
+      "On = the hit that breaches a Destination (takes it to 0) scores only 1 TP, whatever the Hire's TP. Only the follow-up hit on the bare Destination at 0 scores the Hire's full TP. Off (default) = the breach hit scores the full TP",
     flatTp:
       'On = every Hire and Captain scores exactly 1 TP, whatever its printed or cost-based TP (applies on New game). Off (default) = normal TP',
     atkSafe:
@@ -1547,7 +1550,8 @@ const GQ = (() => {
       d.cur = Math.max(0, d.cur - pw(c));
       if (d.cur === 0) {
         emit(s, 'breach', { src: c.id, pi: s.cur, tgt: o.dest.id });
-        score(s, p, c);
+        const bt = s.cfg.breachCap ? Math.min(c.tp, s.cfg.tpScale) : c.tp;
+        score(s, p, bt === c.tp ? c : { name: c.name, id: c.id, tp: bt });
         breachDraw(s, 1 - s.cur);
         if (s.cfg.instRecover) {
           d.cur = d.max;
@@ -1560,7 +1564,7 @@ const GQ = (() => {
               ' Destination (' +
               b +
               '→0) and scored +' +
-              c.tp +
+              bt +
               ' TP; Destination restored immediately to ' +
               d.max
           );
@@ -1573,7 +1577,7 @@ const GQ = (() => {
               ' Destination (' +
               b +
               '→0) and scored +' +
-              c.tp +
+              bt +
               ' TP; it remains at 0'
           );
       } else
