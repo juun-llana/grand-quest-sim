@@ -6057,6 +6057,34 @@ function runTests() {
         legal
     );
   }
+  {
+    /* 121: hybrid Smart (cheap scorer screens the candidates, rollouts on the finalists) returns a legal action */
+    let g = GQ.newGame({ p2Energy: 1, mulligan: true, deckSel: ['ciradyn', 'mordanis'] }),
+      n = 0;
+    while (g.winner === null && n++ < 900 && !(g.phase === 'main' && g.turn >= 8)) {
+      const c = g.cur;
+      g = GQ.act(g, GQ.ai(g, c) || GQ.ai(g, 1 - c));
+    }
+    const a = GQ.ai(g, g.cur, {
+      s2: true,
+      hy: true,
+      K: 2,
+      K1: 2,
+      keep: 2,
+      blend: 0.3,
+      margin: 0,
+      N: 2,
+    });
+    let legal = false;
+    try {
+      GQ.act(g, a);
+      legal = true;
+    } catch (e) {}
+    ok(
+      '121 Hybrid Smart (hy: scorer screen, then rollouts on the best 2 plus the Standard move) returns a legal action',
+      !!a && legal
+    );
+  }
   ok(
     '116 Rule: a Hire is not limited to one attack per turn (oneAttack off by default); attackers still Rest, so a second attack needs the Hire switched back to active',
     GQ.newGame({}).cfg.oneAttack === false && GQ.newGame({}).cfg.attackRests === true

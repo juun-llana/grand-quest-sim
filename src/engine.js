@@ -4966,9 +4966,39 @@ const GQ = (() => {
     for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
     if (A.length < 2) return best;
     const sc = A.map(() => 0);
+    /* Hybrid (o.hy): first screen every candidate with the cheap position scorer (my turn + the opponent's reply, scored by evalPos), keep only the best few
+       plus the Standard move, then run the full rollouts on those finalists and blend the two scores. This is the "chess engine" pruning: the obviously
+       bad lines never get the expensive look. */
+    let idx = A.map((_, i) => i),
+      evs = null;
+    const K1 = o.K1 || 6;
+    if (o.hy) {
+      evs = A.map(() => 0);
+      for (let k = 0; k < K1; k++) {
+        const base = determ(s, seat);
+        A.forEach((a, i) => {
+          let st = clone(base);
+          try {
+            st = act(st, a, true);
+          } catch (e) {
+            evs[i] -= 1e3;
+            return;
+          }
+          st = rolloutTo(st, s.turn + 2, cap);
+          evs[i] += st.winner === null ? evalPos(st, seat, o.q) : st.winner === seat ? 1 : 0;
+        });
+      }
+      const keep = o.keep || 3;
+      idx = idx
+        .slice()
+        .sort((x, y) => evs[y] - evs[x])
+        .slice(0, keep);
+      if (!idx.includes(0)) idx.push(0);
+    }
     for (let k = 0; k < K; k++) {
       const base = determ(s, seat);
-      A.forEach((a, i) => {
+      idx.forEach(i => {
+        const a = A[i];
         let st = clone(base);
         try {
           st = act(st, a, true);
@@ -4985,10 +5015,18 @@ const GQ = (() => {
         }
       });
     }
-    sc[0] += o.margin === undefined ? 1 : o.margin;
-    let b = 0;
-    sc.forEach((v, i) => {
-      if (v > sc[b]) b = i;
+    const mg = o.margin === undefined ? 1 : o.margin;
+    let b = idx[0],
+      bv = -Infinity;
+    const bl = o.blend === undefined ? 0.3 : o.blend;
+    idx.forEach(i => {
+      let v;
+      if (o.hy) v = (1 - bl) * (sc[i] / K) + bl * (evs[i] / K1) + (i === 0 ? mg / K : 0);
+      else v = sc[i] + (i === 0 ? mg : 0);
+      if (v > bv) {
+        bv = v;
+        b = i;
+      }
     });
     return A[b];
   }
