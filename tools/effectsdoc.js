@@ -197,7 +197,7 @@ The page is one HTML file built from \`src/\` (see README.md). The rules engine 
 
 **Combat.** Hire vs Hire: both deal their Strength to each other at once (\`atkSafe\` off by default; with it on only the defender is damaged). A Hire whose damage reaches its Strength is destroyed. Armor X reduces combat damage taken. \`dmgplus\` adds damage dealt. An Active [Blocker] may block a Destination attack or a Hire attack: it Rests, the attack goes to the Blocker, and the Blocker and attacker damage each other (\`blockRecip\`, provisional). A Rested Blocker, or the attacked Hire itself, cannot block.
 
-**Destination.** Strength ${cfg.destMax}. An unblocked attack deals the attacker's Strength. At 0 it is breached and the attacker scores its TP. With \`instRecover\` off (default) a breached Destination stays at 0 until the next attack gets through, which scores again and restores it to full. Any damage to a breached Destination restores it to full. Effect damage cannot take it below 0 and never scores or breaches.
+**Destination.** Strength ${cfg.destMax}. An unblocked attack deals the attacker's Strength. At 0 it is breached and the attacker scores its TP. With \`instRecover\` off (default) a breached Destination stays at 0 until the next attack gets through, which scores again and restores it to full. Any damage to a breached Destination restores it to full. Effect damage cannot take it below 0 and never scores or breaches. Optional \`scar\` (default 0 = off): each breach lowers that Destination's maximum by that amount (floor 400), so a refill or heal only reaches the new maximum and late breaches get easier.
 
 **State check.** After every change, any Hire whose damage is at least its Strength (including Strength 0 or less) is destroyed.
 
@@ -299,6 +299,7 @@ ${cir.reduce((a, e) => a + (e.n || 1), 0)} cards: Cloud Hatchling (ST02-001 is C
 - Charhound: 900 to 800 Strength, +200 pump replaced by the kill trigger, then 500 to 700.
 - Mountain Ogre On Block +100 became +200 to match the print. Laval Captain follows the printed text (rest this card, recover all).
 - First player skips the first draw (P1 win rate 65.6% to 57.8% in a Standard mirror). Player 2 energy marker. Opening mulligan.
+- Scarred Destination option (\`scar\`, default off): each breach lowers that Destination's maximum Strength (floor 400). Added after a hand-played clone game where one breach turn swung 4 TP and three Laval Captains kept resetting breaches. Playtest result is in the chat, not a stats run.
 `;
 const outs = [
   path.join(root, 'GRAND-QUEST-EFFECTS.md'),

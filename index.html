@@ -7556,6 +7556,7 @@ const GQ = (() => {
     flatTp: false,
     bgCap: 0,
     instRecover: false,
+    scar: 0,
     p1Rested: 0,
     p2Treasure: 0,
     fxPause: false,
@@ -7583,6 +7584,8 @@ const GQ = (() => {
       'Unit for Treasure: every Hire/Captain TP (printed or cost-based, or 1 with Flatten TP) is multiplied by this, and Winning Treasure is entered in the same units (default 5: a 2 TP Hire scores 10 and the default goal 40 = 8 circles of 5). 1 = the old values. Applies on New game. Effect amounts that add or spend Treasure are in these units',
     instRecover:
       'On = when an attack takes a Destination to 0 it breaches, scores, and the Destination is restored to full immediately (no Destination ever sits at 0, so there is no free follow-up hit). Off (default) = it stays at 0 and the next unblocked attack scores and restores it',
+    scar:
+      'Scarred Destination (0 = off, default). Each time a Destination is breached its maximum Strength drops by this much for the rest of the game (never below 400), and every refill or heal only goes up to the new maximum. Late breaches get easier, so the game cannot stall. Suggested: 400',
     flatTp:
       'On = every Hire and Captain scores exactly 1 TP, whatever its printed or cost-based TP (applies on New game). Off (default) = normal TP',
     atkSafe:
@@ -7748,6 +7751,7 @@ const GQ = (() => {
     c.threshold = Math.max(1, Math.floor(+c.threshold || DEF.threshold));
     c.tpScale = Math.max(1, Math.floor(+c.tpScale || DEF.tpScale));
     c.destMax = Math.max(1, Math.floor(+c.destMax || DEF.destMax));
+    c.scar = Math.max(0, Math.floor(+c.scar || 0));
     c.p2Treasure = Math.max(0, Math.min(c.threshold - 1, Math.floor(+c.p2Treasure || 0)));
     const s = {
       gid: Math.random().toString(36).slice(2),
@@ -8117,6 +8121,11 @@ const GQ = (() => {
       if (d.cur === 0) {
         emit(s, 'breach', { src: c.id, pi: s.cur, tgt: o.dest.id });
         score(s, p, c);
+        if (s.cfg.scar > 0) {
+          const m0 = d.max;
+          d.max = Math.max(Math.min(400, m0), m0 - s.cfg.scar);
+          if (d.max < m0) L(s, o.name + ' Destination is scarred: maximum Strength ' + m0 + ' → ' + d.max);
+        }
         if (s.cfg.instRecover) {
           d.cur = d.max;
           d.brc = (d.brc || 0) + 1;
@@ -17876,6 +17885,51 @@ function runTests() {
       !!a && legal
     );
   }
+  {
+    /* 122: Scarred Destination (cfg scar) */
+    const run = cfgScar => {
+      let x = GQ.blank({ startCrystals: 0, threshold: 99, tpScale: 5, destMax: 2000, scar: cfgScar });
+      x.phase = 'main';
+      x.turn = 7;
+      x.cur = 0;
+      const mkA = (id, str) => {
+        const h = GQ.mk(x, 0, 'A' + id, 1, str, 'hire', 1);
+        h.rec = -1;
+        x.players[0].bg.push(h);
+        return h;
+      };
+      const a1 = mkA(1, 2500),
+        a2 = mkA(2, 300),
+        a3 = mkA(3, 2500),
+        a4 = mkA(4, 2500);
+      const hit = h => {
+        x = GQ.act(x, { t: 'attackDest', id: h.id });
+        let n = 0;
+        while (n++ < 8 && (x.fx.win || x.fx.stack.length)) x = GQ.act(x, { t: 'fxPass' });
+        h.rested = false;
+      };
+      const out = [];
+      hit(a1);
+      out.push([x.players[1].dest.cur, x.players[1].dest.max]);
+      hit(a2);
+      out.push([x.players[1].dest.cur, x.players[1].dest.max]);
+      hit(a3);
+      out.push([x.players[1].dest.cur, x.players[1].dest.max]);
+      hit(a4);
+      out.push([x.players[1].dest.cur, x.players[1].dest.max]);
+      return out;
+    };
+    const off = run(0),
+      on = run(1500);
+    ok(
+      '122a Scarred Destination is off by default (DEF.scar 0): breach and follow-up leave the maximum at 2000',
+      GQ.DEF.scar === 0 && off.every(r => r[1] === 2000) && off[0][0] === 0 && off[1][0] === 2000
+    );
+    ok(
+      '122b With scar on, a breach lowers that Destination maximum; the follow-up restores to the NEW maximum; the maximum never goes below 400',
+      on[0][0] === 0 && on[0][1] === 500 && on[1][0] === 500 && on[1][1] === 500 && on[2][1] === 400 && on[3][0] === 400
+    );
+  }
   ok(
     '116 Rule: a Hire is not limited to one attack per turn (oneAttack off by default); attackers still Rest, so a second attack needs the Hire switched back to active',
     GQ.newGame({}).cfg.oneAttack === false && GQ.newGame({}).cfg.attackRests === true
@@ -18211,6 +18265,7 @@ let S = GQ.newGame(),
       as: GQ.DEF.atkSafe,
       ft: GQ.DEF.flatTp,
       ir: GQ.DEF.instRecover,
+      sr: GQ.DEF.scar,
       d0: 'mordanis',
       d1: 'mordanis',
     },
@@ -21940,6 +21995,7 @@ function setupDlg() {
    ${chk('su-en', u.en, 'Player 2 gets a one-time energy marker', 'Counts as 1 extra Crystal once (only if Player 2 is short), then it is gone.')}
    ${chk('su-ft', u.ft, 'Flatten TP', 'Every Hire and Captain scores exactly 1 TP.')}
    ${chk('su-mu', u.mu, 'Opening mulligan', 'Before turn 1 each player may shuffle their hand back and draw a new one, once per game.')}
+   ${num('su-sr', 'Scarred Destination', u.sr || 0, 0, 1000, 50, 'Each breach permanently lowers that Destination\'s maximum Strength by this much (never below 400), so late breaches get easier. 0 = off.')}
    ${chk('su-ir', u.ir, 'Destination recovers immediately', 'Reaching 0 scores and refills at once, so there is no free follow-up hit.')}
   </fieldset>
   <fieldset><legend>Combat and board</legend>
@@ -22206,6 +22262,7 @@ function startFromForm() {
     $('su-pt').focus();
     return;
   }
+  const scv = Math.max(0, Math.min(1000, Math.floor(Number($('su-sr').value) || 0)));
   const bc = Number($('su-bc').value);
   if (!Number.isInteger(bc) || bc < 0 || bc > 12) {
     err.textContent = 'Battleground Hire limit must be a whole number from 0 (no limit) to 12.';
@@ -22226,7 +22283,7 @@ function startFromForm() {
     d1 = $('su-d1').value;
   const lv = $('su-lv').value;
   const cry = Math.max(0, Math.min(2, Number($('su-cry').value) || 0));
-  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, mu, en, d0, d1, lv };
+  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, sr: scv, ss, as, ft, ir, mu, en, d0, d1, lv };
   hist = [];
   netClose();
   S = GQ.newGame(
@@ -22242,6 +22299,7 @@ function startFromForm() {
       atkSafe: as,
       flatTp: ft,
       instRecover: ir,
+      scar: scv,
       mulligan: mu,
       p2Energy: en ? 1 : 0,
       deckSel: [d0, d1],
@@ -23103,7 +23161,7 @@ TURN BANNER: at the start of every turn a band opens across the screen with whos
 SWIFT: whenever you could activate a Swift effect in an Effect Window (for example right after an attack is declared), a notice "Activate an effect?" appears in the middle of the screen with Yes and No and a line saying what caused it (an attack declared, a block, an effect on the stack, the end of the turn). Yes hides the notice so the board is clear and shows a small bar at the top with Cancel (back to the notice); click a highlighted card from there and the cards that can respond are outlined in yellow. Click one, press Activate (if it has several effects, pick one in a second menu), choose targets, or press No to pass. Lava Bat (ST01-004): Rest it, then give up to 1 Hire in your Battleground +100 Strength this turn; the target is optional (a Choose no target button appears). Lava Bat replaces the four placeholder Initiates in the Mordanis deck.
 ARMOR: [Armor X] means that during combat the Hire takes X less combat damage (attacking or defending, including blocking). Effect damage is not reduced. Shown as an Armor chip on the card.
 ANIMATIONS: an attacking Hire lunges at its target with an impact ring, and a Hire/Captain/Camp card sent to the Wayside (discard pile) flies there from the field. They follow the AI speed setting (Menu > Display; Instant turns them off) and are skipped when the system asks for reduced motion. Purely cosmetic.
-DESTINATION: each Destination has current/max Strength and keeps it across turns, even at 0. (New game option Destination recovers immediately, Config instRecover, default off: a Destination that reaches 0 scores and is restored to full at once, so it never sits at 0 and there is no free follow-up hit.) A Destination attack Rests the attacker; only Hires with the Blocker flag (none in the default deck) may intercept, and a block stops the attack (provisional: reciprocal Hire damage, blockRecip). Unblocked, above 0: damage = attacker Strength; reaching 0 breaches and scores the attacker's TP once. Unblocked at 0: score TP, then restore to max in the same attack. Scorers stay Rested. Reaching the winning Treasure wins immediately, including on a breach.
+DESTINATION: each Destination has current/max Strength and keeps it across turns, even at 0. (New game option Destination recovers immediately, Config instRecover, default off: a Destination that reaches 0 scores and is restored to full at once, so it never sits at 0 and there is no free follow-up hit.) A Destination attack Rests the attacker; only Hires with the Blocker flag (none in the default deck) may intercept, and a block stops the attack (provisional: reciprocal Hire damage, blockRecip). Unblocked, above 0: damage = attacker Strength; reaching 0 breaches and scores the attacker's TP once. Unblocked at 0: score TP, then restore to max in the same attack. Scorers stay Rested. Reaching the winning Treasure wins immediately, including on a breach. (New game option Scarred Destination, Config scar, default 0 = off: each breach lowers that Destination's maximum Strength by this much for the rest of the game, never below 400, and refills and heals only reach the new maximum.)
 DESTINATION DAMAGE FROM EFFECTS: an effect that deals damage to a Destination (op damage on a target in zone dest) never scores TP and never takes it below 0. Any damage, from an attack or an effect, to a breached (0) Destination restores it to full (an attack also scores). So a player can damage their own breached Destination to recover it.
 HIRES: Cost, Strength (default 200 + 200 x cost, costs 1-8), TP = ceiling(cost/4) by default, multiplied by the TP scale (Config tpScale, default 5: a 2 TP Hire scores 10, the default goal is 40, and each Treasure circle shows the scale);  the New game box Flatten TP (Config flatTp, default off) makes every Hire and Captain score exactly 1 TP (tpDiv and tpRound in Config, applied on New game; a deck entry may give an explicit tp). Default deck: 4 copies of each cost 1-8, 4 Destroy Actions (cost 5), plus a Captain in the Captain zone. Normal attacks target only Rested opposing Battleground Hires; the attacking Hire takes no damage, only the defender is damaged (Config atkSafe, default on; off = old simultaneous damage); a Descended Captain is not a Hire for card targeting; damage accumulates and clears at End.
 SUMMONING SICKNESS (default on): a Hire cannot attack the turn it is recruited. Turn it off in the New game dialog or Config.

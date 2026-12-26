@@ -504,6 +504,7 @@ function setupDlg() {
    ${chk('su-en', u.en, 'Player 2 gets a one-time energy marker', 'Counts as 1 extra Crystal once (only if Player 2 is short), then it is gone.')}
    ${chk('su-ft', u.ft, 'Flatten TP', 'Every Hire and Captain scores exactly 1 TP.')}
    ${chk('su-mu', u.mu, 'Opening mulligan', 'Before turn 1 each player may shuffle their hand back and draw a new one, once per game.')}
+   ${num('su-sr', 'Scarred Destination', u.sr || 0, 0, 1000, 50, 'Each breach permanently lowers that Destination\'s maximum Strength by this much (never below 400), so late breaches get easier. 0 = off.')}
    ${chk('su-ir', u.ir, 'Destination recovers immediately', 'Reaching 0 scores and refills at once, so there is no free follow-up hit.')}
   </fieldset>
   <fieldset><legend>Combat and board</legend>
@@ -770,6 +771,7 @@ function startFromForm() {
     $('su-pt').focus();
     return;
   }
+  const scv = Math.max(0, Math.min(1000, Math.floor(Number($('su-sr').value) || 0)));
   const bc = Number($('su-bc').value);
   if (!Number.isInteger(bc) || bc < 0 || bc > 12) {
     err.textContent = 'Battleground Hire limit must be a whole number from 0 (no limit) to 12.';
@@ -790,7 +792,7 @@ function startFromForm() {
     d1 = $('su-d1').value;
   const lv = $('su-lv').value;
   const cry = Math.max(0, Math.min(2, Number($('su-cry').value) || 0));
-  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, mu, en, d0, d1, lv };
+  ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, sr: scv, ss, as, ft, ir, mu, en, d0, d1, lv };
   hist = [];
   netClose();
   S = GQ.newGame(
@@ -806,6 +808,7 @@ function startFromForm() {
       atkSafe: as,
       flatTp: ft,
       instRecover: ir,
+      scar: scv,
       mulligan: mu,
       p2Energy: en ? 1 : 0,
       deckSel: [d0, d1],
