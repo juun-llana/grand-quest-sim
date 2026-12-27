@@ -2938,7 +2938,12 @@ const GQ = (() => {
               w.pi = s.cur;
               if (!fx.trig.length && !fx.stack.length) {
                 fx.win = null;
-                if (w.after) fx.next = Object.assign({}, w.after, { win: false });
+                /* An attack's own window was merged into the window of its On Attack trigger (the trigger goes on the stack first), so once that trigger has resolved the battle gets a fresh window: the trigger may have changed the board (a Hire just Rested), and a Swift response such as Simeon's may only be legal now. */
+                const again =
+                  w.reason === 'trigger' &&
+                  w.after &&
+                  (w.after.k === 'attackDest' || w.after.k === 'attackHire');
+                if (w.after) fx.next = Object.assign({}, w.after, { win: !!again });
               }
               continue;
             }

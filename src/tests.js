@@ -5404,6 +5404,39 @@ function runTests() {
         saw || GQ.st(mine0(y, K.id)) === 700
       );
     }
+    /* 112j: an On Attack trigger that Rests an enemy Hire opens a fresh window before the battle (found in a real game: Skylight Chariot Rested Burgin and Simeon was never offered) */
+    {
+      const { x, S, c2, A, EA } = mkS();
+      const CH = GQ.fxAttach(x, GQ.mk(x, 0, 'Chariot', 4, 800, 'hire', 4), GQ.CARDS.CHARIOT);
+      CH.rec = -1;
+      x.players[0].bg.push(CH);
+      x.players[1].bg.forEach(
+        c => (c.rested = false)
+      ); /* no Rested enemy Hire when the attack is declared */
+      let y = GQ.act(x, { t: 'attackDest', id: CH.id });
+      const before = resp(
+        y,
+        0,
+        S.id
+      ); /* trigger is waiting to be confirmed: Simeon is not legal yet */
+      y = GQ.act(y, { t: 'fxConfirm', yes: true });
+      y = GQ.act(y, { t: 'fxTarget', id: EA.id });
+      const rested = y.players[1].bg.find(c => c.id === EA.id).rested;
+      const offered = !!y.fx.win && resp(y, 0, S.id);
+      const dmg = y.players[1].dest.dmg || 0;
+      ok(
+        '112j After an On Attack trigger Rests an enemy Hire, the attack gets a fresh window: Simeon is offered before any damage',
+        !before && rested && offered && dmg === 0
+      );
+      if (offered) {
+        y = GQ.act(y, { t: 'activate', id: S.id, ab: 'simeon', targets: { t1: c2.id } });
+        y = drain(y);
+      }
+      ok(
+        '112k Simeon used in that window: the cost-2 Hire is Rested, the draw happens, and the attack then goes ahead',
+        offered && y.players[0].bg.find(c => c.id === c2.id).rested && !y.fx.win
+      );
+    }
   }
   {
     /* 113: Stratos Colossus ST02-010 */
