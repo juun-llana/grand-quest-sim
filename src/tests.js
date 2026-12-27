@@ -3423,6 +3423,21 @@ function runTests() {
         );
       }
       {
+        const { x, A, D, P } = mkP2(1100, 800, { rested: true });
+        D.cap = true;
+        const y = GQ.act(x, { t: 'attack', id: A.id, target: D.id });
+        let thrown = false;
+        try {
+          GQ.act(y, { t: 'activate', id: P.id, ab: 'play', targets: {} });
+        } catch (e) {
+          thrown = true;
+        }
+        ok(
+          '76b2 Blazing Parry cannot protect a Captain, even Descended in the Battleground (a Captain is not a Hire for card effects): not offered, playing it is refused',
+          !GQ.legalResp(y, 1).some(r => r.id === P.id) && thrown
+        );
+      }
+      {
         const { x, A, D, P } = mkP2(1100, 800, { blk: true, rested: true });
         let y = GQ.act(x, { t: 'attack', id: A.id, target: D.id });
         const lg = GQ.legalResp(y, 1).some(r => r.id === P.id);

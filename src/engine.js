@@ -2154,7 +2154,8 @@ const GQ = (() => {
     if (!af || pi === s.cur || s.fx.ask || w.resp) return null;
     if (af.k === 'attackHire') {
       const f = tryFind(s, af.target);
-      return f && f.z === 'bg' && f.pi === pi && f.c.type === 'hire' ? f : null;
+      /* a Captain is never a Hire for card effects, even Descended in the Battleground */
+      return f && f.z === 'bg' && f.pi === pi && f.c.type === 'hire' && !f.c.cap ? f : null;
     }
     return null;
   }

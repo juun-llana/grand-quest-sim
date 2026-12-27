@@ -70,7 +70,7 @@ const NOTES = {
     '`attack` trigger, optional, may choose itself; Captains cannot be chosen.',
   ],
   'ST01-013': [
-    'Timing `counter`: playable only by the defending player, only on a Hire attack, only while the attack is still the last thing to happen (before a Blocker blocks or any other response is played). Not playable on an attack against a Destination.',
+    'Timing `counter`: playable only by the defending player, only on a Hire attack, only while the attack is still the last thing to happen (before a Blocker blocks or any other response is played). Not playable on an attack against a Destination, nor when the attacked card is a Captain (a Captain, even Descended in the Battleground, is never a Hire for card effects).',
     '`strength` with `until:"battle"`, target `defender` (stored in `c.bb`): the bonus ends after the battle damage, so the Hire can still be destroyed afterwards. AI plays it only when the +500 makes its Hire kill an attacker it would not otherwise kill.',
   ],
   'ST01-014': [
