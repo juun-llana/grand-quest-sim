@@ -76,7 +76,7 @@ function landFace(c) {
   const k = artKeys(c).find(x => ART.map[x]),
     dis = c.cap ? (c.flipped ? c.backName : c.frontName) || c.name : c.name;
   if (k)
-    return `<div class="gcard"><img class="art" alt="${esc(dis)}" src="${ART.map[k]}">${errataH(c)}</div>`;
+    return `<div class="gcard"><img class="art" alt="${esc(dis)}" src="${artSrc(k)}">${errataH(c)}</div>`;
   const stats =
     c.type === 'hire' || c.type === 'destination' || (c.cap && c.flipped)
       ? `<span>${c.str}</span>`
@@ -280,7 +280,7 @@ const landFanHtml = f =>
   `<div class="fan fan-${f}" aria-hidden="true">${LAND_FAC[f].fan
     .map(
       (k, i) =>
-        `<div class="fc fc${i}"><div class="fci tilt">${ART.map[k] ? `<img alt="" draggable="false" src="${ART.map[k]}">` : '<div class="gcard noart"></div>'}<span class="foil"></span></div></div>`
+        `<div class="fc fc${i}"><div class="fci tilt">${ART.map[k] ? `<img alt="" draggable="false" src="${artSrc(k)}">` : '<div class="gcard noart"></div>'}<span class="foil"></span></div></div>`
     )
     .join('')}</div>`;
 const SVG_SWORDS =

@@ -1,6 +1,26 @@
 // CARD ART. Built-in art lives in art-data.js (base64). Art you add yourself is stored in this browser (IndexedDB).
 // An image whose file name matches a card name (lava-bat.png) is used for that card.
 
+// The address to put in <img src> for art key k. Built-in art is a long data: address; each redraw would send
+// megabytes of it back to the browser, so it is turned into a short blob: address once and reused.
+const ART_BLOB = {};
+function artSrc(k) {
+  const u = ART.map[k];
+  if (!u || u.slice(0, 5) !== 'data:' || !window.URL || !URL.createObjectURL) return u;
+  const c = ART_BLOB[k];
+  if (c && c.u === u) return c.b;
+  try {
+    const i = u.indexOf(','),
+      bin = atob(u.slice(i + 1)),
+      a = new Uint8Array(bin.length);
+    for (let j = 0; j < bin.length; j++) a[j] = bin.charCodeAt(j);
+    const b = URL.createObjectURL(new Blob([a], { type: u.slice(5, u.indexOf(';')) }));
+    ART_BLOB[k] = { u, b };
+    return b;
+  } catch (e) {
+    return u;
+  }
+}
 // Card art for key k loaded: show it and hide the placeholder.
 function ARTOK(k, el) {
   if (!ART.ok.has(k)) {

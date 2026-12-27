@@ -6369,6 +6369,15 @@ body.mk {
   --mk-violet: 142, 108, 255;
   --mk-pod: rgba(18, 22, 40, 0.5);
   --mk-r: 26px;
+  background: #070913;
+}
+body.mk::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transform: translateZ(0);
   background:
     radial-gradient(1.2px 1.2px at 12% 18%, rgba(255, 255, 255, 0.55), transparent 60%),
     radial-gradient(1px 1px at 33% 72%, rgba(255, 255, 255, 0.4), transparent 60%),
@@ -6380,18 +6389,6 @@ body.mk {
     radial-gradient(ellipse 70% 46% at 90% 0%, rgba(var(--mk-ember), 0.24), transparent 70%),
     radial-gradient(ellipse 50% 40% at 50% 50%, rgba(var(--mk-violet), 0.12), transparent 75%),
     linear-gradient(180deg, #0b0c1c 0%, #070913 60%, #05060d 100%);
-  background-attachment: fixed;
-}
-body.mk::before {
-  content: '';
-  position: fixed;
-  inset: -20%;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(40% 30% at 20% 30%, rgba(var(--mk-violet), 0.1), transparent 70%),
-    radial-gradient(36% 28% at 80% 70%, rgba(var(--mk-gale), 0.07), transparent 70%);
-  animation: mkdrift 38s ease-in-out infinite alternate;
 }
 @keyframes mkdrift {
   to {
@@ -7027,6 +7024,37 @@ body.mk .dkt,
 body.mk .dkt .dkart,
 body.mk .opc {
   transition: none;
+}
+
+/* performance: cheaper shadows on the big panels (they repaint on every AI move) */
+body.mk .side {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+body.mk .side.cur {
+  box-shadow:
+    0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+body.mk .zone {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+body.mk .field {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+body.mk .side.cur .field {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.6);
+}
+body.mk .mid {
+  box-shadow: 0 0 0 1px rgba(255, 226, 140, 0.18);
+}
+body.mk .mid::before {
+  filter: none;
+  box-shadow: none;
+}
+body.mk .dest .hp .fl,
+body.mk .side.dk-red .dest .hp .fl,
+body.mk .side.dk-yellow .dest .hp .fl {
+  box-shadow: none;
 }
 </style></head><body>
 <div id="pv" aria-hidden="true"></div>
@@ -19528,7 +19556,7 @@ const artKeys = c => {
   return c.flipped ? l.map(x => x + '-descended').concat(l) : l;
 };
 function artFor(keys) {
-  for (const k of keys) if (ART.map[k]) return { k, src: ART.map[k], ok: true };
+  for (const k of keys) if (ART.map[k]) return { k, src: artSrc(k), ok: true };
   for (const k of keys)
     if (!ART.miss.has(k)) return { k, src: 'art/' + k + '.png', ok: ART.ok.has(k) };
   return null;
@@ -19626,6 +19654,26 @@ function errataH(c) {
 // CARD ART. Built-in art lives in art-data.js (base64). Art you add yourself is stored in this browser (IndexedDB).
 // An image whose file name matches a card name (lava-bat.png) is used for that card.
 
+// The address to put in <img src> for art key k. Built-in art is a long data: address; each redraw would send
+// megabytes of it back to the browser, so it is turned into a short blob: address once and reused.
+const ART_BLOB = {};
+function artSrc(k) {
+  const u = ART.map[k];
+  if (!u || u.slice(0, 5) !== 'data:' || !window.URL || !URL.createObjectURL) return u;
+  const c = ART_BLOB[k];
+  if (c && c.u === u) return c.b;
+  try {
+    const i = u.indexOf(','),
+      bin = atob(u.slice(i + 1)),
+      a = new Uint8Array(bin.length);
+    for (let j = 0; j < bin.length; j++) a[j] = bin.charCodeAt(j);
+    const b = URL.createObjectURL(new Blob([a], { type: u.slice(5, u.indexOf(';')) }));
+    ART_BLOB[k] = { u, b };
+    return b;
+  } catch (e) {
+    return u;
+  }
+}
 // Card art for key k loaded: show it and hide the placeholder.
 function ARTOK(k, el) {
   if (!ART.ok.has(k)) {
@@ -23491,7 +23539,7 @@ function landFace(c) {
   const k = artKeys(c).find(x => ART.map[x]),
     dis = c.cap ? (c.flipped ? c.backName : c.frontName) || c.name : c.name;
   if (k)
-    return `<div class="gcard"><img class="art" alt="${esc(dis)}" src="${ART.map[k]}">${errataH(c)}</div>`;
+    return `<div class="gcard"><img class="art" alt="${esc(dis)}" src="${artSrc(k)}">${errataH(c)}</div>`;
   const stats =
     c.type === 'hire' || c.type === 'destination' || (c.cap && c.flipped)
       ? `<span>${c.str}</span>`
@@ -23695,7 +23743,7 @@ const landFanHtml = f =>
   `<div class="fan fan-${f}" aria-hidden="true">${LAND_FAC[f].fan
     .map(
       (k, i) =>
-        `<div class="fc fc${i}"><div class="fci tilt">${ART.map[k] ? `<img alt="" draggable="false" src="${ART.map[k]}">` : '<div class="gcard noart"></div>'}<span class="foil"></span></div></div>`
+        `<div class="fc fc${i}"><div class="fci tilt">${ART.map[k] ? `<img alt="" draggable="false" src="${artSrc(k)}">` : '<div class="gcard noart"></div>'}<span class="foil"></span></div></div>`
     )
     .join('')}</div>`;
 const SVG_SWORDS =

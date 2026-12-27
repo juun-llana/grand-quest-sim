@@ -82,7 +82,7 @@ const artKeys = c => {
   return c.flipped ? l.map(x => x + '-descended').concat(l) : l;
 };
 function artFor(keys) {
-  for (const k of keys) if (ART.map[k]) return { k, src: ART.map[k], ok: true };
+  for (const k of keys) if (ART.map[k]) return { k, src: artSrc(k), ok: true };
   for (const k of keys)
     if (!ART.miss.has(k)) return { k, src: 'art/' + k + '.png', ok: ART.ok.has(k) };
   return null;
