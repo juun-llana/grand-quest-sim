@@ -75,7 +75,16 @@ The Captain's hover preview has a Flip button (on a phone, it is in the Captain'
 
 ## Testing the AI
 
-`node tools/match.js N seed A B` plays N games between two AIs (seats alternate) and prints wins with a 95% interval. AI names: `std`, `aggro`, `s2:K:margin` (the Smart AI: K guessed worlds per move), plus the old `smart` and `mc`/`wr` search experiments. Run two copies for the two CPU cores. The Smart AI picks its next move by playing each candidate out to the end of the game against sampled hidden cards, then replans after every action. It wins about 78% against Standard and 86% against Aggressive. The older whole-turn search (`aiSearch`) lost to Standard because it committed to a fixed plan for the whole turn; it is kept only for its tests.
+`node tools/match.js N seed A B` plays N games between two AIs (seats alternate) and prints wins with a 95% interval. AI names: `std`, `aggro`, `s2:K:margin` (the Smart AI: K guessed worlds per move), `sage:K:K1:caution` (the Sage AI, see below), plus the old `smart` and `mc`/`wr` search experiments. Run two copies for the two CPU cores. The Smart AI picks its next move by playing each candidate out to the end of the game against sampled hidden cards, then replans after every action. It wins about 78% against Standard and 86% against Aggressive. The older whole-turn search (`aiSearch`) lost to Standard because it committed to a fixed plan for the whole turn; it is kept only for its tests.
+
+## The Sage AI
+
+Sage is Smart plus two things (`aiSage` in `src/engine.js`). Pick it in New game > AI strength; it is off by default.
+
+1. **It guesses your deck.** Every deck it has heard of is a guess: the decks of the game plus `src/metadecks.json`. Each guess is scored by how well it explains the cards you have shown (field, Keep, discard, exile), so after two or three cards it is nearly sure. It deals your unseen cards from the guessed deck into an imagined hand and library; it never reads your real hand or library.
+2. **It checks your threats.** For each card that could hurt it (a removal, damage, Rest, a Swift pump, a Counter Attack, an On Recruit removal) and that you can pay for, it knows the chance you hold it. For its best few moves it plays the turn through in a world where you really hold that card, and marks the move down by the worst threat (weighted by its chance) and by the average threat. `caution` (default 1) sets how big the mark-down is; 0 turns the check off.
+
+The page cannot read the deck database (it is admin-only, and the admin token must never be in the page). To teach Sage the decks people really play: `node tools/deckstats.js export decks.ndjson`, then `node tools/metadecks.js decks.ndjson 40`, then ship. The two built-in decks are always known.
 
 ## Game logs and analysis
 

@@ -1107,34 +1107,35 @@ const GQ = (() => {
   const deckOf = (s, o) =>
     s.cfg.decks[s.cfg.deckSel[o]] || s.cfg.decks.mordanis || Object.values(s.cfg.decks)[0];
   // Builds and shuffles a seat's starting library: every card in their deck list except the Captain.
+  // One real card (a fresh copy with its rules text attached) built from a deck entry. Used for a starting library and by the Sage AI to imagine cards it has not seen.
+  function mkEntry(s, o, e) {
+    return fxAttach(
+      s,
+      mk(
+        s,
+        o,
+        e.name,
+        e.cost,
+        e.str || 0,
+        e.type || 'hire',
+        s.cfg.tpScale *
+          (s.cfg.flatTp && (e.type || 'hire') === 'hire'
+            ? 1
+            : e.tp === undefined
+              ? s.cfg.tpRound === 'floor'
+                ? Math.floor(e.cost / s.cfg.tpDiv)
+                : Math.ceil(e.cost / s.cfg.tpDiv)
+              : e.tp),
+        e.blk
+      ),
+      e
+    );
+  }
   function starter(s, o) {
     const d = [];
     deckOf(s, o).forEach(e => {
       if (e.cap) return;
-      for (let i = 0; i < e.n; i++)
-        d.push(
-          fxAttach(
-            s,
-            mk(
-              s,
-              o,
-              e.name,
-              e.cost,
-              e.str || 0,
-              e.type || 'hire',
-              s.cfg.tpScale *
-                (s.cfg.flatTp && (e.type || 'hire') === 'hire'
-                  ? 1
-                  : e.tp === undefined
-                    ? s.cfg.tpRound === 'floor'
-                      ? Math.floor(e.cost / s.cfg.tpDiv)
-                      : Math.ceil(e.cost / s.cfg.tpDiv)
-                    : e.tp),
-              e.blk
-            ),
-            e
-          )
-        );
+      for (let i = 0; i < e.n; i++) d.push(mkEntry(s, o, e));
     });
     return shuffle(d);
   }
@@ -5053,6 +5054,364 @@ const GQ = (() => {
     return A[b];
   }
 
+  /* ===== 7b. SAGE AI: reads the opponent's deck, then plans around the card that would hurt most =====
+     1. BELIEF. The opponent's deck is not known. Every deck the AI has heard of (the decks of this game plus the bundled list of popular decklists, o.decks) is a
+        guess. Each guess is scored by how well it explains the cards the opponent has shown (on the field, in the Keep, in the discard, exiled): a deck that has all
+        of them, and several copies of them, is far more likely than one that is missing one. The result is a probability for each deck. It never looks at the
+        opponent's real hand or library.
+     2. WORLDS. The unseen cards of a guessed deck are dealt into an imagined opponent hand and library, so each imagined world has a real hand the Standard AI can play.
+     3. THREATS. For every card the opponent could still hold that can hurt (it destroys, damages, Rests, shrinks or pumps, a Swift or Counter Attack, an On Recruit
+        removal) and that they can pay for, the AI knows the chance it is in their hand now. For each of the best few moves it plays the turn through in a world where
+        the opponent really holds that card, and sees how much worse the position gets. A move is marked down by how bad the worst probability-weighted threat is plus
+        how bad the threats are on average. The size of the mark-down is o.caution. ---- */
+  const DISRUPT = new Set([
+    'destroy',
+    'damage',
+    'rest',
+    'exile',
+    'bounce',
+    'redirect',
+    'noDamage',
+    'noAttack',
+    'freeze',
+    'strength',
+    'recover',
+  ]);
+  function opsIn(x, out) {
+    if (Array.isArray(x)) x.forEach(v => opsIn(v, out));
+    else if (x && typeof x === 'object') {
+      if (typeof x.op === 'string') out.add(x.op);
+      Object.keys(x).forEach(k => opsIn(x[k], out));
+    }
+    return out;
+  }
+  /* How a card could hurt the opponent: 'now' = it can be played during my turn (Swift / Counter Attack), 'main' = it hurts on their own turn, '' = it does not look like a threat. */
+  const threatClass = e => {
+    if (!e || e.cap) return '';
+    const parts = [];
+    (e.ab || []).forEach(a => parts.push([a.timing, a.effect, a.kind]));
+    if (e.eff) parts.push([e.timing || 'main', e.eff, 'activated']);
+    let cls = '';
+    for (const [tm, eff, kind] of parts) {
+      const ops = opsIn(eff, new Set());
+      if (![...ops].some(o => DISRUPT.has(o))) continue;
+      if (kind === 'passive') continue;
+      if (tm === 'swift' || tm === 'counter') return 'now';
+      cls = 'main';
+    }
+    return cls;
+  };
+  // Every deck the AI has heard of, as { w, captain, cards: { no: copies } }.
+  function knownDecks(s, o) {
+    const out = [];
+    Object.keys(s.cfg.decks || {}).forEach(k => {
+      const cards = {};
+      let captain = null;
+      (s.cfg.decks[k] || []).forEach(e => {
+        if (e.cap) captain = e.no || captain;
+        else if (e.no && e.n) cards[e.no] = (cards[e.no] || 0) + e.n;
+      });
+      if (Object.keys(cards).length) out.push({ w: 1, captain, cards });
+    });
+    ((o && o.decks) || []).forEach(d => {
+      if (d && d.cards && Object.keys(d.cards).length)
+        out.push({ w: d.w > 0 ? d.w : 1, captain: d.captain || null, cards: d.cards });
+    });
+    /* the same decklist twice (a preset that was also sent to the database) counts once, with the larger weight */
+    const seenKey = new Map();
+    out.forEach(d => {
+      const key =
+        (d.captain || '') +
+        '|' +
+        Object.keys(d.cards)
+          .sort()
+          .map(n => n + 'x' + d.cards[n])
+          .join(',');
+      const prev = seenKey.get(key);
+      if (!prev || d.w > prev.w) seenKey.set(key, d);
+    });
+    return [...seenKey.values()];
+  }
+  const lnC = (n, k) => {
+    if (k < 0 || k > n) return -Infinity;
+    let r = 0;
+    for (let i = 0; i < k; i++) r += Math.log((n - i) / (i + 1));
+    return r;
+  };
+  /* What the AI knows about seat `opp`: the cards it has shown, and a probability for each deck guess. null if it cannot reason about the opponent (a card without a number). */
+  function beliefOf(s, opp, o) {
+    const p = s.players[opp],
+      seen = {};
+    let bad = false;
+    ['bg', 'camp', 'keep', 'discard', 'exile'].forEach(z =>
+      p[z].forEach(c => {
+        if (c.cap || c.type === 'crystal') return;
+        if (!c.no) bad = true;
+        else seen[c.no] = (seen[c.no] || 0) + 1;
+      })
+    );
+    if (bad) return null;
+    const cap = (p.capz.concat(p.bg).find(c => c.cap) || {}).no || null,
+      decks = knownDecks(s, o);
+    if (!decks.length) return null;
+    const lw = decks.map(d => {
+      let l = Math.log(d.w);
+      Object.keys(seen).forEach(no => {
+        const n = d.cards[no] || 0;
+        l += n >= seen[no] ? lnC(n, seen[no]) : Math.log(1e-3) * (seen[no] - n);
+      });
+      if (cap && d.captain && d.captain !== cap) l += Math.log(1e-3);
+      return l;
+    });
+    const mx = Math.max(...lw),
+      ps = lw.map(l => Math.exp(l - mx)),
+      tot = ps.reduce((a, b) => a + b, 0);
+    const need = p.hand.length + p.deck.length;
+    const guess = decks.map((d, i) => {
+      const pool = [];
+      Object.keys(d.cards).forEach(no => {
+        const left = d.cards[no] - (seen[no] || 0);
+        for (let k = 0; k < left; k++) pool.push(no);
+      });
+      return { p: ps[i] / tot, pool, d };
+    });
+    return { seat: opp, seen, guess, need, hand: p.hand.length };
+  }
+  const drawFromBelief = b => {
+    let r = Math.random(),
+      g = b.guess[b.guess.length - 1];
+    for (const x of b.guess) {
+      r -= x.p;
+      if (r <= 0) {
+        g = x;
+        break;
+      }
+    }
+    return g;
+  };
+  /* An imagined world: my own library shuffled, the opponent's hand and library dealt from an imagined deck. forceNo puts that card in the opponent's hand. null if the imagined deck cannot fill the opponent's zones. */
+  function beliefWorld(st, seat, b, forceNo) {
+    const s2 = clone(st),
+      opp = b.seat;
+    shuffle(s2.players[seat].deck);
+    let g = drawFromBelief(b);
+    if (forceNo && !g.pool.includes(forceNo)) {
+      const alt = b.guess.filter(x => x.pool.includes(forceNo));
+      if (!alt.length) return null;
+      const tot = alt.reduce((a, x) => a + x.p, 0) || 1;
+      let r = Math.random() * tot;
+      g = alt[alt.length - 1];
+      for (const x of alt) {
+        r -= x.p;
+        if (r <= 0) {
+          g = x;
+          break;
+        }
+      }
+    }
+    let pool = shuffle(g.pool.slice());
+    if (pool.length < b.need) return null;
+    pool = pool.slice(0, b.need);
+    if (forceNo) {
+      const at = pool.indexOf(forceNo);
+      if (at >= b.hand) {
+        const j = Math.floor(Math.random() * b.hand);
+        [pool[j], pool[at]] = [pool[at], pool[j]];
+      }
+    }
+    const P = s2.players[opp],
+      mkc = no => {
+        const e = CARD[no];
+        return e ? mkEntry(s2, opp, e) : null;
+      };
+    const cards = pool.map(mkc);
+    if (cards.some(c => !c)) return null;
+    P.hand = cards.slice(0, b.hand);
+    P.deck = cards.slice(b.hand);
+    return s2;
+  }
+  /* The cards that could hurt me, with the chance each is in the opponent's hand right now: [{ no, p, cls }], most likely first. They must be payable: a Swift / Counter Attack card with the Crystals they have ready now, a Main card with every Crystal they have plus the one they will charge. */
+  function threatsOf(s, b, T) {
+    const P = s.players[b.seat],
+      ready = P.keep.filter(c => !c.rested).length,
+      all = P.keep.length + 1;
+    const pr = {};
+    b.guess.forEach(g => {
+      const cnt = {};
+      g.pool.forEach(no => (cnt[no] = (cnt[no] || 0) + 1));
+      const m = g.pool.length,
+        k = Math.min(b.hand, m);
+      Object.keys(cnt).forEach(no => {
+        let miss = 1;
+        for (let i = 0; i < k; i++) miss *= Math.max(0, m - cnt[no] - i) / (m - i);
+        pr[no] = (pr[no] || 0) + g.p * (1 - miss);
+      });
+    });
+    const out = [];
+    Object.keys(pr).forEach(no => {
+      const e = CARD[no],
+        cls = threatClass(e);
+      if (!cls || pr[no] < 0.02) return;
+      const cost = e.cost || 0;
+      if (cost > (cls === 'now' ? ready : all)) return;
+      out.push({ no, p: Math.min(1, pr[no]), cls });
+    });
+    return out.sort((x, y) => y.p - x.p).slice(0, T);
+  }
+  let sageLast = null; // what the Sage AI weighed on its last move (for tests and tuning)
+  function aiSage(s, seat, o) {
+    o = o || {};
+    if (
+      s.winner !== null ||
+      s.pending ||
+      s.fx.ask ||
+      s.fx.win ||
+      s.cur !== seat ||
+      s.phase !== 'main'
+    )
+      return null;
+    const b = beliefOf(s, 1 - seat, o);
+    if (!b || b.guess.every(g => g.pool.length < b.need)) return aiSearch2(s, seat, o);
+    const K = o.K || 6,
+      K1 = o.K1 || 5,
+      cap = o.cap || 700,
+      keep = o.keep || 3,
+      caution = o.caution === undefined ? 1 : o.caution,
+      lam = o.lam === undefined ? 0.5 : o.lam,
+      bl = o.blend === undefined ? 0.35 : o.blend,
+      mg = o.margin === undefined ? 0 : o.margin;
+    if (memo && memo.lethal && memo.gid === s.gid && memo.turn === s.turn && memo.seat === seat) {
+      const a = memo.acts[memo.i];
+      if (a && memo.ll <= s.log.length) {
+        try {
+          act(s, a);
+          memo.i++;
+          memo.ll = s.log.length;
+          return a;
+        } catch (e) {}
+      }
+      memo = null;
+    }
+    const r = aiH(s, seat, { cands: true, N: o.N || 4, guard: true });
+    if (!r || !r.cands) return r;
+    if (!o.nolethal) {
+      const L = lethal(s, seat);
+      if (L && L.length) {
+        memo = { gid: s.gid, turn: s.turn, seat, acts: L, i: 1, ll: s.log.length, lethal: true };
+        return L[0];
+      }
+    }
+    const best = aiH(s, seat),
+      seen = new Set(),
+      A = [];
+    const add = a => {
+      const k = JSON.stringify(a);
+      if (a && !seen.has(k)) {
+        seen.add(k);
+        A.push(a);
+      }
+    };
+    add(best);
+    for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
+    if (A.length < 2) return best;
+    const world = f => {
+      for (let t = 0; t < 4; t++) {
+        const w = beliefWorld(s, seat, b, f);
+        if (w) return w;
+      }
+      return determ(s, seat);
+    };
+    const value = (base, a) => {
+      let st = clone(base);
+      try {
+        st = act(st, a, true);
+      } catch (e) {
+        return null;
+      }
+      st = rolloutTo(st, s.turn + 2, cap);
+      return st.winner === null ? evalPos(st, seat, o.q) : st.winner === seat ? 1 : 0;
+    };
+    /* screen every candidate on imagined worlds with the cheap position score */
+    const ev = A.map(() => 0),
+      ok = A.map(() => true);
+    for (let k = 0; k < K1; k++) {
+      const base = world();
+      A.forEach((a, i) => {
+        const v = value(base, a);
+        if (v === null) ok[i] = false;
+        else ev[i] += v / K1;
+      });
+    }
+    let idx = A.map((_, i) => i)
+      .filter(i => ok[i])
+      .sort((x, y) => ev[y] - ev[x])
+      .slice(0, keep);
+    if (ok[0] && !idx.includes(0)) idx.push(0);
+    if (!idx.length) return best;
+    /* the threat check: play each finalist against every card that could hurt, held in the opponent's hand */
+    const thr = threatsOf(s, b, o.T || 6),
+      risk = A.map(() => 0);
+    const worst = A.map(() => 0),
+      sum = A.map(() => 0);
+    thr.forEach(t => {
+      const base = world(t.no);
+      idx.forEach(i => {
+        const v = value(base, A[i]);
+        if (v === null) return;
+        const loss = t.p * Math.max(0, ev[i] - v);
+        sum[i] += loss;
+        worst[i] = Math.max(worst[i], loss);
+      });
+    });
+    idx.forEach(i => (risk[i] = lam * worst[i] + (1 - lam) * sum[i]));
+    /* then play the finalists out to the end of the game on imagined worlds and blend the three scores */
+    const sc = A.map(() => 0);
+    for (let k = 0; k < K; k++) {
+      const base = world();
+      idx.forEach(i => {
+        let st = clone(base);
+        try {
+          st = act(st, A[i], true);
+        } catch (e) {
+          sc[i] -= 1e3;
+          return;
+        }
+        st = rollout(st, seat, cap);
+        sc[i] += st.winner === null ? 0.5 : st.winner === seat ? 1 : 0;
+      });
+    }
+    let pick = idx[0],
+      bv = -Infinity,
+      pick0 = idx[0],
+      bv0 = -Infinity;
+    idx.forEach(i => {
+      const base = (1 - bl) * (sc[i] / K) + bl * ev[i] + (i === 0 ? mg / K : 0),
+        v = base - caution * risk[i];
+      if (v > bv) {
+        bv = v;
+        pick = i;
+      }
+      if (base > bv0) {
+        bv0 = base;
+        pick0 = i;
+      }
+    });
+    sageLast = {
+      moves: idx.map(i => ({
+        a: A[i],
+        ev: ev[i],
+        full: sc[i] / K,
+        risk: risk[i],
+        worst: worst[i],
+      })),
+      threats: thr,
+      pick: A[pick],
+      pickWithoutThreats: A[pick0],
+      changed: pick !== pick0,
+    };
+    return A[pick];
+  }
+
   /* ===== 8. GAME RECORD (for the log download and the analysis script) ===== */
   /* Turns a finished (or running) game into one plain JSON record: who played, with which deck, who went first, who won and how, the final numbers, a list of structured events read from the log (recruits, charges, attacks, breaches, effects, mulligans) with card numbers, and the raw log lines. meta comes from the UI: { mode, control: [..], endedAt, build }. Names are matched from the start of each log line, so custom player names work; two players with the same name leave the seat of their events unknown (null). */
   function record(s, meta) {
@@ -5214,15 +5573,23 @@ const GQ = (() => {
           : null
         : s.fx.ask || s.fx.win
           ? fxAI(s, seat)
-          : o && o.s2
-            ? aiSearch2(s, seat, o) || aiH(s, seat)
-            : o && o.search
-              ? aiSearch(s, seat, o)
-              : o && o.aggro
-                ? aiAggro(s, seat)
-                : aiH(s, seat),
+          : o && o.sage
+            ? aiSage(s, seat, o) || aiH(s, seat)
+            : o && o.s2
+              ? aiSearch2(s, seat, o) || aiH(s, seat)
+              : o && o.search
+                ? aiSearch(s, seat, o)
+                : o && o.aggro
+                  ? aiAggro(s, seat)
+                  : aiH(s, seat),
     aiSearch,
     aiAggro,
+    aiSage,
+    sageLast: () => sageLast,
+    beliefOf,
+    threatsOf,
+    beliefWorld,
+    mkEntry,
     featOf,
     evalPos,
   };

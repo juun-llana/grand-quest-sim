@@ -5908,5 +5908,115 @@ function runTests() {
       );
     }
   }
+  {
+    /* 130: Sage AI: reads the opponent's deck from the cards it has shown, and checks the cards that could hurt */
+    const mkG = () => {
+      let g = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'], mulligan: false });
+      return g;
+    };
+    const showRed = (g, nos) => {
+      const P = g.players[1];
+      nos.forEach(no => {
+        /* the card really comes out of the hand or library, as it would in play */
+        const z = P.deck.some(c => c.no === no) ? P.deck : P.hand;
+        const at = z.findIndex(c => c.no === no);
+        P.bg.push(at >= 0 ? z.splice(at, 1)[0] : GQ.mkEntry(g, 1, GQ.CARD[no]));
+      });
+      return g;
+    };
+    {
+      const g = showRed(mkG(), ['ST01-004', 'ST01-003', 'ST01-012']);
+      const b = GQ.beliefOf(g, 1, {});
+      const top = b.guess.slice().sort((x, y) => y.p - x.p)[0];
+      ok(
+        '130a Belief: after three Mordanis cards are shown, the red deck is far the most likely guess and the yellow deck almost impossible',
+        b.guess.length === 2 &&
+          top.p > 0.99 &&
+          top.d.captain === 'ST01-001' &&
+          b.guess.some(x => x.d.captain === 'ST02-001' && x.p < 0.01)
+      );
+      /* no peeking: the imagined hand and library together are exactly the guessed deck minus the shown cards, whatever the opponent really holds */
+      const w = GQ.beliefWorld(g, 0, b);
+      const cnt = {};
+      w.players[1].hand.concat(w.players[1].deck).forEach(c => (cnt[c.no] = (cnt[c.no] || 0) + 1));
+      const want = {};
+      Object.keys(top.d.cards).forEach(no => {
+        const left = top.d.cards[no] - (b.seen[no] || 0);
+        if (left) want[no] = left;
+      });
+      const same =
+        Object.keys(want).length === Object.keys(cnt).length &&
+        Object.keys(want).every(no => want[no] === cnt[no]);
+      ok(
+        '130b Imagined worlds: the opponent hand and library are dealt from the guessed deck minus the shown cards (sizes unchanged, no card ids from the real hand)',
+        same &&
+          w.players[1].hand.length === g.players[1].hand.length &&
+          w.players[1].deck.length === g.players[1].deck.length &&
+          w.players[1].hand.every(c => !g.players[1].hand.some(r => r.id === c.id))
+      );
+      /* forcing a card puts it in the hand */
+      const w2 = GQ.beliefWorld(g, 0, b, 'ST01-016');
+      ok(
+        '130c A forced threat card (Lava Slide) is in the imagined opponent hand',
+        !!w2 && w2.players[1].hand.some(c => c.no === 'ST01-016')
+      );
+    }
+    {
+      /* threats: a Swift / Counter Attack card only counts when the opponent has the Crystals ready for it NOW */
+      const g = showRed(mkG(), ['ST01-004']);
+      const P = g.players[1];
+      P.keep = [];
+      for (let i = 0; i < 4; i++) {
+        const c = GQ.mk(g, 1, 'Crystal', 0, 0, 'crystal');
+        c.rested = true;
+        P.keep.push(c);
+      }
+      const b = GQ.beliefOf(g, 1, {});
+      const none = GQ.threatsOf(g, b, 20).filter(t => t.cls === 'now');
+      P.keep.forEach(c => (c.rested = false));
+      const some = GQ.threatsOf(g, b, 20).filter(t => t.cls === 'now');
+      const chance = some.find(t => t.no === 'ST01-013');
+      ok(
+        '130d Threats: a Swift / Counter Attack card is a threat only with Crystals ready now (Blazing Parry appears with ready Crystals, with a chance between 0 and 1)',
+        none.length === 0 && !!chance && chance.p > 0 && chance.p < 1
+      );
+    }
+    {
+      /* an unknown deck can be supplied (the bundled list): it becomes a third guess and wins when it explains what was shown */
+      const g = showRed(mkG(), ['ST01-004']);
+      const custom = { w: 5, captain: 'ST01-001', cards: { 'ST01-004': 30, 'ST01-003': 20 } };
+      const b = GQ.beliefOf(g, 1, { decks: [custom] });
+      ok(
+        '130e A deck from the bundled list is one more guess, and a deck with more copies of the shown card is more likely',
+        b.guess.length === 3 &&
+          b.guess.find(x => x.d.w === 5).p >
+            b.guess.find(x => x.d.captain === 'ST01-001' && x.d.w === 1).p
+      );
+    }
+    {
+      /* the AI plays: a legal action on the first move of a real game, and a whole turn without an error */
+      let g = mkG();
+      let n = 0,
+        bad = false;
+      while (g.winner === null && g.turn < 6 && n++ < 400) {
+        const sd = GQ.actor(g),
+          a = GQ.ai(g, sd, { sage: true, K: 2, K1: 2, N: 3, T: 3 });
+        if (!a) {
+          bad = true;
+          break;
+        }
+        try {
+          g = GQ.act(g, a);
+        } catch (e) {
+          bad = true;
+          break;
+        }
+      }
+      ok(
+        '130f Sage plays the opening turns of a real game with only legal actions',
+        !bad && g.turn >= 6
+      );
+    }
+  }
   return R.join('\n');
 }

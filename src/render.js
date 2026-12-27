@@ -520,7 +520,7 @@ function setupDlg() {
    ${MC('ai2', 'Watch AI vs AI', 'Two computer players play each other.', '')}
    ${MC('online', 'Online with a friend', 'Play over the internet with a room code.', `<div class="srow">${net}</div>`)}
   </div>
-  <div class="aisec ${aiOn ? '' : 'off'}" id="su-ai"><div class="mt2">AI strength</div><select id="su-lv" ${dis(aiOn)} aria-label="AI strength"><option value="smart" ${u.lv === 'smart' ? 'selected' : ''}>Smart: plays each candidate move out to the end of the game and picks the best (strongest, a second or so per move)</option><option value="standard" ${u.lv !== 'smart' && u.lv !== 'aggro' ? 'selected' : ''}>Standard: fast one-turn planner</option><option value="aggro" ${u.lv === 'aggro' ? 'selected' : ''}>Aggressive: swings with every Hire, every turn</option></select><span class="hint">Smart plays the next turns out against guesses of your hidden hand (it does not see your hand). Aggressive attacks with every Hire that can, except Hires whose effect Rests itself, and does not weigh trades.</span></div>
+  <div class="aisec ${aiOn ? '' : 'off'}" id="su-ai"><div class="mt2">AI strength</div><select id="su-lv" ${dis(aiOn)} aria-label="AI strength"><option value="smart" ${u.lv === 'smart' ? 'selected' : ''}>Smart: plays each candidate move out to the end of the game and picks the best (strongest, a second or so per move)</option><option value="sage" ${u.lv === 'sage' ? 'selected' : ''}>Sage: Smart, plus it reads your deck from the cards you show and plans around the card that would hurt most (slower)</option><option value="standard" ${u.lv !== 'smart' && u.lv !== 'aggro' && u.lv !== 'sage' ? 'selected' : ''}>Standard: fast one-turn planner</option><option value="aggro" ${u.lv === 'aggro' ? 'selected' : ''}>Aggressive: swings with every Hire, every turn</option></select><span class="hint">Smart plays the next turns out against guesses of your hidden hand (it does not see your hand). Sage also guesses which deck you play from the cards you reveal, then checks each of your cards that could hurt it (a removal, a Swift pump) before it commits. Aggressive attacks with every Hire that can, except Hires whose effect Rests itself, and does not weigh trades.</span></div>
  </div>
  <div class="supanel" data-supanel="rules" ${tab === 'rules' ? '' : 'hidden'}>
   <fieldset><legend>Winning and pacing</legend>
@@ -568,11 +568,13 @@ function confirmDlg() {
   const k = S.fx.ask;
   return `<div id="fxconfirm" role="alertdialog" aria-modal="true" aria-labelledby="fxc-t" aria-describedby="fxc-d"><div class="box"><h2 id="fxc-t">Activate effect?</h2><p id="fxc-n"><b>${esc(k.name)}</b></p><p id="fxc-d">${esc(k.text)}</p><div class="bar"><button class="pri" data-fxc="1">Yes</button><button data-fxc="0">No</button></div></div></div>`;
 }
-// Who controls each seat, for the game log: 'human', 'standard', 'smart', 'aggro' or 'remote' (the other player online).
+// Who controls each seat, for the game log: 'human', 'standard', 'smart', 'sage', 'aggro' or 'remote' (the other player online).
 function logControl(i) {
   if (NET.on) return i === NET.me ? 'human' : 'remote';
   if (!isAI(i)) return 'human';
-  return S.ai.lvl === 'standard' || S.ai.lvl === 'aggro' ? S.ai.lvl : 'smart';
+  return S.ai.lvl === 'standard' || S.ai.lvl === 'aggro' || S.ai.lvl === 'sage'
+    ? S.ai.lvl
+    : 'smart';
 }
 // The finished game as the JSON text of a log file (see GQ.record), plus a file name for it.
 function gameLog() {
@@ -689,7 +691,15 @@ const aiOpts = s =>
     ? undefined
     : s.ai.lvl === 'aggro'
       ? { aggro: true }
-      : { s2: true, K: 6, margin: 0, N: 4 };
+      : s.ai.lvl === 'sage'
+        ? {
+            sage: true,
+            K: 6,
+            K1: 5,
+            N: 4,
+            decks: (window.GQ_META_DECKS && window.GQ_META_DECKS.decks) || [],
+          }
+        : { s2: true, K: 6, margin: 0, N: 4 };
 // Is there a computer player in this game that this page plays for?
 const aiMaybe = () => !!S.ai && S.winner === null && S.ai.lvl !== 'remote' && (isAI(0) || isAI(1));
 // The computer's next action, or null if it is not the computer's move (computed here, on the page's thread).
