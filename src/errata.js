@@ -13,6 +13,53 @@
 const ERRATA = {
   'ST02-003': { str: 300 }, // Quickstep Scout: printed 400, errata 300
   'ST01-017': { cost: 2 }, // Lavalin Castle: printed 3, errata 2
+  // Ciradyn (yellow) art arrived with older numbers and wording; these lines bring each picture to the current card.
+  'ST02-005': {
+    text: '[Optional] [On Rest] When your cards\u2019 effects switch this hire to rest mode (including as a cost), choose 1 yellow hire in your Battleground: The chosen hire gets +200 strength until the end of this turn.',
+  }, // Klaudrake: new On Rest text
+  'ST02-006': {
+    cost: 2,
+    str: 400,
+    tp: 1,
+    text: '[Optional] [On Rest] When your cards\u2019 effects switch this hire to rest mode (including as a cost), choose 1 rested hire with a cost of 5 or less in your opponent\u2019s Battleground: The chosen hire does not switch to active mode during your opponent\u2019s next Ready Phase.',
+  }, // Thunder Roc: printed 3 / 700 / 2 TP, errata 2 / 400 / 1 TP
+  'ST02-007': { tp: 1 }, // Skylight Chariot: printed 2 TP, errata 1
+  'ST02-008': {
+    tp: 1,
+    text: '[Optional] [Once Per Turn] At the end of the battle that this card attacked a hire, rest a hire with a cost of 2 in your Battleground: Switch this card to active mode.',
+  }, // Skyfall Dragon: printed 2 TP, errata 1 TP and new text
+  'ST02-009': {
+    str: 900,
+    tp: 2,
+    text: '[Optional] [On Recruit] Choose 1 rested hire with a cost of 5 or less in your opponent\u2019s Battleground: Destroy the chosen hire.',
+  }, // Sunblade Knight: printed 1000 / 3 TP / cost 3 or less, errata 900 / 2 TP / cost 5 or less
+  'ST02-010': {
+    str: 1000,
+    text: "[Permanent] [Opponent's Turn] If there are 2 or more rested hires in your opponent's Battleground, this card has +200 strength.",
+  }, // Stratos Colossus: printed 1200 and +100, errata 1000 and +200
+  'ST02-011': {
+    cost: 6,
+    str: 1200,
+    text: "[Permanent] During your turn, this card has +100 strength for each rested card on your opponent's field.",
+  }, // Stratos Winguard: printed 4 / 1000, errata 6 / 1200 and your turn only
+  'ST02-012': {
+    str: 1100,
+    tp: 2,
+    text: '[Swift] [Once Per Turn] During a battle, if there is 1 or more rest mode hire in your opponent\u2019s battleground, rest 1 hire in your Battleground with a cost of 2. Choose up to 1 hire in your opponent\u2019s Battleground: Switch the chosen hire to rest mode. Then, if it is your turn, draw 1 card.',
+  }, // Stormlance Cavalier, Simeon: printed 1200 / 3 TP, errata 1100 / 2 TP and new text
+  'ST02-013': { name: 'Defend the Weak' }, // printed as Stratos Shield
+  'ST02-014': {
+    name: 'Revitalization',
+    cost: 1,
+    text: '[Swift] Choose 1 hire with a cost of 2 in your Battleground: Switch the chosen hire to active mode. It cannot attack during this turn. Then, draw 1 card.',
+  }, // printed as Force of the Wind, cost 2
+  'ST02-015': { cost: 5 }, // Giant Thunderstorm: printed 7, errata 5
+  'ST02-016': {
+    text: '[Main] Rest this card. Choose 1 hire in your Battleground: The chosen hire gets +100 strength until the end of the turn for each rested hire in your opponent\u2019s Battleground.',
+  }, // Stratos Castle: new Main effect (printed a Field passive)
+  'ST02-017': {
+    text: '[Equip 2] - Yellow hire.\n\n[Permanent] The equipped card has +300 strength.',
+  }, // Sunblade: printed +500, errata +300
 };
 
 // Where each printed field sits on the 450 x 629 image (left, top, width, height in %).
@@ -20,7 +67,7 @@ const ERR_AT = {
   cost: [3, 2, 12.9, 9.2],
   str: [74.4, 4.3, 20, 5.6],
   tp: [49.3, 93, 6.7, 4.8],
-  name: [10.4, 59.6, 70, 5.2],
+  name: [7.8, 59.6, 74, 5.2],
   trait: [4, 64.9, 72, 3.5],
   text: [6, 68.7, 88, 22.2],
 };
