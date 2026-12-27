@@ -223,8 +223,7 @@ button.pri:hover:not(:disabled) {
 
 /* ---- cards on the table ---- */
 .slot .card {
-  transition:
-    box-shadow 0.16s;
+  transition: box-shadow 0.16s;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
 }
 .slot:hover .card {

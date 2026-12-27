@@ -77,11 +77,6 @@ const cardH = (c, key, big) => {
       : '';
   return `<div class="${cls.join(' ')}" ${A(c, key)} title="${esc(c.name)} · ${c.id}">${peeks}<div class="card ${colc} t-${cap ? 'cap' : c.type}">${art ? `<img class="art" alt="" draggable="false" src="${art.src}" onload="ARTOK('${art.k}',this)" onerror="ARTMISS('${art.k}',this)">${errataH(c)}` : ''}${frame}</div>${ov}${meds}</div>`;
 };
-// A pile of face-down cards with a count (deck, Wayside).
-const pileH = n => {
-  const a = artFor(['card-back']);
-  return `<div class="slot back${a && a.ok ? ' hasart' : ''}" aria-hidden="true"><div class="card back">${a ? `<img class="art" alt="" src="${a.src}" onload="ARTOK('${a.k}',this)" onerror="ARTMISS('${a.k}',this)">` : ''}<div class="frame"><div class="fa">?</div></div></div><div class="cnt">${n}</div></div>`;
-};
 // One face-down card.
 const backH = () => {
   const a = artFor(['card-back']);

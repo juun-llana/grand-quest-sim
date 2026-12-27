@@ -10,7 +10,7 @@ Open `index.html` in a browser to play. It is one self-contained page and needs 
 | File in `src/` | What it holds |
 | --- | --- |
 | `index.html` | The page shell. Each `{{file}}` in it is replaced by that file when building. |
-| `styles.css`, `mobile.css` | All styling. `mobile.css` is the phone layout. |
+| `styles.css`, `theme.css`, `mobile.css`, `landing.css`, `makeover.css` | All styling. `mobile.css` is the phone layout. `makeover.css` is the "Twilight Arena" look, scoped under `body.mk`; Menu > Display > New look switches it off to give the classic look. |
 | `engine.js` | The rules engine `GQ`: card data, core rules, the effects engine, the AIs, save-state migration. No screen code. |
 | `tests.js` | The rules acceptance tests (`runTests`). |
 | `ui-state.js` | Screen state, layout mode, preferences. |

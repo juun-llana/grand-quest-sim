@@ -5361,8 +5361,7 @@ button.pri:hover:not(:disabled) {
 
 /* ---- cards on the table ---- */
 .slot .card {
-  transition:
-    box-shadow 0.16s;
+  transition: box-shadow 0.16s;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
 }
 .slot:hover .card {
@@ -5548,7 +5547,12 @@ body.landv {
   height: 70vmax;
   max-width: 1100px;
   max-height: 1100px;
-  background: radial-gradient(circle, rgba(var(--accrgb), 0.34), rgba(var(--accrgb), 0.08) 45%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--accrgb), 0.34),
+    rgba(var(--accrgb), 0.08) 45%,
+    transparent 68%
+  );
   transition: background 0.6s;
   pointer-events: none;
   z-index: 0;
@@ -5611,7 +5615,15 @@ body.landv {
 .ltitle span {
   display: block;
   width: max-content;
-  background: linear-gradient(176deg, #fffbe9 0%, #ffe9a6 22%, #e9b94a 48%, #8a6a22 62%, #f6d478 80%, #fff1c0 100%);
+  background: linear-gradient(
+    176deg,
+    #fffbe9 0%,
+    #ffe9a6 22%,
+    #e9b94a 48%,
+    #8a6a22 62%,
+    #f6d478 80%,
+    #fff1c0 100%
+  );
   background-size: 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -5771,7 +5783,11 @@ body.landv {
   opacity: 0;
   transition: opacity 0.25s;
   background:
-    radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.55), transparent 38%),
+    radial-gradient(
+      circle at var(--mx, 50%) var(--my, 30%),
+      rgba(255, 255, 255, 0.55),
+      transparent 38%
+    ),
     linear-gradient(
       115deg,
       transparent 18%,
@@ -5781,8 +5797,12 @@ body.landv {
       rgba(80, 120, 255, 0.55) 58%,
       transparent 74%
     );
-  background-size: 100% 100%, 260% 260%;
-  background-position: 0 0, var(--bx, 50%) var(--by, 50%);
+  background-size:
+    100% 100%,
+    260% 260%;
+  background-position:
+    0 0,
+    var(--bx, 50%) var(--by, 50%);
   mix-blend-mode: soft-light;
 }
 .tilt:hover .foil,
@@ -5817,7 +5837,12 @@ body.landv {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.14) 48%, transparent 66%);
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 48%,
+    transparent 66%
+  );
   transform: translateX(-120%);
   transition: transform 0.7s;
 }
@@ -6026,7 +6051,9 @@ body.landv {
   --accrgb: 255, 217, 74;
 }
 .gtile.has-err .gpic {
-  box-shadow: 0 0 0 2px var(--gold), 0 12px 28px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 12px 28px rgba(0, 0, 0, 0.5);
 }
 .gmeta {
   display: flex;
@@ -6174,7 +6201,10 @@ html:has(body.lmopen) {
   border-radius: 20px;
   background: var(--glass);
   border: 1px solid rgba(255, 226, 140, 0.45);
-  box-shadow: var(--rim), 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 80px -10px rgba(var(--accrgb, 233, 185, 74), 0.4);
+  box-shadow:
+    var(--rim),
+    0 30px 90px rgba(0, 0, 0, 0.7),
+    0 0 80px -10px rgba(var(--accrgb, 233, 185, 74), 0.4);
   animation: pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 .lx {
@@ -6367,8 +6397,6 @@ body.mk {
   --mk-gale: 255, 216, 77;
   --mk-sky: 96, 168, 255;
   --mk-violet: 142, 108, 255;
-  --mk-pod: rgba(18, 22, 40, 0.5);
-  --mk-r: 26px;
   background: #070913;
 }
 body.mk::before {
@@ -6389,11 +6417,6 @@ body.mk::before {
     radial-gradient(ellipse 70% 46% at 90% 0%, rgba(var(--mk-ember), 0.24), transparent 70%),
     radial-gradient(ellipse 50% 40% at 50% 50%, rgba(var(--mk-violet), 0.12), transparent 75%),
     linear-gradient(180deg, #0b0c1c 0%, #070913 60%, #05060d 100%);
-}
-@keyframes mkdrift {
-  to {
-    transform: translate3d(4%, -3%, 0) scale(1.08);
-  }
 }
 
 /* ---- soft buttons ---- */
@@ -6437,13 +6460,14 @@ body.mk .side {
   border: 0;
   border-radius: 34px;
   background:
-    radial-gradient(120% 90% at 0% 0%, rgba(var(--tint, 120, 140, 200), 0.2), transparent 62%),
-    linear-gradient(165deg, rgba(26, 30, 56, 0.62), rgba(10, 12, 26, 0.6));
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
+    radial-gradient(120% 90% at 0% 0%, rgba(var(--tint, 120, 140, 200), 0.16), transparent 62%),
+    linear-gradient(165deg, rgba(26, 30, 56, 0.42), rgba(10, 12, 26, 0.4));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+body.mk .side.cur {
   box-shadow:
-    0 22px 50px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 body.mk .side.dk-red {
   --tint: var(--mk-ember);
@@ -6451,33 +6475,11 @@ body.mk .side.dk-red {
 body.mk .side.dk-yellow {
   --tint: var(--mk-gale);
 }
-body.mk .side.cur {
-  animation: mkbreath 3.6s ease-in-out infinite;
-}
-@keyframes mkbreath {
-  0%,
-  100% {
-    box-shadow:
-      0 22px 50px rgba(0, 0, 0, 0.45),
-      0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.5),
-      0 0 34px rgba(var(--tint, 233, 185, 74), 0.22),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  }
-  50% {
-    box-shadow:
-      0 22px 50px rgba(0, 0, 0, 0.45),
-      0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.85),
-      0 0 56px rgba(var(--tint, 233, 185, 74), 0.4),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  }
-}
 body.mk .zone {
   border: 0;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.045);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-    inset 0 10px 24px rgba(0, 0, 0, 0.22);
+  background: rgba(255, 255, 255, 0.028);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 body.mk .zl {
   font-weight: 600;
@@ -6491,7 +6493,7 @@ body.mk .zl em {
 /* the stage: a spotlit floor instead of a framed box */
 body.mk .field {
   border: 0;
-  border-radius: 40px;
+  border-radius: 46px;
   background:
     radial-gradient(ellipse 62% 70% at 50% 62%, rgba(255, 240, 200, 0.16), transparent 70%),
     radial-gradient(
@@ -6500,15 +6502,14 @@ body.mk .field {
       transparent 80%
     ),
     rgba(0, 0, 0, 0.2);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 -20px 50px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 body.mk .side.cur .field {
-  box-shadow:
-    inset 0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.6),
-    inset 0 0 60px rgba(var(--tint, 233, 185, 74), 0.12),
-    inset 0 -20px 50px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.6);
+}
+body.mk .field > .zl {
+  padding-left: 22px;
+  padding-top: 4px;
 }
 
 /* ---- names, turn flag ---- */
@@ -6529,12 +6530,6 @@ body.mk .plate.on {
 }
 body.mk .turnflag {
   border-radius: 999px;
-  animation: mkpulse 2.4s ease-in-out infinite;
-}
-@keyframes mkpulse {
-  50% {
-    box-shadow: 0 0 16px rgba(var(--mk-gale), 0.8);
-  }
 }
 
 /* ---- Destination: a glowing capsule ---- */
@@ -6552,26 +6547,15 @@ body.mk .dest .hp i {
 }
 body.mk .dest .hp .fl {
   background: linear-gradient(90deg, #ffb347, #ffe58a 60%, #fff6c8);
-  background-size: 200% 100%;
-  box-shadow: 0 0 16px rgba(255, 214, 90, 0.7);
 }
 body.mk .side.dk-red .dest .hp .fl {
   background: linear-gradient(90deg, #ff4b2b, #ff9a5a 60%, #ffd0a0);
-  background-size: 200% 100%;
-  box-shadow: 0 0 16px rgba(255, 106, 61, 0.7);
 }
 body.mk .side.dk-yellow .dest .hp .fl {
   background: linear-gradient(90deg, #ffd23d, #fff09a 60%, #ffffff);
-  background-size: 200% 100%;
-  box-shadow: 0 0 16px rgba(255, 216, 77, 0.75);
-}
-@keyframes mkshine {
-  to {
-    background-position: -200% 0;
-  }
 }
 body.mk .dest .dn {
-  text-shadow: 0 2px 18px rgba(var(--tint, 255, 216, 77), 0.5);
+  text-shadow: none;
 }
 body.mk .dz.tgt {
   border-radius: 22px;
@@ -6611,12 +6595,7 @@ body.mk .mid {
   border-radius: 999px;
   margin-inline: auto;
   background: linear-gradient(180deg, rgba(34, 38, 74, 0.82), rgba(12, 14, 32, 0.9));
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  box-shadow:
-    0 14px 40px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 226, 140, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 1px rgba(255, 226, 140, 0.18);
 }
 body.mk .steps {
   border-radius: 999px;
@@ -6624,10 +6603,6 @@ body.mk .steps {
 }
 body.mk .steps li[aria-current='step'] {
   box-shadow: 0 0 18px rgba(var(--mk-gale), 0.55);
-}
-body.mk .mid .end,
-body.mk #endturn {
-  border-radius: 999px;
 }
 
 /* ---- cards: lift, tilt and glow ---- */
@@ -6649,11 +6624,8 @@ body.mk .card {
 }
 
 /* ---- dialogs: floating glass sheets ---- */
-body.mk #start,
-body.mk #fxconfirm,
-body.mk #pilemd {
-  -webkit-backdrop-filter: blur(10px) saturate(1.1);
-  backdrop-filter: blur(10px) saturate(1.1);
+body.mk #start {
+  background: rgba(4, 5, 12, 0.82);
 }
 body.mk #start .box,
 body.mk .box {
@@ -6664,10 +6636,8 @@ body.mk .box {
     radial-gradient(80% 60% at 100% 100%, rgba(var(--mk-gale), 0.12), transparent 60%),
     linear-gradient(165deg, rgba(30, 34, 66, 0.96), rgba(10, 12, 26, 0.97));
   box-shadow:
-    0 40px 100px rgba(0, 0, 0, 0.7),
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    0 0 80px -10px rgba(var(--mk-violet), 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    0 20px 50px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 body.mk #start h2 {
   letter-spacing: 0.08em;
@@ -6721,13 +6691,6 @@ body.mk .opc {
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  transition:
-    transform 0.18s,
-    box-shadow 0.18s,
-    background 0.18s;
-}
-body.mk .opc:hover {
-  transform: translateY(-2px);
 }
 body.mk .opc.on {
   background: linear-gradient(160deg, rgba(var(--mk-gale), 0.2), rgba(var(--mk-gale), 0.05));
@@ -6782,9 +6745,6 @@ body.mk .aisec {
   isolation: isolate;
   background: #121524;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-  transition:
-    transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2),
-    box-shadow 0.18s;
 }
 .dkt input {
   position: absolute;
@@ -6799,9 +6759,6 @@ body.mk .aisec {
   background-position: 50% 14%;
   opacity: 0.5;
   filter: invert(1) grayscale(1) contrast(1.15);
-  transition:
-    opacity 0.2s,
-    transform 0.4s;
 }
 .dkt::before {
   content: '';
@@ -6835,12 +6792,8 @@ body.mk .aisec {
   color: rgba(240, 236, 224, 0.82);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
-.dkt:hover {
-  transform: translateY(-3px);
-}
 .dkt:hover .dkart {
   opacity: 0.75;
-  transform: scale(1.05);
 }
 .dkt:has(input:checked),
 .dkt.on {
@@ -6894,8 +6847,7 @@ body.mk .aisec {
 }
 
 /* ---- landing page and card list ---- */
-body.mk .ldoor,
-body.mk .ltile,
+body.mk .door,
 body.mk .glist .gt {
   border-radius: 28px;
 }
@@ -6912,18 +6864,19 @@ body.mk .lpanel {
     0 0 90px -10px rgba(var(--accrgb, 233, 185, 74), 0.45);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  body.mk::before,
-  body.mk .side.cur,
-  body.mk .turnflag,
-  body.mk .dest .hp .fl {
-    animation: none;
-  }
-}
-
+/* ---- sizing and finishing touches ---- */
 body.mk #start .box {
   width: min(680px, 94vw);
   max-width: none;
+}
+body.mk #start .bar {
+  background: linear-gradient(180deg, transparent, rgba(8, 10, 22, 0.85) 40%);
+  border: 0;
+  border-radius: 0 0 28px 28px;
+}
+body.mk .dkt {
+  align-items: flex-start;
+  text-align: left;
 }
 /* a glowing horizon between the camps */
 body.mk .mid {
@@ -6945,36 +6898,6 @@ body.mk .mid::before {
     rgba(255, 226, 140, 0.55) 70%,
     transparent
   );
-  filter: blur(1px);
-  box-shadow: 0 0 24px rgba(255, 226, 140, 0.5);
-}
-body.mk .side {
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgba(var(--tint, 120, 140, 200), 0.16), transparent 62%),
-    linear-gradient(165deg, rgba(26, 30, 56, 0.42), rgba(10, 12, 26, 0.4));
-}
-body.mk .zone {
-  background: rgba(255, 255, 255, 0.028);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-}
-body.mk .field {
-  border-radius: 88px / 64px;
-}
-body.mk .dkt {
-  align-items: flex-start;
-  text-align: left;
-}
-body.mk #start .bar {
-  background: linear-gradient(180deg, transparent, rgba(8, 10, 22, 0.85) 40%);
-  border: 0;
-  border-radius: 0 0 28px 28px;
-}
-body.mk .field {
-  border-radius: 46px;
-}
-body.mk .field > .zl {
-  padding-left: 22px;
-  padding-top: 4px;
 }
 @media (max-width: 760px) {
   body.mk .mid {
@@ -6991,76 +6914,7 @@ body.mk .field > .zl {
   }
 }
 
-/* performance: no live blur, no constant animation (keeps menus and the board smooth) */
-body.mk #start,
-body.mk #fxconfirm,
-body.mk #pilemd,
-body.mk .side,
-body.mk .mid {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-body.mk::before {
-  animation: none;
-}
-body.mk .side.cur {
-  animation: none;
-  box-shadow:
-    0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.7),
-    0 0 26px rgba(var(--tint, 233, 185, 74), 0.25);
-}
-body.mk .turnflag {
-  animation: none;
-}
-body.mk #start .box {
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.6),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
-}
-body.mk #start {
-  background: rgba(4, 5, 12, 0.82);
-}
-body.mk .dkt,
-body.mk .dkt .dkart,
-body.mk .opc {
-  transition: none;
-}
-
-/* performance: cheaper shadows on the big panels (they repaint on every AI move) */
-body.mk .side {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-body.mk .side.cur {
-  box-shadow:
-    0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-body.mk .zone {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-}
-body.mk .field {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-body.mk .side.cur .field {
-  box-shadow: inset 0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.6);
-}
-body.mk .mid {
-  box-shadow: 0 0 0 1px rgba(255, 226, 140, 0.18);
-}
-body.mk .mid::before {
-  filter: none;
-  box-shadow: none;
-}
-body.mk .dest .hp .fl,
-body.mk .side.dk-red .dest .hp .fl,
-body.mk .side.dk-yellow .dest .hp .fl {
-  box-shadow: none;
-}
-
-/* performance: the Destination hit effect only moves (no animated glow), and the changing number has no blurred shadow */
-body.mk .dest .dn {
-  text-shadow: none;
-}
+/* the Destination hit effect only moves (no animated glow), which keeps it smooth */
 body.mk .dz.hit {
   animation: mkhit 0.45s ease-out;
   box-shadow: inset 0 0 0 2px #ff6a5c;
@@ -7081,10 +6935,6 @@ body.mk .dz.hit {
 }
 body.mk .dmgfx {
   text-shadow: none;
-}
-body.mk .dest .hp .fl,
-body.mk .dest .hp i {
-  background-size: 100% 100%;
 }
 @media (prefers-reduced-motion: reduce) {
   body.mk .dz.hit {
@@ -19931,11 +19781,6 @@ const cardH = (c, key, big) => {
       ? `<div class="meds">${eqs.map(q => `<span class="medal" data-pv="${q.id}" title="Equipped: ${esc(q.name)}" aria-label="Equipped: ${esc(q.name)}">⚒</span>`).join('')}</div>`
       : '';
   return `<div class="${cls.join(' ')}" ${A(c, key)} title="${esc(c.name)} · ${c.id}">${peeks}<div class="card ${colc} t-${cap ? 'cap' : c.type}">${art ? `<img class="art" alt="" draggable="false" src="${art.src}" onload="ARTOK('${art.k}',this)" onerror="ARTMISS('${art.k}',this)">${errataH(c)}` : ''}${frame}</div>${ov}${meds}</div>`;
-};
-// A pile of face-down cards with a count (deck, Wayside).
-const pileH = n => {
-  const a = artFor(['card-back']);
-  return `<div class="slot back${a && a.ok ? ' hasart' : ''}" aria-hidden="true"><div class="card back">${a ? `<img class="art" alt="" src="${a.src}" onload="ARTOK('${a.k}',this)" onerror="ARTMISS('${a.k}',this)">` : ''}<div class="frame"><div class="fa">?</div></div></div><div class="cnt">${n}</div></div>`;
 };
 // One face-down card.
 const backH = () => {

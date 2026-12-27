@@ -43,7 +43,12 @@ body.landv {
   height: 70vmax;
   max-width: 1100px;
   max-height: 1100px;
-  background: radial-gradient(circle, rgba(var(--accrgb), 0.34), rgba(var(--accrgb), 0.08) 45%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--accrgb), 0.34),
+    rgba(var(--accrgb), 0.08) 45%,
+    transparent 68%
+  );
   transition: background 0.6s;
   pointer-events: none;
   z-index: 0;
@@ -106,7 +111,15 @@ body.landv {
 .ltitle span {
   display: block;
   width: max-content;
-  background: linear-gradient(176deg, #fffbe9 0%, #ffe9a6 22%, #e9b94a 48%, #8a6a22 62%, #f6d478 80%, #fff1c0 100%);
+  background: linear-gradient(
+    176deg,
+    #fffbe9 0%,
+    #ffe9a6 22%,
+    #e9b94a 48%,
+    #8a6a22 62%,
+    #f6d478 80%,
+    #fff1c0 100%
+  );
   background-size: 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -266,7 +279,11 @@ body.landv {
   opacity: 0;
   transition: opacity 0.25s;
   background:
-    radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.55), transparent 38%),
+    radial-gradient(
+      circle at var(--mx, 50%) var(--my, 30%),
+      rgba(255, 255, 255, 0.55),
+      transparent 38%
+    ),
     linear-gradient(
       115deg,
       transparent 18%,
@@ -276,8 +293,12 @@ body.landv {
       rgba(80, 120, 255, 0.55) 58%,
       transparent 74%
     );
-  background-size: 100% 100%, 260% 260%;
-  background-position: 0 0, var(--bx, 50%) var(--by, 50%);
+  background-size:
+    100% 100%,
+    260% 260%;
+  background-position:
+    0 0,
+    var(--bx, 50%) var(--by, 50%);
   mix-blend-mode: soft-light;
 }
 .tilt:hover .foil,
@@ -312,7 +333,12 @@ body.landv {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.14) 48%, transparent 66%);
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 48%,
+    transparent 66%
+  );
   transform: translateX(-120%);
   transition: transform 0.7s;
 }
@@ -521,7 +547,9 @@ body.landv {
   --accrgb: 255, 217, 74;
 }
 .gtile.has-err .gpic {
-  box-shadow: 0 0 0 2px var(--gold), 0 12px 28px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 12px 28px rgba(0, 0, 0, 0.5);
 }
 .gmeta {
   display: flex;
@@ -669,7 +697,10 @@ html:has(body.lmopen) {
   border-radius: 20px;
   background: var(--glass);
   border: 1px solid rgba(255, 226, 140, 0.45);
-  box-shadow: var(--rim), 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 80px -10px rgba(var(--accrgb, 233, 185, 74), 0.4);
+  box-shadow:
+    var(--rim),
+    0 30px 90px rgba(0, 0, 0, 0.7),
+    0 0 80px -10px rgba(var(--accrgb, 233, 185, 74), 0.4);
   animation: pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 .lx {
