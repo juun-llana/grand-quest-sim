@@ -668,6 +668,3 @@ body.mk .dkt .dkart,
 body.mk .opc {
   transition: none;
 }
-body.mk .dkt .dkart {
-  filter: none;
-}
