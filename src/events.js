@@ -456,6 +456,11 @@ document.addEventListener('click', e => {
       else hidePv();
       return;
     }
+    if (g === 'sound') {
+      LS.set('gq.sound', !sfxOn());
+      if (sfxOn()) SFX.play(['charge']); // a click is a tap, so this one is allowed to sound
+      return render();
+    }
     if (g === 'look') {
       LS.set('gq.look', lookNew() ? 'classic' : 'new');
       document.body.classList.toggle('mk', lookNew());

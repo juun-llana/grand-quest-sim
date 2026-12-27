@@ -84,6 +84,7 @@ function render() {
   document.body.classList.toggle('landv', ui.view !== 'game');
   if (ui.view !== 'game') return landingRender();
   fxSnap();
+  sfxSync();
   PLAYSET = new Set();
   try {
     if (!ui.start)

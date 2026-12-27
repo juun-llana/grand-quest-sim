@@ -64,7 +64,7 @@ function displayHtml() {
         `<option value="${v}" ${ui.speed === v ? 'selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>`
     )
     .join('');
-  return `<h4>Display</h4><div class="bar"><button data-g="size-" aria-label="Smaller text">A−</button><button data-g="size+" aria-label="Larger text">A+</button><button data-g="card-" aria-label="Smaller cards">Cards −</button><button data-g="card+" aria-label="Larger cards">Cards +</button><button data-g="contrast" aria-pressed="${ui.hc}">High contrast</button><button data-g="look" aria-pressed="${lookNew()}" title="Switch between the new look and the classic look">New look</button><label>Layout <select id="lay">${[
+  return `<h4>Display</h4><div class="bar"><button data-g="size-" aria-label="Smaller text">A−</button><button data-g="size+" aria-label="Larger text">A+</button><button data-g="card-" aria-label="Smaller cards">Cards −</button><button data-g="card+" aria-label="Larger cards">Cards +</button><button data-g="contrast" aria-pressed="${ui.hc}">High contrast</button><button data-g="look" aria-pressed="${lookNew()}" title="Switch between the new look and the classic look">New look</button><button data-g="sound" aria-pressed="${sfxOn()}" title="Sound effects">Sound</button><label>Layout <select id="lay">${[
     ['auto', 'Auto (by device)'],
     ['desktop', 'Desktop'],
     ['mobile', 'Mobile'],
