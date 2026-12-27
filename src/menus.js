@@ -2,6 +2,7 @@
 
 /* ---------- the whole screen ---------- */
 // Scales the board down so it fits the window without scrolling.
+let FIT_MEMO = null;
 function fit() {
   const r = document.documentElement,
     b = $('board');
@@ -25,22 +26,58 @@ function fit() {
     return;
   }
   if (innerWidth <= 900) return;
-  document.querySelectorAll('.camp .cs').forEach(c => {
-    let k = 1;
-    c.style.setProperty('--ks', 1);
-    while (c.scrollHeight > c.clientHeight + 1 && k > 0.4) {
-      k -= 0.05;
-      c.style.setProperty('--ks', k.toFixed(2));
-    }
-  });
-  const css = document.querySelectorAll('.cs'),
-    over = () => b.scrollHeight > b.clientHeight + 1 || r.scrollHeight > innerHeight + 1;
-  let f = 1,
-    n = 0;
-  while (over() && f > 0.3 && n++ < 36) {
-    f *= 0.95;
-    r.style.setProperty('--fit', f.toFixed(3));
+  /* The result only depends on the window and on how many cards are in each row, so when none of that changed since the
+     last redraw the saved result is reused, with no measuring (measuring forces the browser to lay the board out again). */
+  const camps = document.querySelectorAll('.camp .cs'),
+    rows = document.querySelectorAll('.cs'),
+    sig = [
+      innerWidth,
+      innerHeight,
+      b.clientWidth,
+      b.clientHeight,
+      document.body.className,
+      ui.fs,
+      [...rows].map(c => c.children.length + ':' + c.querySelectorAll('.rested').length).join(','),
+    ].join('|');
+  if (FIT_MEMO && FIT_MEMO.sig === sig && FIT_MEMO.rows === rows.length) {
+    r.style.setProperty('--fit', FIT_MEMO.fit);
+    camps.forEach((c, i) => c.style.setProperty('--ks', FIT_MEMO.ks[i]));
+    rows.forEach((c, i) =>
+      [...c.children].forEach((x, j) => {
+        if (j && FIT_MEMO.ml[i]) x.style.marginLeft = FIT_MEMO.ml[i];
+      })
+    );
+    return;
   }
+  /* Each test below forces the browser to lay the board out again, so instead of shrinking one step at a time
+     (up to 24 layouts) it binary-searches the smallest shrink step that fits (about 5 layouts). */
+  const smallest = (max, apply, over) => {
+    apply(0);
+    if (!over()) return 0;
+    let lo = 1,
+      hi = max;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      apply(mid);
+      if (over()) lo = mid + 1;
+      else hi = mid;
+    }
+    apply(lo);
+    return lo;
+  };
+  document.querySelectorAll('.camp .cs').forEach(c =>
+    smallest(
+      12,
+      n => c.style.setProperty('--ks', (1 - n * 0.05).toFixed(2)),
+      () => c.scrollHeight > c.clientHeight + 1
+    )
+  );
+  const css = document.querySelectorAll('.cs');
+  smallest(
+    24,
+    n => r.style.setProperty('--fit', Math.pow(0.95, n).toFixed(3)),
+    () => b.scrollHeight > b.clientHeight + 1 || r.scrollHeight > innerHeight + 1
+  );
   css.forEach(c => {
     if (getComputedStyle(c).flexWrap !== 'nowrap') return;
     const k = c.children.length;
@@ -51,6 +88,13 @@ function fit() {
       });
     }
   });
+  FIT_MEMO = {
+    sig,
+    rows: rows.length,
+    fit: r.style.getPropertyValue('--fit'),
+    ks: [...camps].map(c => c.style.getPropertyValue('--ks')),
+    ml: [...rows].map(c => (c.children[1] && c.children[1].style.marginLeft) || ''),
+  };
 }
 const ICON_SWORD =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 1.5l2.4 3.2v9.3H9.6V4.7z" fill="currentColor" fill-opacity=".25"/><path d="M6.8 14h10.4M12 14v5"/><circle cx="12" cy="20.6" r="1.4"/></g></svg>';

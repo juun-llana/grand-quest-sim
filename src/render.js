@@ -248,14 +248,22 @@ function render() {
     ui.lastMsg = ui.msg;
   }
   clearTimeout(ui.t);
-  if (!ui.start && !ui.aiStop && !ui.paused && aiNext())
-    ui.t = setTimeout(
-      ui.speed === 'instant' ? aiRunInstant : aiStep,
-      Math.max(
-        { slow: 900, normal: 450, fast: 120, instant: 0 }[ui.speed],
-        ui.speed === 'instant' ? 0 : FXQ.until - performance.now() + 60
-      )
-    );
+  if (!ui.start && !ui.aiStop && !ui.paused && aiMaybe()) {
+    if (ui.speed === 'instant') {
+      if (aiNext()) ui.t = setTimeout(aiRunInstant, 0);
+    } else {
+      /* the computer starts thinking now (in the worker) while the animations play, and moves when they are done */
+      const s0 = S;
+      aiAsk(s0);
+      ui.t = setTimeout(
+        () => aiTick(s0, false),
+        Math.max(
+          { slow: 900, normal: 450, fast: 120 }[ui.speed],
+          FXQ.until - performance.now() + 60
+        )
+      );
+    }
+  }
 }
 // The bar shown while choosing targets for an ability.
 function fxaBar() {
@@ -675,21 +683,42 @@ const focusKey = el => {
   }
   return null;
 };
-// The computer's next action, or null if it is not the computer's move.
+// How the chosen computer level asks the engine for a move.
+const aiOpts = s =>
+  s.ai.lvl === 'standard'
+    ? undefined
+    : s.ai.lvl === 'aggro'
+      ? { aggro: true }
+      : { s2: true, K: 6, margin: 0, N: 4 };
+// Is there a computer player in this game that this page plays for?
+const aiMaybe = () => !!S.ai && S.winner === null && S.ai.lvl !== 'remote' && (isAI(0) || isAI(1));
+// The computer's next action, or null if it is not the computer's move (computed here, on the page's thread).
 function aiNext() {
-  if (!S.ai || S.winner !== null || S.ai.lvl === 'remote') return null;
-  const o =
-    S.ai.lvl === 'standard'
-      ? undefined
-      : S.ai.lvl === 'aggro'
-        ? { aggro: true }
-        : { s2: true, K: 6, margin: 0, N: 4 };
+  if (!aiMaybe()) return null;
+  const o = aiOpts(S);
   for (const sd of [0, 1])
     if (isAI(sd)) {
       const a = GQ.ai(S, sd, o);
       if (a) return a;
     }
   return null;
+}
+// The same, as a Promise answered by the AI worker (src/aiworker.js). Asking twice about the same state reuses the answer.
+let aiAskKey = null,
+  aiAskVal = null;
+function aiAsk(s0) {
+  if (aiAskKey === s0) return aiAskVal;
+  aiAskKey = s0;
+  aiAskVal = (async () => {
+    const o = aiOpts(s0);
+    for (const sd of [0, 1])
+      if (s0.ai.seats[sd]) {
+        const a = await AIW.ask(s0, sd, o);
+        if (a) return a;
+      }
+    return null;
+  })();
+  return aiAskVal;
 }
 // Applies one computer action (same path as a human move) and records it for animation.
 function aiApply(a) {
@@ -707,11 +736,19 @@ function aiApply(a) {
     return false;
   }
 }
-// One computer action, then redraw.
+// One computer action, then redraw. It waits for the thinking to finish, and does nothing if the game moved on meanwhile.
+// manual = the Step button, which also redraws when the computer has nothing to do.
+function aiTick(s0, manual) {
+  if (s0 !== S) return;
+  aiAsk(s0).then(a => {
+    if (s0 !== S || (!manual && (ui.paused || ui.aiStop || ui.start))) return;
+    if (a) aiApply(a);
+    else if (!manual) return;
+    render();
+  });
+}
 function aiStep() {
-  const a = aiNext();
-  if (a) aiApply(a);
-  render();
+  aiTick(S, true);
 }
 // Runs the computer through its whole turn at once (animation speed 'instant').
 function aiRunInstant() {
