@@ -1,0 +1,645 @@
+/* MAKEOVER: "Twilight Arena". Everything here is scoped under body.mk, so Menu > Display > New look can switch it off
+   and fall back to the classic look (styles.css + mobile.css + theme.css + landing.css, untouched).
+   Idea: no hard boxes. The board is one night sky with two glowing camps (ember for one side, gale for the other),
+   soft pods instead of panels, a spotlit stage for the Battleground, floating controls, glowing coins and health. */
+body.mk {
+  --mk-ember: 255, 106, 61;
+  --mk-gale: 255, 216, 77;
+  --mk-sky: 96, 168, 255;
+  --mk-violet: 142, 108, 255;
+  --mk-pod: rgba(18, 22, 40, 0.5);
+  --mk-r: 26px;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 33% 72%, rgba(255, 255, 255, 0.4), transparent 60%),
+    radial-gradient(1.4px 1.4px at 58% 28%, rgba(255, 240, 200, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 77% 64%, rgba(255, 255, 255, 0.35), transparent 60%),
+    radial-gradient(1.2px 1.2px at 91% 12%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1px 1px at 46% 90%, rgba(255, 255, 255, 0.3), transparent 60%),
+    radial-gradient(ellipse 70% 46% at 12% 100%, rgba(var(--mk-sky), 0.26), transparent 70%),
+    radial-gradient(ellipse 70% 46% at 90% 0%, rgba(var(--mk-ember), 0.24), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(var(--mk-violet), 0.12), transparent 75%),
+    linear-gradient(180deg, #0b0c1c 0%, #070913 60%, #05060d 100%);
+  background-attachment: fixed;
+}
+body.mk::before {
+  content: '';
+  position: fixed;
+  inset: -20%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 30% at 20% 30%, rgba(var(--mk-violet), 0.1), transparent 70%),
+    radial-gradient(36% 28% at 80% 70%, rgba(var(--mk-gale), 0.07), transparent 70%);
+  animation: mkdrift 38s ease-in-out infinite alternate;
+}
+@keyframes mkdrift {
+  to {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+}
+
+/* ---- soft buttons ---- */
+body.mk button {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(60, 70, 110, 0.55), rgba(28, 34, 62, 0.7));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 14px rgba(0, 0, 0, 0.3);
+}
+body.mk button:hover:not(:disabled) {
+  border-color: rgba(255, 226, 140, 0.8);
+  background: linear-gradient(180deg, rgba(86, 98, 150, 0.65), rgba(40, 48, 86, 0.8));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0 18px rgba(var(--mk-gale), 0.3);
+}
+body.mk button.pri,
+body.mk #start button.pri {
+  background: linear-gradient(180deg, #ffe590, #e8b23c 55%, #c18a1c);
+  color: #231703;
+  text-shadow: 0 1px 0 rgba(255, 244, 205, 0.55);
+  border-color: rgba(255, 236, 170, 0.9);
+  box-shadow:
+    0 1px 0 #fff3c4 inset,
+    0 8px 26px rgba(var(--mk-gale), 0.35),
+    0 0 0 4px rgba(var(--mk-gale), 0.12);
+}
+body.mk button.pri:hover:not(:disabled),
+body.mk #start button.pri:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fff2bb, #f2c24e 55%, #cc9522);
+}
+body.mk button.mini,
+body.mk .mini {
+  border-radius: 8px;
+}
+
+/* ---- the two camps: soft pods, no outlines ---- */
+body.mk .side {
+  border: 0;
+  border-radius: 34px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(var(--tint, 120, 140, 200), 0.2), transparent 62%),
+    linear-gradient(165deg, rgba(26, 30, 56, 0.62), rgba(10, 12, 26, 0.6));
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow:
+    0 22px 50px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+body.mk .side.dk-red {
+  --tint: var(--mk-ember);
+}
+body.mk .side.dk-yellow {
+  --tint: var(--mk-gale);
+}
+body.mk .side.cur {
+  animation: mkbreath 3.6s ease-in-out infinite;
+}
+@keyframes mkbreath {
+  0%,
+  100% {
+    box-shadow:
+      0 22px 50px rgba(0, 0, 0, 0.45),
+      0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.5),
+      0 0 34px rgba(var(--tint, 233, 185, 74), 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 22px 50px rgba(0, 0, 0, 0.45),
+      0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.85),
+      0 0 56px rgba(var(--tint, 233, 185, 74), 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+}
+body.mk .zone {
+  border: 0;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+body.mk .zl {
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(226, 222, 245, 0.72);
+}
+body.mk .zl em {
+  border-radius: 999px;
+}
+
+/* the stage: a spotlit floor instead of a framed box */
+body.mk .field {
+  border: 0;
+  border-radius: 40px;
+  background:
+    radial-gradient(ellipse 62% 70% at 50% 62%, rgba(255, 240, 200, 0.16), transparent 70%),
+    radial-gradient(
+      ellipse 100% 40% at 50% 100%,
+      rgba(var(--tint, 233, 185, 74), 0.16),
+      transparent 80%
+    ),
+    rgba(0, 0, 0, 0.2);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 -20px 50px rgba(0, 0, 0, 0.28);
+}
+body.mk .side.cur .field {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.6),
+    inset 0 0 60px rgba(var(--tint, 233, 185, 74), 0.12),
+    inset 0 -20px 50px rgba(0, 0, 0, 0.28);
+}
+
+/* ---- names, turn flag ---- */
+body.mk .plate {
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--tint, 140, 150, 200), 0.34),
+    rgba(255, 255, 255, 0.05)
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+body.mk .plate.on {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 226, 140, 0.9),
+    0 0 22px rgba(var(--mk-gale), 0.4);
+}
+body.mk .turnflag {
+  border-radius: 999px;
+  animation: mkpulse 2.4s ease-in-out infinite;
+}
+@keyframes mkpulse {
+  50% {
+    box-shadow: 0 0 16px rgba(var(--mk-gale), 0.8);
+  }
+}
+
+/* ---- Destination: a glowing capsule ---- */
+body.mk .dest .hp {
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+body.mk .dest .hp i {
+  border-radius: 999px;
+}
+body.mk .dest .hp .fl {
+  background: linear-gradient(90deg, #ffb347, #ffe58a 60%, #fff6c8);
+  background-size: 200% 100%;
+  box-shadow: 0 0 16px rgba(255, 214, 90, 0.7);
+  animation: mkshine 4s linear infinite;
+}
+body.mk .side.dk-red .dest .hp .fl {
+  background: linear-gradient(90deg, #ff4b2b, #ff9a5a 60%, #ffd0a0);
+  background-size: 200% 100%;
+  box-shadow: 0 0 16px rgba(255, 106, 61, 0.7);
+}
+body.mk .side.dk-yellow .dest .hp .fl {
+  background: linear-gradient(90deg, #ffd23d, #fff09a 60%, #ffffff);
+  background-size: 200% 100%;
+  box-shadow: 0 0 16px rgba(255, 216, 77, 0.75);
+}
+@keyframes mkshine {
+  to {
+    background-position: -200% 0;
+  }
+}
+body.mk .dest .dn {
+  text-shadow: 0 2px 18px rgba(var(--tint, 255, 216, 77), 0.5);
+}
+body.mk .dz.tgt {
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 2px rgba(255, 90, 90, 0.9),
+    0 0 30px rgba(255, 90, 90, 0.5);
+}
+
+/* ---- Treasure: glowing coins ---- */
+body.mk .pips i {
+  border: 0;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.03) 70%
+  );
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.45);
+}
+body.mk .pips i.on {
+  background: radial-gradient(circle at 35% 28%, #fff6c8, #ffd04a 45%, #c98a10 100%);
+  color: #3a2602;
+  box-shadow:
+    0 0 14px rgba(255, 208, 74, 0.7),
+    inset 0 -3px 5px rgba(120, 70, 0, 0.45),
+    inset 0 2px 3px rgba(255, 255, 255, 0.7);
+}
+body.mk .pips i.half {
+  background: linear-gradient(90deg, #ffd04a 50%, rgba(255, 255, 255, 0.06) 50%);
+  color: #3a2602;
+  box-shadow: 0 0 10px rgba(255, 208, 74, 0.4);
+}
+
+/* ---- the control bar floats between the camps ---- */
+body.mk .mid {
+  border: 0;
+  border-radius: 999px;
+  margin-inline: auto;
+  background: linear-gradient(180deg, rgba(34, 38, 74, 0.82), rgba(12, 14, 32, 0.9));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 226, 140, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+body.mk .steps {
+  border-radius: 999px;
+  overflow: hidden;
+}
+body.mk .steps li[aria-current='step'] {
+  box-shadow: 0 0 18px rgba(var(--mk-gale), 0.55);
+}
+body.mk .mid .end,
+body.mk #endturn {
+  border-radius: 999px;
+}
+
+/* ---- cards: lift, tilt and glow ---- */
+body.mk .slot {
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    filter 0.18s,
+    box-shadow 0.18s;
+}
+body.mk .slot:hover {
+  transform: translateY(-6px) scale(1.04);
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 14px rgba(var(--mk-gale), 0.35));
+  z-index: 5;
+}
+body.mk .zone.hand:not(.opp) .cs .slot:nth-child(odd) {
+  transform: rotate(-1.4deg);
+}
+body.mk .zone.hand:not(.opp) .cs .slot:nth-child(even) {
+  transform: rotate(1.4deg) translateY(2px);
+}
+body.mk .zone.hand:not(.opp) .cs .slot:hover {
+  transform: translateY(-14px) scale(1.1) rotate(0);
+}
+body.mk .gcard,
+body.mk .card {
+  border-radius: 10px;
+}
+
+/* ---- dialogs: floating glass sheets ---- */
+body.mk #start,
+body.mk #fxconfirm,
+body.mk #pilemd {
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+body.mk #start .box,
+body.mk .box {
+  border: 0;
+  border-radius: 32px;
+  background:
+    radial-gradient(90% 60% at 0% 0%, rgba(var(--mk-violet), 0.2), transparent 60%),
+    radial-gradient(80% 60% at 100% 100%, rgba(var(--mk-gale), 0.12), transparent 60%),
+    linear-gradient(165deg, rgba(30, 34, 66, 0.96), rgba(10, 12, 26, 0.97));
+  box-shadow:
+    0 40px 100px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 0 80px -10px rgba(var(--mk-violet), 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+body.mk #start h2 {
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #fff3c4, #e9b94a 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+body.mk #start fieldset {
+  border: 0;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+body.mk #start legend {
+  padding: 0 10px;
+  color: var(--brass);
+  letter-spacing: 0.08em;
+}
+body.mk #start input[type='number'],
+body.mk #start select {
+  border-radius: 14px;
+}
+
+/* tabs as a pill switch */
+body.mk .sutabs {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+body.mk .sutabs button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+body.mk .sutabs button[aria-selected='true'] {
+  background: linear-gradient(180deg, #ffe08a, #e0a936);
+  color: #231703;
+  box-shadow:
+    0 6px 18px rgba(var(--mk-gale), 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* game type cards */
+body.mk .opc {
+  border: 0;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s,
+    background 0.18s;
+}
+body.mk .opc:hover {
+  transform: translateY(-2px);
+}
+body.mk .opc.on {
+  background: linear-gradient(160deg, rgba(var(--mk-gale), 0.2), rgba(var(--mk-gale), 0.05));
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 226, 140, 0.85),
+    0 10px 30px rgba(var(--mk-gale), 0.18);
+}
+body.mk .aisec {
+  border: 0;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+/* ---- DECK PICKER: the first thing on the New game box ---- */
+.dkpick {
+  margin: 0 0 16px;
+}
+.dkpick .mt2 {
+  margin: 0 0 8px;
+}
+.dkrow {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+}
+.dkwho {
+  font: 700 0.95rem/1 var(--disp);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+}
+.dktiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.dkt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 104px;
+  padding: 10px 14px;
+  overflow: hidden;
+  cursor: pointer;
+  border-radius: 18px;
+  isolation: isolate;
+  background: #121524;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    box-shadow 0.18s;
+}
+.dkt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.dkt .dkart {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: 190%;
+  background-position: 50% 14%;
+  opacity: 0.5;
+  filter: invert(1) grayscale(1) contrast(1.15);
+  transition:
+    opacity 0.2s,
+    transform 0.4s;
+}
+.dkt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(8, 10, 20, 0.1) 0%, rgba(8, 10, 20, 0.9) 82%),
+    linear-gradient(
+      135deg,
+      rgba(var(--dk, 160, 170, 200), 0.55),
+      rgba(var(--dk, 160, 170, 200), 0.08) 70%
+    );
+}
+.dkt.dk-red {
+  --dk: 255, 90, 58;
+}
+.dkt.dk-yellow {
+  --dk: 255, 217, 74;
+}
+.dkt .dkn {
+  font: 800 1.35rem/1.05 var(--disp);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+.dkt .dkl {
+  margin-top: 3px;
+  font: 500 0.78rem/1.3 var(--ui);
+  color: rgba(240, 236, 224, 0.82);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+.dkt:hover {
+  transform: translateY(-3px);
+}
+.dkt:hover .dkart {
+  opacity: 0.75;
+  transform: scale(1.05);
+}
+.dkt:has(input:checked),
+.dkt.on {
+  box-shadow:
+    inset 0 0 0 2.5px rgb(var(--dk, 255, 226, 140)),
+    0 12px 34px rgba(var(--dk, 255, 226, 140), 0.32);
+}
+.dkt:has(input:checked) .dkart,
+.dkt.on .dkart {
+  opacity: 0.85;
+}
+.dkt:has(input:checked)::after,
+.dkt.on::after {
+  content: '\2713';
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font: 800 0.95rem/1 var(--ui);
+  color: #1b1303;
+  background: rgb(var(--dk, 255, 226, 140));
+  box-shadow: 0 0 16px rgba(var(--dk, 255, 226, 140), 0.8);
+}
+.dkt:has(input:focus-visible) {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .dkrow {
+    grid-template-columns: 1fr;
+  }
+  .dkwho {
+    writing-mode: horizontal-tb;
+    transform: none;
+    text-align: left;
+  }
+  .dkt {
+    min-height: 100px;
+    padding: 10px 11px;
+  }
+  .dkt .dkn {
+    font-size: 1.15rem;
+  }
+  .dktiles {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---- landing page and card list ---- */
+body.mk .ldoor,
+body.mk .ltile,
+body.mk .glist .gt {
+  border-radius: 28px;
+}
+body.mk .lbar .lfil button,
+body.mk .lbar input {
+  border-radius: 999px;
+}
+body.mk .lpanel {
+  border: 0;
+  border-radius: 32px;
+  box-shadow:
+    0 40px 100px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 90px -10px rgba(var(--accrgb, 233, 185, 74), 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.mk::before,
+  body.mk .side.cur,
+  body.mk .turnflag,
+  body.mk .dest .hp .fl {
+    animation: none;
+  }
+}
+
+body.mk #start .box {
+  width: min(680px, 94vw);
+  max-width: none;
+}
+/* a glowing horizon between the camps */
+body.mk .mid {
+  position: relative;
+}
+body.mk .mid::before {
+  content: '';
+  position: absolute;
+  left: -40vw;
+  right: -40vw;
+  top: 50%;
+  height: 2px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 226, 140, 0.55) 30%,
+    rgba(255, 226, 140, 0.55) 70%,
+    transparent
+  );
+  filter: blur(1px);
+  box-shadow: 0 0 24px rgba(255, 226, 140, 0.5);
+}
+body.mk .side {
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(var(--tint, 120, 140, 200), 0.16), transparent 62%),
+    linear-gradient(165deg, rgba(26, 30, 56, 0.42), rgba(10, 12, 26, 0.4));
+}
+body.mk .zone {
+  background: rgba(255, 255, 255, 0.028);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+body.mk .field {
+  border-radius: 88px / 64px;
+}
+body.mk .dkt {
+  align-items: flex-start;
+  text-align: left;
+}
+body.mk #start .bar {
+  background: linear-gradient(180deg, transparent, rgba(8, 10, 22, 0.85) 40%);
+  border: 0;
+  border-radius: 0 0 28px 28px;
+}
+body.mk .field {
+  border-radius: 46px;
+}
+body.mk .field > .zl {
+  padding-left: 22px;
+  padding-top: 4px;
+}
+@media (max-width: 760px) {
+  body.mk .mid {
+    border-radius: 28px;
+  }
+  body.mk .mid::before {
+    display: none;
+  }
+  body.mk .field {
+    border-radius: 28px;
+  }
+  body.mk .side {
+    border-radius: 24px;
+  }
+}

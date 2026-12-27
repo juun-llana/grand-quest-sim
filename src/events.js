@@ -456,6 +456,11 @@ document.addEventListener('click', e => {
       else hidePv();
       return;
     }
+    if (g === 'look') {
+      LS.set('gq.look', lookNew() ? 'classic' : 'new');
+      document.body.classList.toggle('mk', lookNew());
+      return render();
+    }
     if (g === 'errata') {
       LS.set('gq.errata', !errataOn());
       return render();
@@ -641,7 +646,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.name === 'mode') {
+  if (t.name === 'mode' || t.name === 'd0' || t.name === 'd1') {
     suSync();
     return;
   }

@@ -135,3 +135,7 @@ function applyPrefs() {
 const localSeat = () =>
   NET.on ? NET.me : !anyAI() ? S.cur : isAI(0) && isAI(1) ? null : isAI(0) ? 1 : 0;
 const AIT = () => (S.ai && S.ai.lvl === 'remote' ? '' : ' (AI)');
+
+// The makeover: on by default; Menu > Display > New look switches back to the classic look (the makeover CSS only applies under body.mk).
+const lookNew = () => LS.get('gq.look', 'new') !== 'classic';
+document.body.classList.toggle('mk', lookNew());

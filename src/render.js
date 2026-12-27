@@ -483,10 +483,29 @@ function setupDlg() {
     `<label class="nf" for="${id}"><span>${l}</span><input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${v}" aria-describedby="${id}-h"></label><span id="${id}-h" class="hint">${hint}</span>`;
   const chk = (id, on, l, hint) =>
     `<label class="cf"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${l}${hint ? `<small>${hint}</small>` : ''}</span></label>`;
+  const deckKeys = Object.keys(S.cfg.decks),
+    dkTile = (i, k) => {
+      const col = (typeof LAND_DECKS !== 'undefined' && LAND_DECKS[k]) || 'x',
+        fac = (typeof LAND_FAC !== 'undefined' && LAND_FAC[col]) || {},
+        cap = (S.cfg.decks[k].find(e => e.cap) || {}).name || k,
+        img = ART.map[((S.cfg.decks[k].find(e => e.cap) || {}).no || '').toLowerCase()],
+        nm = fac.deck || cap,
+        on = u['d' + i] === k;
+      return `<label class="dkt dk-${col} ${on ? 'on' : ''}"><input type="radio" name="d${i}" value="${k}" ${on ? 'checked' : ''}><span class="dkart" ${img ? `style="background-image:url(${img})"` : ''}></span><span class="dkn">${esc(nm)}</span><span class="dkl">${esc(fac.line || cap)}</span></label>`;
+    },
+    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="mt2">Choose your decks</div>${[
+      0, 1,
+    ]
+      .map(
+        i =>
+          `<div class="dkrow" role="radiogroup" aria-label="Player ${i + 1} deck"><span class="dkwho">Player ${i + 1}</span><div class="dktiles">${deckKeys.map(k => dkTile(i, k)).join('')}</div></div>`
+      )
+      .join('')}</div>`;
   return `<div id="start" role="dialog" aria-modal="true" aria-labelledby="su-t"><div class="box" id="suf" role="group" aria-labelledby="su-t"><button type="button" class="suhome" data-g="view" data-to="home">Home</button><h2 id="su-t">New game</h2>
  ${ui.rejoin ? `<div class="rejoin"><div><b>Online game in progress</b><span>Room ${esc(ui.rejoin.sess.code)}, you are Player ${ui.rejoin.me + 1}.</span></div><button type="button" class="pri" data-g="rejoin">Rejoin</button><button type="button" data-g="forget">Forget</button></div>` : ''}
  <div class="sutabs" role="tablist"><button type="button" role="tab" data-sutab="play" aria-selected="${tab === 'play'}">Players</button><button type="button" role="tab" data-sutab="rules" aria-selected="${tab === 'rules'}">Rules &amp; decks</button></div>
  <div class="supanel" data-supanel="play" ${tab === 'play' ? '' : 'hidden'}>
+  ${decksPick}
   <div class="mcs" role="radiogroup" aria-label="Game type">
    ${MC('manual', 'Hotseat', 'You control both players on this device.', '')}
    ${MC('ai1', 'Vs the AI', 'Play one player against the computer.', `<div class="srow">${seat}</div>`)}
@@ -513,21 +532,6 @@ function setupDlg() {
    ${chk('su-as', !u.as, 'Attackers take damage', 'When a Hire attacks a Hire, both deal damage at once (off = only the defender is damaged).')}
    ${num('su-bc', 'Battleground Hire limit', u.bc || 0, 0, 12, 1, '0 = no limit. The Descended Captain counts. Recruiting onto a full Battleground sends one of your other Hires to the Wayside.')}
   </fieldset>
-  <fieldset><legend>Decks</legend>${[0, 1]
-    .map(
-      i =>
-        `<label class="nf" for="su-d${i}"><span>Player ${i + 1} deck</span><select id="su-d${i}">${Object.keys(
-          S.cfg.decks
-        )
-          .map(
-            k =>
-              `<option value="${k}" ${u['d' + i] === k ? 'selected' : ''}>${esc((S.cfg.decks[k].find(e => e.cap) || {}).name || k)}</option>`
-          )
-          .join('')}</select></label>`
-    )
-    .join(
-      ''
-    )}<span class="hint">Mordanis: tap 1 Crystal to give a Hire +200 Strength this turn. Ciradyn: Rest one of your Active cost-2 Hires (no Crystal cost) to Rest an Active opposing Hire (on his Descended side that Hire also deals no damage this turn). Both decks include four 100 Strength cost-2 Initiates.</span></fieldset>
  </div>
  <div class="bar"><button class="pri" type="button" data-g="startgame">Start game</button>${ui.first ? '' : '<button type="button" data-g="cancelstart">Cancel</button>'}</div><div id="su-err" class="err" role="alert"></div></div></div>`;
 }
@@ -540,6 +544,9 @@ function suSync() {
     e.classList.toggle('off', !on);
     e.querySelectorAll('.msub input').forEach(i => (i.disabled = !on));
   });
+  document
+    .querySelectorAll('#suf .dkt')
+    .forEach(e => e.classList.toggle('on', e.querySelector('input').checked));
   const ai = m === 'ai1' || m === 'ai2',
     s = $('su-ai');
   if (s) {
@@ -789,8 +796,9 @@ function startFromForm() {
   }
   const sr = document.querySelector('input[name="seat"]:checked'),
     seat = sr ? sr.value : 'ai1';
-  const d0 = $('su-d0').value,
-    d1 = $('su-d1').value;
+  const dsel = n => (document.querySelector('input[name="' + n + '"]:checked') || {}).value,
+    d0 = dsel('d0') || ui.setup.d0,
+    d1 = dsel('d1') || ui.setup.d1;
   const lv = $('su-lv').value;
   const cry = Math.max(0, Math.min(2, Number($('su-cry').value) || 0));
   ui.setup = { mode, nrole, seat, cry, th, sc, dm, pt, bc, ss, as, ft, ir, bd, mu, en, d0, d1, lv };
