@@ -7056,6 +7056,41 @@ body.mk .side.dk-red .dest .hp .fl,
 body.mk .side.dk-yellow .dest .hp .fl {
   box-shadow: none;
 }
+
+/* performance: the Destination hit effect only moves (no animated glow), and the changing number has no blurred shadow */
+body.mk .dest .dn {
+  text-shadow: none;
+}
+body.mk .dz.hit {
+  animation: mkhit 0.45s ease-out;
+  box-shadow: inset 0 0 0 2px #ff6a5c;
+}
+@keyframes mkhit {
+  15% {
+    transform: translateX(-4px);
+  }
+  35% {
+    transform: translateX(4px);
+  }
+  55% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+body.mk .dmgfx {
+  text-shadow: none;
+}
+body.mk .dest .hp .fl,
+body.mk .dest .hp i {
+  background-size: 100% 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.mk .dz.hit {
+    animation: none;
+  }
+}
 </style></head><body>
 <div id="pv" aria-hidden="true"></div>
 <a class="skip" href="#board">Skip to the game board</a>
