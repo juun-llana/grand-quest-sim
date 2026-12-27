@@ -6993,6 +6993,44 @@ body.mk .field > .zl {
     border-radius: 24px;
   }
 }
+
+/* performance: no live blur, no constant animation (keeps menus and the board smooth) */
+body.mk #start,
+body.mk #fxconfirm,
+body.mk #pilemd,
+body.mk .side,
+body.mk .mid {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.mk::before {
+  animation: none;
+}
+body.mk .side.cur {
+  animation: none;
+  box-shadow:
+    0 0 0 1.5px rgba(var(--tint, 233, 185, 74), 0.7),
+    0 0 26px rgba(var(--tint, 233, 185, 74), 0.25);
+}
+body.mk .turnflag {
+  animation: none;
+}
+body.mk #start .box {
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+body.mk #start {
+  background: rgba(4, 5, 12, 0.82);
+}
+body.mk .dkt,
+body.mk .dkt .dkart,
+body.mk .opc {
+  transition: none;
+}
+body.mk .dkt .dkart {
+  filter: none;
+}
 </style></head><body>
 <div id="pv" aria-hidden="true"></div>
 <a class="skip" href="#board">Skip to the game board</a>
