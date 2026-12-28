@@ -5834,9 +5834,10 @@ function runTests() {
     );
   }
   {
-    /* 119: Stratos Castle ST02-016 */
+    /* 119: Stratos Castle ST02-016 (errata 28 Dec: heals 100 per rested card on the opponent's field) */
     const SC = GQ.CARDS.SCASTLE;
-    const mkS = (nRested, nActive) => {
+    /* nRested / nActive enemy Hires in the Battleground; campRested: rested enemy cards in the Camp; hurt: my Destination's damage */
+    const mkS = (nRested, nActive, campRested = 0, hurt = 1000) => {
       const x = GQ.blank({ startCrystals: 6, threshold: 99, tpScale: 5, destMax: 2000 });
       x.phase = 'main';
       x.turn = 9;
@@ -5844,71 +5845,111 @@ function runTests() {
       x.players[0].charged = true;
       const C = GQ.fxAttach(x, GQ.mk(x, 0, 'Stratos Castle', 2, 0, 'sustainable'), SC);
       x.players[0].camp.push(C);
-      const H = GQ.mk(x, 0, 'Mine', 3, 600, 'hire', 1);
-      H.rec = -1;
-      x.players[0].bg.push(H);
+      x.players[0].dest.cur = 2000 - hurt;
       for (let i = 0; i < nRested + nActive; i++) {
         const e = GQ.mk(x, 1, 'Enemy' + i, 3, 900, 'hire', 1);
         e.rec = -1;
         e.rested = i < nRested;
         x.players[1].bg.push(e);
       }
-      return { x, C, H };
+      for (let i = 0; i < campRested; i++) {
+        const e = GQ.mk(x, 1, 'EnemyCamp' + i, 2, 0, 'sustainable', 1);
+        e.rested = true;
+        x.players[1].camp.push(e);
+      }
+      return { x, C };
     };
-    const use = (y, C, H) => {
-      y = GQ.act(y, { t: 'activate', id: C.id, ab: 'scastle', targets: { t1: H.id } });
+    const use = (y, C) => {
+      y = GQ.act(y, { t: 'activate', id: C.id, ab: 'scastle', targets: {} });
       let n = 0;
       while (n++ < 8 && (y.fx.win || y.fx.stack.length)) y = GQ.act(y, { t: 'fxPass' });
       return y;
     };
-    const stH = (y, H) => GQ.st(y.players[0].bg.find(c => c.id === H.id));
+    const dst = y => y.players[0].dest.cur;
     ok(
-      '119a Card data: Stratos Castle ST02-016, yellow Sustainable, cost 2 (was 3), 2 copies (matches the red Castle), the deck stays 50 with no placeholders left',
+      '119a Card data: Stratos Castle ST02-016, yellow Sustainable, cost 2 (was 3), 2 copies (matches the red Castle), no target, text is the 28 Dec errata (recover 100 per rested card on the opponent\u2019s field)',
       SC.no === 'ST02-016' &&
         SC.type === 'sustainable' &&
         SC.cost === 2 &&
         SC.n === 2 &&
-        SC.col === 'yellow'
+        SC.col === 'yellow' &&
+        !SC.ab[0].targets &&
+        /Recover 100 damage from your destination for each rested card on your opponent's field/.test(
+          SC.ab[0].text
+        )
     );
     {
-      const { x, C, H } = mkS(3, 1);
-      const y = use(x, C, H);
+      const { x, C } = mkS(3, 1);
+      const y = use(x, C);
       ok(
-        '119b [Main] +100 Strength to the chosen Hire for each RESTED enemy Hire (3 rested + 1 active = +300, so 900), until the end of the turn only',
-        stH(y, H) === 900
+        '119b [Main] recovers 100 damage per RESTED enemy card (3 rested + 1 active Hire = 300, so 1000 damage becomes 700: Destination 1300)',
+        dst(y) === 1300
       );
     }
     {
-      const { x, C, H } = mkS(2, 0);
-      const y = use(x, C, H);
+      const { x, C } = mkS(2, 1, 2);
+      const y = use(x, C);
+      ok(
+        '119c It counts the opponent\u2019s whole field: 2 rested Hires + 2 rested Camp cards = 400 recovered (the active Hire does not count)',
+        dst(y) === 1400
+      );
+    }
+    {
+      const { x, C } = mkS(2, 0);
+      const y = use(x, C);
       const again = (() => {
         try {
-          use(y, C, H);
+          use(y, C);
           return false;
         } catch (e) {
           return true;
         }
       })();
       ok(
-        '119c It rests as its cost: after one use it is Rested and a second use is refused (+200 with 2 rested enemy Hires, so 800 in all)',
-        stH(y, H) === 800 && y.players[0].camp.find(c => c.id === C.id).rested === true && again
+        '119d It rests as its cost: after one use it is Rested and a second use is refused (200 recovered in all)',
+        dst(y) === 1200 && y.players[0].camp.find(c => c.id === C.id).rested === true && again
       );
     }
     {
-      const { x, C, H } = mkS(0, 2);
-      const y = use(x, C, H);
+      const { x, C } = mkS(0, 2);
+      const y = use(x, C);
+      ok('119e With no rested enemy card it recovers 0', dst(y) === 1000);
+    }
+    {
+      const { x, C } = mkS(8, 0, 0, 300);
       ok(
-        '119d With no rested enemy Hire it gives +0 (it only counts the opponent\u2019s RESTED Hires)',
-        stH(y, H) === 600
+        '119f The Destination never goes above its maximum (800 rested enemy cards worth would be 800, but only 300 damage to heal)',
+        dst(use(x, C)) === 2000
       );
     }
     {
-      /* the AI uses it: its 600 Hire cannot kill the 900 rested target, but 2 rested enemy Hires make it 800... and a second use 1000 */
-      const { x, H } = mkS(2, 0);
+      /* a rested enemy card of THEIR side only: my own rested cards do not count */
+      const { x, C } = mkS(0, 1);
+      const mine = GQ.mk(x, 0, 'MineRested', 3, 600, 'hire', 1);
+      mine.rested = true;
+      x.players[0].bg.push(mine);
+      ok('119g My own rested cards do not count, only the opponent\u2019s', dst(use(x, C)) === 1000);
+    }
+    {
+      /* the AI uses it at once when its Destination is hurt and there is something to count... */
+      const { x, C } = mkS(2, 0);
       const a = GQ.ai(x, 0);
       ok(
-        '119e The AI uses the Castle on its own turn when the extra Strength turns an attack into a kill (600 vs rested 900 Hires, +300 with 3 rested)',
-        a && a.t === 'activate' && a.ab === 'scastle' && a.targets.t1 === H.id
+        '119h The AI uses the Castle in its Main phase when its Destination is damaged and 2 enemy cards are rested',
+        a && a.t === 'activate' && a.ab === 'scastle'
+      );
+      /* ...and not when the Destination is full, nothing is rested, or it is already rested */
+      const full = mkS(2, 0, 0, 0).x,
+        none = mkS(0, 2).x,
+        rest = mkS(2, 0);
+      rest.C.rested = true;
+      const f = GQ.ai(full, 0),
+        nn = GQ.ai(none, 0),
+        rr = GQ.ai(rest.x, 0);
+      const isC = z => z && z.t === 'activate' && z.ab === 'scastle';
+      ok(
+        '119i The AI does not use it with a full Destination, with no rested enemy card, or when it is already rested',
+        !isC(f) && !isC(nn) && !isC(rr)
       );
     }
   }

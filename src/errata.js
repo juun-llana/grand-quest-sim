@@ -55,8 +55,8 @@ const ERRATA = {
   }, // printed as Force of the Wind, cost 2
   'ST02-015': { cost: 5 }, // Giant Thunderstorm: printed 7, errata 5
   'ST02-016': {
-    text: '[Main] Rest this card. Choose 1 hire in your Battleground: The chosen hire gets +100 strength until the end of the turn for each rested hire in your opponent\u2019s Battleground.',
-  }, // Stratos Castle: new Main effect (printed a Field passive)
+    text: '[Main] Rest this card: Recover 100 damage from your destination for each rested card on your opponent\u2019s field.',
+  }, // Stratos Castle: new Main effect (printed a Field passive); errata 28 Dec replaced the +100 Strength boost with this heal
   'ST02-017': {
     text: '[Equip 2] - Yellow hire.\n\n[Permanent] The equipped card has +300 strength.',
   }, // Sunblade: printed +500, errata +300

@@ -859,7 +859,7 @@ const GQ = (() => {
     ],
   };
   /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. No slots are short of 50 are placeholder Hire 3s until more real cards arrive. */
-  /* ST02-016 Stratos Castle (yellow Sustainable, cost 2, was 3): lives in the Camp. [Main] Rest this card. Choose 1 Hire in your Battleground: it gets +100 Strength until the end of the turn for each Rested Hire in your opponent's Battleground. It readies at the start of your turn like every Camp card, so it is one use per turn cycle. 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
+  /* ST02-016 Stratos Castle (yellow Sustainable, cost 2, was 3): lives in the Camp. ERRATA 28 Dec: [Main] Rest this card: Recover 100 damage from your Destination for each rested card on your opponent's field (their Battleground and Camp). It readies at the start of your turn like every Camp card, so it is one use per turn cycle. The first version was a +100 Strength boost per rested enemy Hire (replaced). 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
   const SCASTLE = {
     name: 'Stratos Castle',
     no: 'ST02-016',
@@ -873,16 +873,14 @@ const GQ = (() => {
         kind: 'activated',
         timing: 'main',
         cost: [{ op: 'restSelf' }],
-        targets: { t1: { owner: 'you', zone: 'bg', type: 'hire' } },
         effect: [
           {
-            op: 'strength',
+            op: 'destination',
             n: 100,
-            to: 't1',
-            per: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' },
+            per: { owner: 'opp', zone: ['bg', 'camp'], is: 'rested' },
           },
         ],
-        text: "[Main] Rest this card. Choose 1 hire in your Battleground: The chosen hire gets +100 strength until the end of the turn for each rested hire in your opponent's Battleground.",
+        text: "[Main] Rest this card: Recover 100 damage from your destination for each rested card on your opponent's field.",
       },
     ],
   };
@@ -2407,7 +2405,9 @@ const GQ = (() => {
     destination: (x, i) => {
       const d = x.s.players[who(x, i)].dest;
       // n: 'ev' = the amount from the event that triggered this (the Strength increase, for Lavalin Castle)
-      const n = i.n === 'ev' ? (x.ev && x.ev.n) || 0 : i.n || 0;
+      let n = i.n === 'ev' ? (x.ev && x.ev.n) || 0 : i.n || 0;
+      /* per: the amount is n for each card matching the spec, counted once when the effect resolves (Stratos Castle) */
+      if (i.per) n *= cardsBy(x.s, x.ctrl, null, i.per).length;
       d.cur = Math.max(0, Math.min(d.max, d.cur + n));
       FL(x, 'Destination now ' + d.cur + '/' + d.max);
     },
@@ -3681,6 +3681,18 @@ const GQ = (() => {
   /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone, or 'name:seat' for one seat only */
   const AIX = { legacy: -1, off: new Set() },
     CTRL = { kill: 14, risk: 0 };
+  /* AI use of Stratos Castle (ST02-016, [Main] rest it: recover 100 damage per rested card on the opponent's field). Resting it costs nothing (a Camp card readies at the start of the AI's turn), so it is used at once, while the count is at its highest (the AI's own removal would lower it), whenever it heals something. */
+  function aiHeal(s, seat) {
+    const me = s.players[seat];
+    if (me.dest.cur >= me.dest.max) return null;
+    for (const cc of me.camp.filter(c => c.no === 'ST02-016')) {
+      const ab = abilities(cc).find(a => a.id === 'scastle');
+      if (cc.rested || !ab) continue;
+      const n = cardsBy(s, seat, cc.id, ab.effect[0].per).length;
+      if (n > 0) return { t: 'activate', id: cc.id, ab: ab.id, targets: {} };
+    }
+    return null;
+  }
   /* AI use of Revitalization (ST02-014, a Swift action: switch 1 of your cost-2 Hires to active; it cannot attack this turn). It is fuel: Skyfall Dragon and Simeon pay by resting an ACTIVE cost-2 Hire, so it is played in the AI's own Main phase only when it has a Rested cost-2 Hire, no Active cost-2 Hire, and a card that is waiting for such a payer: a Dragon that is Active and can attack, or Simeon on the field. Readying a Hire that was Rested anyway costs nothing in attacks, because it could not have attacked. */
   function aiWind(s, seat, crystals) {
     const me = s.players[seat];
@@ -3811,6 +3823,10 @@ const GQ = (() => {
     {
       const wd = aiWind(s, seat, act());
       if (wd) return wd;
+    }
+    if (nx('castle') && !(o && o.noTrick)) {
+      const hl = aiHeal(s, seat);
+      if (hl) return hl;
     }
     /* ---- evaluation: score a whole attack plan for this turn (units: 10 = 1 TP) ---- */
     const hv = c => 4 * (c.cost || 0),
@@ -4281,31 +4297,6 @@ const GQ = (() => {
               opts.push({ v, acts: [A0] });
               if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
             }
-    }
-    /* Trick: Stratos Castle (ST02-016) in the Camp, [Main] rest it: +100 Strength per Rested enemy Hire to one of my Hires. Try a use on each of my Hires on a copy and take the use that raises the attack plan's value the most. */
-    if (nx('castle') && !(o && o.noTrick)) {
-      for (const cc of me.camp.filter(c => c.no === 'ST02-016')) {
-        const cAb = abilities(cc).find(a => a.id === 'scastle');
-        if (cc.rested || !cAb || !op.bg.some(c => c.type === 'hire' && !c.cap && c.rested))
-          continue;
-        for (const t of me.bg.filter(
-          c =>
-            c.type === 'hire' &&
-            !c.cap &&
-            legalIds(s, seat, cc.id, cAb.targets.t1, {}).includes(c.id)
-        )) {
-          const A0 = { t: 'activate', id: cc.id, ab: cAb.id, targets: { t1: t.id } };
-          let sy;
-          try {
-            sy = settleFx(doAct(clone(s), A0, true));
-          } catch (e) {
-            continue;
-          }
-          const v = plan(sy, boostOk).val - 0.5;
-          opts.push({ v, acts: [A0] });
-          if (v > pick.val + 1) pick = { val: v, a: A0 };
-        }
-      }
     }
     /* Trick: Fortification in the Main phase (feature 'fort'). +100 Strength is a card effect, so it fires Mage, Charhound, Castle, Salem and Karis,
        and the Hire becomes a Blocker through the opponent's next turn (worth most when the Destination is low and nothing else can block).
