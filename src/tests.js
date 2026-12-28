@@ -5998,7 +5998,7 @@ function runTests() {
       const top = b.guess.slice().sort((x, y) => y.p - x.p)[0];
       ok(
         '130a Belief: after three Mordanis cards are shown, the red deck is far the most likely guess and the yellow deck almost impossible',
-        b.guess.length === 2 &&
+        b.guess.length === 3 &&
           top.p > 0.99 &&
           top.d.captain === 'ST01-001' &&
           b.guess.some(x => x.d.captain === 'ST02-001' && x.p < 0.01)
@@ -6056,7 +6056,7 @@ function runTests() {
       const b = GQ.beliefOf(g, 1, { decks: [custom] });
       ok(
         '130e A deck from the bundled list is one more guess, and a deck with more copies of the shown card is more likely',
-        b.guess.length === 3 &&
+        b.guess.length === 4 &&
           b.guess.find(x => x.d.w === 5).p >
             b.guess.find(x => x.d.captain === 'ST01-001' && x.d.w === 1).p
       );
@@ -6162,6 +6162,176 @@ function runTests() {
         wasted === 0 &&
           GQ.actionTax(bad.x, 0, act(bad)) > 0 &&
           GQ.actionTax(good.x, 0, act(good)) <= 0
+      );
+    }
+  }
+  {
+    /* 132: Falwyn (blue Captain): send a Hire (cost 3 or less) to its owner's Camp, it returns in your next Ready step */
+    const mkF = flipped => {
+      const x = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false, startCrystals: 6 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const P = x.players[0],
+        Q = x.players[1];
+      P.charged = true;
+      const cap = P.capz[0];
+      if (flipped) {
+        P.capz.splice(0, 1);
+        Object.assign(cap, { flipped: true, type: 'hire', name: cap.cn + ' (Descended)', rec: -1 });
+        P.bg.push(cap);
+      }
+      const mine = GQ.mk(x, 0, 'Mine', 2, 600, 'hire', 1),
+        big = GQ.mk(x, 0, 'Big', 4, 900, 'hire', 1),
+        th = GQ.mk(x, 1, 'Theirs', 3, 700, 'hire', 1),
+        th2 = GQ.mk(x, 1, 'Theirs2', 2, 500, 'hire', 1);
+      [mine, big, th, th2].forEach(c => (c.rec = -1));
+      mine.rested = true;
+      P.bg.push(mine, big);
+      Q.bg.push(th, th2);
+      P.keep.length = 0;
+      for (let i = 0; i < 6; i++) P.keep.push(GQ.mk(x, 0, 'Crystal', 0, 0, 'crystal', 0));
+      return { x, cap, mine, big, th, th2 };
+    };
+    /* end my turn, let the AI play the opponent's turn, stop at the start of my next Main phase */
+    const nextTurn = y => {
+      y = GQ.act(y, { t: 'end' });
+      let n = 0;
+      while (!y.winner && n++ < 60 && !(y.cur === 0 && y.phase === 'main')) {
+        const a = GQ.ai(y, GQ.actor(y));
+        if (!a) break;
+        y = GQ.act(y, a);
+      }
+      return y;
+    };
+    const keepFree = y => y.players[0].keep.filter(c => !c.rested).length;
+    {
+      const d = GQ.DEF.decks.falwyn,
+        capE = d.find(e => e.cap),
+        M = GQ.DEF.decks.mordanis.find(e => e.cap),
+        Y = GQ.DEF.decks.ciradyn.find(e => e.cap),
+        g = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false });
+      ok(
+        '132a Blue deck: Falwyn is the Captain (PH-FALWYN until his real number is known), stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders, and a blue Destination',
+        capE.no === 'PH-FALWYN' &&
+          capE.fx === 'send' &&
+          [capE.cost, capE.str, capE.tp, capE.descend].join() ===
+            [M.cost, M.str, M.tp, M.descend].join() &&
+          [capE.cost, capE.str, capE.tp, capE.descend].join() ===
+            [Y.cost, Y.str, Y.tp, Y.descend].join() &&
+          d.filter(e => !e.cap).reduce((q, e) => q + (e.n || 0), 0) === 50 &&
+          d.every(e => e.cap || e.no.startsWith('PH-')) &&
+          g.cfg.destinations.falwyn.no === 'PH-DEST-BLUE' &&
+          g.players[0].deck.length + g.players[0].hand.length === 50
+      );
+    }
+    {
+      const { x, cap, big, th, th2 } = mkF(false);
+      let bigRefused = false;
+      try {
+        GQ.act(x, { t: 'capAbility', id: cap.id, target: big.id });
+      } catch (e) {
+        bigRefused = true;
+      }
+      const before = keepFree(x),
+        y = GQ.act(x, { t: 'capAbility', id: cap.id, target: th.id });
+      let twice = false;
+      try {
+        GQ.act(y, { t: 'capAbility', id: cap.id, target: th2.id });
+        twice = true;
+      } catch (e) {}
+      ok(
+        '132b Sending: a Hire with cost 4 is refused; a cost-3 enemy Hire leaves the Battleground for its owner\u2019s Camp, costs 1 Crystal, and the ability is once per turn',
+        bigRefused &&
+          y.players[1].bg.map(c => c.id).join() === th2.id &&
+          y.players[1].camp.some(c => c.id === th.id) &&
+          before - keepFree(y) === 1 &&
+          !twice
+      );
+    }
+    {
+      const { x, cap, th, th2 } = mkF(false);
+      let y = GQ.act(x, { t: 'capAbility', id: cap.id, target: th.id });
+      th.rested = true;
+      y = nextTurn(y);
+      const r = y.players[1].bg.find(c => c.id === th.id);
+      ok(
+        '132c Return: at my next Ready step the sent enemy Hire is back in its owner\u2019s Battleground, Active, in time for my Main phase (it was out of the Battleground for their whole turn)',
+        r && !r.rested && !y.players[1].camp.some(c => c.id === th.id) && !!th2
+      );
+    }
+    {
+      const { x, cap, mine } = mkF(false);
+      mine.rested = true;
+      let y = GQ.act(x, { t: 'capAbility', id: cap.id, target: mine.id });
+      const inCamp = y.players[0].camp.some(c => c.id === mine.id) && mine.rested;
+      y = nextTurn(y);
+      const m = y.players[0].bg.find(c => c.id === mine.id);
+      let attacked = false;
+      if (m)
+        try {
+          GQ.act(y, { t: 'attackDest', id: m.id });
+          attacked = true;
+        } catch (e) {}
+      ok(
+        '132d My own Hire: it keeps being Rested in the Camp (out of reach), comes back Active with no summoning sickness and no bonus on the front side, and can attack the turn it returns',
+        inCamp && m && !m.rested && GQ.st(m) === 600 && attacked
+      );
+    }
+    {
+      const { x, cap, mine, th } = mkF(true);
+      let y = GQ.act(x, { t: 'capAbility', id: cap.id, target: mine.id });
+      y = nextTurn(y);
+      const m = y.players[0].bg.find(c => c.id === mine.id);
+      const f2 = mkF(true);
+      let z = GQ.act(f2.x, { t: 'capAbility', id: f2.cap.id, target: f2.th.id });
+      z = nextTurn(z);
+      const t2 = z.players[1].bg.find(c => c.id === f2.th.id);
+      ok(
+        '132e Descended side: my own returning Hire gets +100 Strength until the end of that turn (600 to 700), an enemy Hire that returns gets nothing',
+        m && GQ.st(m) === 700 && t2 && GQ.st(t2) === GQ.st(f2.th) && !!th
+      );
+    }
+    {
+      /* no On Recruit on return: Quickstep Scout (ST02-003) would Rest an enemy Hire if recruited; coming back from the Camp must not */
+      const { x, cap, th2 } = mkF(false);
+      const sc = GQ.mkEntry(x, 0, GQ.CARD['ST02-003']);
+      sc.rec = -1;
+      x.players[0].bg.push(sc);
+      th2.rested = false;
+      let y = GQ.act(x, { t: 'capAbility', id: cap.id, target: sc.id });
+      y = nextTurn(y);
+      const back = y.players[0].bg.find(c => c.id === sc.id),
+        q = y.players[1].bg.find(c => c.id === th2.id);
+      ok(
+        '132f Not a recruit: a Hire with an On Recruit effect returns without using it (no window, no trigger on the stack, nothing of theirs Rested by it)',
+        back &&
+          !y.fx.win &&
+          !y.fx.ask &&
+          y.fx.stack.length === 0 &&
+          !y.log.some(l => /Rests/.test(l)) &&
+          !!q
+      );
+    }
+    {
+      /* AI: at the end of its turn, with a spare Crystal, it sends its strongest Rested cost-3-or-less Hire out of reach */
+      const { x, cap, mine, big } = mkF(false);
+      big.rested = true; /* everything has attacked already */
+      x.players[0].hand.length = 0;
+      x.players[0].keep.splice(3); /* too few Crystals to Descend (5): the spare one goes to the ability */
+      const a = GQ.ai(x, 0);
+      ok(
+        '132g The AI uses Falwyn at the end of its turn on its Rested cost-3-or-less Hire (not the cost-4 one) when the opponent has an Active Hire that could attack it',
+        a && a.t === 'capAbility' && a.id === cap.id && a.target === mine.id && !!big
+      );
+      const noCry = mkF(false);
+      noCry.big.rested = true;
+      noCry.x.players[0].hand.length = 0;
+      noCry.x.players[0].keep.forEach(c => (c.rested = true));
+      const b = GQ.ai(noCry.x, 0);
+      ok(
+        '132h ...and it does not try the ability with no Crystal to pay for it',
+        !(b && b.t === 'capAbility')
       );
     }
   }

@@ -464,6 +464,8 @@ function hint() {
   if (S.pending) return 'An attack is waiting: the defender picks an Active Blocker, or declines.';
   if (ui.mode === 'rdy1') return 'Choose your Active cost-2 Hire to Rest (highlighted), or cancel.';
   if (ui.mode === 'rdy2') return 'Choose a Rested opposing Hire (highlighted), or cancel.';
+  if (ui.mode === 'send')
+    return "Choose a Hire with a cost of 3 or less (highlighted) to send to its owner's Camp, or cancel.";
   if (ui.mode) return 'Targeting: choose a highlighted card, or cancel.';
   if (S.phase === 'mull')
     return 'Look at your opening hand, then keep it or take your one mulligan.';
@@ -503,7 +505,7 @@ function setupDlg() {
         on = u['d' + i] === k;
       return `<label class="dkt dk-${col} ${on ? 'on' : ''}"><input type="radio" name="d${i}" value="${k}" ${on ? 'checked' : ''}><span class="dkart" ${img ? `style="background-image:url(${img})"` : ''}></span><span class="dkn">${esc(nm)}</span><span class="dkl">${esc(fac.line || cap)}</span></label>`;
     },
-    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="dkhead"><span class="mt2">Choose your decks</span><button type="button" class="dkrnd" data-g="rnddeck" title="Deal a random deck to each player (never the same deck twice)">Random decks</button></div>${[
+    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="dkhead"><span class="mt2">Choose your decks</span><button type="button" class="dkrnd" data-g="rnddeck" title="Deal a random deck to each player (the same deck can come up twice)">Random decks</button></div>${[
       0, 1,
     ]
       .map(

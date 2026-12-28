@@ -80,7 +80,7 @@ const artKeys = new Set(
       .match(/'(st\d\d-\d{3}(?:-descended)?)'\s*:/gi) || []
   ).map(s => s.replace(/['\s:]/g, '').toLowerCase())
 );
-const TARGET = { mordanis: 50, ciradyn: 50 };
+const TARGET = { mordanis: 50, ciradyn: 50, falwyn: 50 };
 for (const [k, deck] of Object.entries(GQ.DEF.decks)) {
   const seen = new Map();
   let real = 0,

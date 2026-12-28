@@ -6475,6 +6475,9 @@ body.mk .side.dk-red {
 body.mk .side.dk-yellow {
   --tint: var(--mk-gale);
 }
+body.mk .side.dk-blue {
+  --tint: 86, 170, 255;
+}
 body.mk .zone {
   border: 0;
   border-radius: 22px;
@@ -6553,6 +6556,9 @@ body.mk .side.dk-red .dest .hp .fl {
 }
 body.mk .side.dk-yellow .dest .hp .fl {
   background: linear-gradient(90deg, #ffd23d, #fff09a 60%, #ffffff);
+}
+body.mk .side.dk-blue .dest .hp .fl {
+  background: linear-gradient(90deg, #2f7fe0, #6fc3ff 60%, #d6f0ff);
 }
 body.mk .dest .dn {
   text-shadow: none;
@@ -6792,6 +6798,9 @@ body.mk .aisec {
 }
 .dkt.dk-yellow {
   --dk: 255, 217, 74;
+}
+.dkt.dk-blue {
+  --dk: 74, 160, 255;
 }
 .dkt .dkn {
   font: 800 1.35rem/1.05 var(--disp);
@@ -7890,13 +7899,38 @@ const GQ = (() => {
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
+  /* BLUE DECK (Falwyn). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
+  const BLUE_FILL = { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
+    {
+      name: 'Falwyn',
+      no: 'PH-FALWYN',
+      cap: true,
+      fx: 'send',
+      rush: false,
+      n: 1,
+      cost: 6,
+      str: 1200,
+      tp: 1,
+      front: 0,
+      back: 100,
+      descend: 5,
+      frontName: 'Marine Knight, Falwyn',
+      backName: 'Marine Knight, Falwyn',
+      tribe: 'Human/Knight',
+      ftext:
+        "[Main] [Once Per Turn] (1) Choose 1 hire with a cost of 3 or less: Send the chosen hire to its owner's Camp. During your next Ready step, return that hire to its owner's Battleground.\n[Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.",
+      btext:
+        "[Main] [Once Per Turn] (1) Choose 1 hire with a cost of 3 or less: Send the chosen hire to its owner's Camp. During your next Ready step, return that hire to its owner's Battleground. If it is your hire, it gets +100 strength until the end of that turn.",
+    },
+  ]);
   // CARD REGISTRY: every card, looked up by its CARD NUMBER (CARD['ST01-004'] is Lava Bat).
   // The number is the one permanent identity of a card. Names can change; numbers never do.
   // Always refer to a card by number in rules, targeting, art, saved decks and tests.
   // Loading fails loudly if a card has no number, or two different cards share one.
   // Numbers starting 'PH-' are placeholders for cards that do not exist yet; 'TEMP-' means a number is missing.
   const CARD = {};
-  [DESTROY].concat(DECK_M, DECK_C).forEach(e => {
+  [DESTROY].concat(DECK_M, DECK_C, DECK_B).forEach(e => {
     if (!e.no) throw Error('Card without a card number: ' + e.name);
     const o = CARD[e.no];
     if (o && o.name !== e.name)
@@ -7947,11 +7981,12 @@ const GQ = (() => {
     autoDraw: true,
     mulligan: false,
     firstDraw: false,
-    decks: { mordanis: DECK_M, ciradyn: DECK_C },
+    decks: { mordanis: DECK_M, ciradyn: DECK_C, falwyn: DECK_B },
     // Each deck's Destination card. Data only for now: its Strength still comes from destMax above. The yellow one is a placeholder (PH-) until the real card is known.
     destinations: {
       mordanis: { no: 'ST01-019', name: 'Volcanic Cavern', col: 'red' },
       ciradyn: { no: 'PH-DEST-YELLOW', name: 'Yellow Destination', col: 'yellow' },
+      falwyn: { no: 'PH-DEST-BLUE', name: 'Blue Destination', col: 'blue' },
     },
     deckSel: ['mordanis', 'mordanis'],
   };
@@ -8400,6 +8435,29 @@ const GQ = (() => {
     s.phase = 'main';
     L(s, 'draw step; Main begins');
   }
+  /* Falwyn's Camp trip. The Hire leaves the Battleground (its damage and until-end-of-turn bonuses are gone, it keeps being Rested or Active) and sits in its owner's Camp, tagged with who sent it (c.ret = seat). It is not in the Battleground, so Battleground-only effects cannot touch it, but it still counts as a card on its owner's field. */
+  function sendToCamp(s, c, by) {
+    remove(s, c.id);
+    Object.assign(c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: by });
+    s.players[c.o].camp.push(c);
+  }
+  /* In the Ready step of the player who sent them, Hires that went to a Camp come back to their owner's Battleground: Active, no summoning sickness, and no On Recruit (it is a move, not a recruit). If Falwyn is on his Descended side, his controller's own Hires come back with +100 strength until the end of the turn. */
+  function returnFromCamp(s) {
+    for (const q of s.players)
+      for (const c of q.camp.filter(x => x.ret === s.cur && x.type === 'hire')) {
+        const owner = s.players[c.o];
+        remove(s, c.id);
+        Object.assign(c, { rested: false, rec: -1, ret: undefined, frz: false });
+        owner.bg.push(c);
+        L(s, c.name + " returns from the Camp to its owner's Battleground");
+        const fw = s.players[s.cur].bg.find(x => x.cap && x.fx === 'send' && x.flipped);
+        if (fw && c.o === s.cur && fw.b2 > 0) {
+          c.bonus = (c.bonus || 0) + fw.b2;
+          L(s, c.name + ' +' + fw.b2 + ' Strength until end of turn');
+          emit(s, 'strength', { src: fw.id, tgt: c.id, pi: s.cur, n: fw.b2 });
+        }
+      }
+  }
   // Start of the current player's turn: they win if they already have the winning Treasure,
   // otherwise their Crystals and Hires Ready, and the draw step is queued.
   function startTurn(s) {
@@ -8428,6 +8486,7 @@ const GQ = (() => {
       if (c.rested) emit(s, 'ready', { src: c.id });
       c.rested = false;
     });
+    returnFromCamp(s);
     s.phase = 'draw';
     L(s, 'Ready step done');
     emit(s, 'turnStart', { pi: s.cur });
@@ -10170,6 +10229,24 @@ const GQ = (() => {
         if (!f.c.cap || f.pi !== s.cur || !['capz', 'bg'].includes(f.z))
           E('Pick your Captain (Captain zone or on the field)');
         if (f.c.used) E('Captain ability already used this turn');
+        if (f.c.fx === 'send') {
+          /* Falwyn: pay 1, send a Hire with cost 3 or less (either player's) to its owner's Camp; it returns at the start of YOUR next turn */
+          const t = find(s, a.target);
+          if (t.z !== 'bg' || t.c.type !== 'hire' || t.c.cap)
+            E('Choose a Hire in a Battleground (a Captain is not a Hire)');
+          if (t.c.cost > 3) E('Choose a Hire with a cost of 3 or less');
+          pay(s, p, { cost: 1 });
+          f.c.used = true;
+          sendToCamp(s, t.c, s.cur);
+          L(
+            s,
+            f.c.cn +
+              ' ability: ' +
+              t.c.name +
+              " goes to its owner's Camp; it returns at the start of your next turn"
+          );
+          break;
+        }
         if (f.c.fx === 'ward') {
           const back = !!f.c.flipped && f.z === 'bg';
           if (!a.target) E('Choose a Rested opposing Hire');
@@ -11265,6 +11342,21 @@ const GQ = (() => {
               if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
             }
     }
+    /* Trick (Falwyn, fx 'send'): send an opposing Hire with cost 3 or less to its owner's Camp before attacking. It is gone for this turn (a Blocker no longer blocks) and for their next turn, and returns at my next Ready step. Tried on a copy with the plan re-scored. */
+    if (cp && cp.fx === 'send' && !cp.used && act() >= 1 && !(o && o.noTrick)) {
+      for (const t of op.bg.filter(c => c.type === 'hire' && !c.cap && c.cost <= 3)) {
+        const A0 = { t: 'capAbility', id: cp.id, target: t.id };
+        let sy;
+        try {
+          sy = settleFx(doAct(clone(s), A0, true));
+        } catch (e) {
+          continue;
+        }
+        const v = plan(sy, boostOk).val - 0.5;
+        opts.push({ v, acts: [A0] });
+        if (v > pick.val + 1) pick = { val: v, a: A0 };
+      }
+    }
     /* Trick: Fortification in the Main phase (feature 'fort'). +100 Strength is a card effect, so it fires Mage, Charhound, Castle, Salem and Karis,
        and the Hire becomes a Blocker through the opponent's next turn (worth most when the Destination is low and nothing else can block).
        The play is tried on a copy with its triggers settled, so whatever it sets off is counted by the plan. */
@@ -11323,6 +11415,14 @@ const GQ = (() => {
     let hs = me.hand.filter(c => c.type === 'hire' && c.cost <= act() && recOK(s, seat, c));
     const kp = knap(hs, act());
     if (kp.pick.length) return recAct(s, seat, [...kp.pick].sort((a, b) => b.cost - a.cost)[0].id);
+    /* Falwyn, end of turn: a Hire with cost 3 or less that attacked is Rested and exposed (only Rested Hires can be attacked or Severed). With the Crystal otherwise idle, send the strongest one to its Camp: it returns Active at my next Ready step, and was never in reach. */
+    if (cp && cp.fx === 'send' && !cp.used && act() >= 1 && !(o && o.noTrick)) {
+      const ex = me.bg
+        .filter(c => c.type === 'hire' && !c.cap && c.rested && c.cost <= 3)
+        .sort((a, b) => st(b) - st(a))[0];
+      if (ex && (op.bg.some(c => c.type === 'hire' && !c.cap && !c.rested) || op.hand.length))
+        return { t: 'capAbility', id: cp.id, target: ex.id };
+    }
     return { t: 'end' };
   }
   /* ===== 7. SAVE-STATE MIGRATION ===== */
@@ -11340,6 +11440,9 @@ const GQ = (() => {
     for (const k of Object.keys(DEF))
       if (c[k] === undefined) c[k] = k === 'p1Rested' ? 0 : clone(DEF[k]);
     if (!c.decks.ciradyn) c.decks.ciradyn = clone(DEF.decks.ciradyn);
+    if (!c.decks.falwyn) c.decks.falwyn = clone(DEF.decks.falwyn);
+    if (c.destinations && !c.destinations.falwyn)
+      c.destinations.falwyn = clone(DEF.destinations.falwyn);
     c.decks.ciradyn.forEach(e => {
       if (e.name === 'Initiate' && e.n === 1) e.n = 4;
     });
@@ -12610,7 +12713,7 @@ const GQ = (() => {
 </script>
 <script>
 window.GQ_CARD_IDS = {
- "next": 48,
+ "next": 50,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -12658,15 +12761,19 @@ window.GQ_CARD_IDS = {
   "ST02-011": 44,
   "ST02-007": 45,
   "ST02-014": 46,
-  "ST02-016": 47
+  "ST02-016": 47,
+  "PH-FALWYN": 48,
+  "PH-DEST-BLUE": 49
  },
  "captains": [
   "ST01-001",
-  "ST02-001"
+  "ST02-001",
+  "PH-FALWYN"
  ],
  "destinations": [
   "ST01-019",
-  "PH-DEST-YELLOW"
+  "PH-DEST-YELLOW",
+  "PH-DEST-BLUE"
  ]
 }
 ;
@@ -13755,13 +13862,38 @@ const GQ = (() => {
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
+  /* BLUE DECK (Falwyn). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
+  const BLUE_FILL = { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
+    {
+      name: 'Falwyn',
+      no: 'PH-FALWYN',
+      cap: true,
+      fx: 'send',
+      rush: false,
+      n: 1,
+      cost: 6,
+      str: 1200,
+      tp: 1,
+      front: 0,
+      back: 100,
+      descend: 5,
+      frontName: 'Marine Knight, Falwyn',
+      backName: 'Marine Knight, Falwyn',
+      tribe: 'Human/Knight',
+      ftext:
+        "[Main] [Once Per Turn] (1) Choose 1 hire with a cost of 3 or less: Send the chosen hire to its owner's Camp. During your next Ready step, return that hire to its owner's Battleground.\n[Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.",
+      btext:
+        "[Main] [Once Per Turn] (1) Choose 1 hire with a cost of 3 or less: Send the chosen hire to its owner's Camp. During your next Ready step, return that hire to its owner's Battleground. If it is your hire, it gets +100 strength until the end of that turn.",
+    },
+  ]);
   // CARD REGISTRY: every card, looked up by its CARD NUMBER (CARD['ST01-004'] is Lava Bat).
   // The number is the one permanent identity of a card. Names can change; numbers never do.
   // Always refer to a card by number in rules, targeting, art, saved decks and tests.
   // Loading fails loudly if a card has no number, or two different cards share one.
   // Numbers starting 'PH-' are placeholders for cards that do not exist yet; 'TEMP-' means a number is missing.
   const CARD = {};
-  [DESTROY].concat(DECK_M, DECK_C).forEach(e => {
+  [DESTROY].concat(DECK_M, DECK_C, DECK_B).forEach(e => {
     if (!e.no) throw Error('Card without a card number: ' + e.name);
     const o = CARD[e.no];
     if (o && o.name !== e.name)
@@ -13812,11 +13944,12 @@ const GQ = (() => {
     autoDraw: true,
     mulligan: false,
     firstDraw: false,
-    decks: { mordanis: DECK_M, ciradyn: DECK_C },
+    decks: { mordanis: DECK_M, ciradyn: DECK_C, falwyn: DECK_B },
     // Each deck's Destination card. Data only for now: its Strength still comes from destMax above. The yellow one is a placeholder (PH-) until the real card is known.
     destinations: {
       mordanis: { no: 'ST01-019', name: 'Volcanic Cavern', col: 'red' },
       ciradyn: { no: 'PH-DEST-YELLOW', name: 'Yellow Destination', col: 'yellow' },
+      falwyn: { no: 'PH-DEST-BLUE', name: 'Blue Destination', col: 'blue' },
     },
     deckSel: ['mordanis', 'mordanis'],
   };
@@ -14265,6 +14398,29 @@ const GQ = (() => {
     s.phase = 'main';
     L(s, 'draw step; Main begins');
   }
+  /* Falwyn's Camp trip. The Hire leaves the Battleground (its damage and until-end-of-turn bonuses are gone, it keeps being Rested or Active) and sits in its owner's Camp, tagged with who sent it (c.ret = seat). It is not in the Battleground, so Battleground-only effects cannot touch it, but it still counts as a card on its owner's field. */
+  function sendToCamp(s, c, by) {
+    remove(s, c.id);
+    Object.assign(c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: by });
+    s.players[c.o].camp.push(c);
+  }
+  /* In the Ready step of the player who sent them, Hires that went to a Camp come back to their owner's Battleground: Active, no summoning sickness, and no On Recruit (it is a move, not a recruit). If Falwyn is on his Descended side, his controller's own Hires come back with +100 strength until the end of the turn. */
+  function returnFromCamp(s) {
+    for (const q of s.players)
+      for (const c of q.camp.filter(x => x.ret === s.cur && x.type === 'hire')) {
+        const owner = s.players[c.o];
+        remove(s, c.id);
+        Object.assign(c, { rested: false, rec: -1, ret: undefined, frz: false });
+        owner.bg.push(c);
+        L(s, c.name + " returns from the Camp to its owner's Battleground");
+        const fw = s.players[s.cur].bg.find(x => x.cap && x.fx === 'send' && x.flipped);
+        if (fw && c.o === s.cur && fw.b2 > 0) {
+          c.bonus = (c.bonus || 0) + fw.b2;
+          L(s, c.name + ' +' + fw.b2 + ' Strength until end of turn');
+          emit(s, 'strength', { src: fw.id, tgt: c.id, pi: s.cur, n: fw.b2 });
+        }
+      }
+  }
   // Start of the current player's turn: they win if they already have the winning Treasure,
   // otherwise their Crystals and Hires Ready, and the draw step is queued.
   function startTurn(s) {
@@ -14293,6 +14449,7 @@ const GQ = (() => {
       if (c.rested) emit(s, 'ready', { src: c.id });
       c.rested = false;
     });
+    returnFromCamp(s);
     s.phase = 'draw';
     L(s, 'Ready step done');
     emit(s, 'turnStart', { pi: s.cur });
@@ -16035,6 +16192,24 @@ const GQ = (() => {
         if (!f.c.cap || f.pi !== s.cur || !['capz', 'bg'].includes(f.z))
           E('Pick your Captain (Captain zone or on the field)');
         if (f.c.used) E('Captain ability already used this turn');
+        if (f.c.fx === 'send') {
+          /* Falwyn: pay 1, send a Hire with cost 3 or less (either player's) to its owner's Camp; it returns at the start of YOUR next turn */
+          const t = find(s, a.target);
+          if (t.z !== 'bg' || t.c.type !== 'hire' || t.c.cap)
+            E('Choose a Hire in a Battleground (a Captain is not a Hire)');
+          if (t.c.cost > 3) E('Choose a Hire with a cost of 3 or less');
+          pay(s, p, { cost: 1 });
+          f.c.used = true;
+          sendToCamp(s, t.c, s.cur);
+          L(
+            s,
+            f.c.cn +
+              ' ability: ' +
+              t.c.name +
+              " goes to its owner's Camp; it returns at the start of your next turn"
+          );
+          break;
+        }
         if (f.c.fx === 'ward') {
           const back = !!f.c.flipped && f.z === 'bg';
           if (!a.target) E('Choose a Rested opposing Hire');
@@ -17130,6 +17305,21 @@ const GQ = (() => {
               if (v > pick.val + 1e-9) pick = { val: v, a: A0 };
             }
     }
+    /* Trick (Falwyn, fx 'send'): send an opposing Hire with cost 3 or less to its owner's Camp before attacking. It is gone for this turn (a Blocker no longer blocks) and for their next turn, and returns at my next Ready step. Tried on a copy with the plan re-scored. */
+    if (cp && cp.fx === 'send' && !cp.used && act() >= 1 && !(o && o.noTrick)) {
+      for (const t of op.bg.filter(c => c.type === 'hire' && !c.cap && c.cost <= 3)) {
+        const A0 = { t: 'capAbility', id: cp.id, target: t.id };
+        let sy;
+        try {
+          sy = settleFx(doAct(clone(s), A0, true));
+        } catch (e) {
+          continue;
+        }
+        const v = plan(sy, boostOk).val - 0.5;
+        opts.push({ v, acts: [A0] });
+        if (v > pick.val + 1) pick = { val: v, a: A0 };
+      }
+    }
     /* Trick: Fortification in the Main phase (feature 'fort'). +100 Strength is a card effect, so it fires Mage, Charhound, Castle, Salem and Karis,
        and the Hire becomes a Blocker through the opponent's next turn (worth most when the Destination is low and nothing else can block).
        The play is tried on a copy with its triggers settled, so whatever it sets off is counted by the plan. */
@@ -17188,6 +17378,14 @@ const GQ = (() => {
     let hs = me.hand.filter(c => c.type === 'hire' && c.cost <= act() && recOK(s, seat, c));
     const kp = knap(hs, act());
     if (kp.pick.length) return recAct(s, seat, [...kp.pick].sort((a, b) => b.cost - a.cost)[0].id);
+    /* Falwyn, end of turn: a Hire with cost 3 or less that attacked is Rested and exposed (only Rested Hires can be attacked or Severed). With the Crystal otherwise idle, send the strongest one to its Camp: it returns Active at my next Ready step, and was never in reach. */
+    if (cp && cp.fx === 'send' && !cp.used && act() >= 1 && !(o && o.noTrick)) {
+      const ex = me.bg
+        .filter(c => c.type === 'hire' && !c.cap && c.rested && c.cost <= 3)
+        .sort((a, b) => st(b) - st(a))[0];
+      if (ex && (op.bg.some(c => c.type === 'hire' && !c.cap && !c.rested) || op.hand.length))
+        return { t: 'capAbility', id: cp.id, target: ex.id };
+    }
     return { t: 'end' };
   }
   /* ===== 7. SAVE-STATE MIGRATION ===== */
@@ -17205,6 +17403,9 @@ const GQ = (() => {
     for (const k of Object.keys(DEF))
       if (c[k] === undefined) c[k] = k === 'p1Rested' ? 0 : clone(DEF[k]);
     if (!c.decks.ciradyn) c.decks.ciradyn = clone(DEF.decks.ciradyn);
+    if (!c.decks.falwyn) c.decks.falwyn = clone(DEF.decks.falwyn);
+    if (c.destinations && !c.destinations.falwyn)
+      c.destinations.falwyn = clone(DEF.destinations.falwyn);
     c.decks.ciradyn.forEach(e => {
       if (e.name === 'Initiate' && e.n === 1) e.n = 4;
     });
@@ -24521,7 +24722,7 @@ function runTests() {
       const top = b.guess.slice().sort((x, y) => y.p - x.p)[0];
       ok(
         '130a Belief: after three Mordanis cards are shown, the red deck is far the most likely guess and the yellow deck almost impossible',
-        b.guess.length === 2 &&
+        b.guess.length === 3 &&
           top.p > 0.99 &&
           top.d.captain === 'ST01-001' &&
           b.guess.some(x => x.d.captain === 'ST02-001' && x.p < 0.01)
@@ -24579,7 +24780,7 @@ function runTests() {
       const b = GQ.beliefOf(g, 1, { decks: [custom] });
       ok(
         '130e A deck from the bundled list is one more guess, and a deck with more copies of the shown card is more likely',
-        b.guess.length === 3 &&
+        b.guess.length === 4 &&
           b.guess.find(x => x.d.w === 5).p >
             b.guess.find(x => x.d.captain === 'ST01-001' && x.d.w === 1).p
       );
@@ -24685,6 +24886,176 @@ function runTests() {
         wasted === 0 &&
           GQ.actionTax(bad.x, 0, act(bad)) > 0 &&
           GQ.actionTax(good.x, 0, act(good)) <= 0
+      );
+    }
+  }
+  {
+    /* 132: Falwyn (blue Captain): send a Hire (cost 3 or less) to its owner's Camp, it returns in your next Ready step */
+    const mkF = flipped => {
+      const x = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false, startCrystals: 6 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const P = x.players[0],
+        Q = x.players[1];
+      P.charged = true;
+      const cap = P.capz[0];
+      if (flipped) {
+        P.capz.splice(0, 1);
+        Object.assign(cap, { flipped: true, type: 'hire', name: cap.cn + ' (Descended)', rec: -1 });
+        P.bg.push(cap);
+      }
+      const mine = GQ.mk(x, 0, 'Mine', 2, 600, 'hire', 1),
+        big = GQ.mk(x, 0, 'Big', 4, 900, 'hire', 1),
+        th = GQ.mk(x, 1, 'Theirs', 3, 700, 'hire', 1),
+        th2 = GQ.mk(x, 1, 'Theirs2', 2, 500, 'hire', 1);
+      [mine, big, th, th2].forEach(c => (c.rec = -1));
+      mine.rested = true;
+      P.bg.push(mine, big);
+      Q.bg.push(th, th2);
+      P.keep.length = 0;
+      for (let i = 0; i < 6; i++) P.keep.push(GQ.mk(x, 0, 'Crystal', 0, 0, 'crystal', 0));
+      return { x, cap, mine, big, th, th2 };
+    };
+    /* end my turn, let the AI play the opponent's turn, stop at the start of my next Main phase */
+    const nextTurn = y => {
+      y = GQ.act(y, { t: 'end' });
+      let n = 0;
+      while (!y.winner && n++ < 60 && !(y.cur === 0 && y.phase === 'main')) {
+        const a = GQ.ai(y, GQ.actor(y));
+        if (!a) break;
+        y = GQ.act(y, a);
+      }
+      return y;
+    };
+    const keepFree = y => y.players[0].keep.filter(c => !c.rested).length;
+    {
+      const d = GQ.DEF.decks.falwyn,
+        capE = d.find(e => e.cap),
+        M = GQ.DEF.decks.mordanis.find(e => e.cap),
+        Y = GQ.DEF.decks.ciradyn.find(e => e.cap),
+        g = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false });
+      ok(
+        '132a Blue deck: Falwyn is the Captain (PH-FALWYN until his real number is known), stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders, and a blue Destination',
+        capE.no === 'PH-FALWYN' &&
+          capE.fx === 'send' &&
+          [capE.cost, capE.str, capE.tp, capE.descend].join() ===
+            [M.cost, M.str, M.tp, M.descend].join() &&
+          [capE.cost, capE.str, capE.tp, capE.descend].join() ===
+            [Y.cost, Y.str, Y.tp, Y.descend].join() &&
+          d.filter(e => !e.cap).reduce((q, e) => q + (e.n || 0), 0) === 50 &&
+          d.every(e => e.cap || e.no.startsWith('PH-')) &&
+          g.cfg.destinations.falwyn.no === 'PH-DEST-BLUE' &&
+          g.players[0].deck.length + g.players[0].hand.length === 50
+      );
+    }
+    {
+      const { x, cap, big, th, th2 } = mkF(false);
+      let bigRefused = false;
+      try {
+        GQ.act(x, { t: 'capAbility', id: cap.id, target: big.id });
+      } catch (e) {
+        bigRefused = true;
+      }
+      const before = keepFree(x),
+        y = GQ.act(x, { t: 'capAbility', id: cap.id, target: th.id });
+      let twice = false;
+      try {
+        GQ.act(y, { t: 'capAbility', id: cap.id, target: th2.id });
+        twice = true;
+      } catch (e) {}
+      ok(
+        '132b Sending: a Hire with cost 4 is refused; a cost-3 enemy Hire leaves the Battleground for its owner\u2019s Camp, costs 1 Crystal, and the ability is once per turn',
+        bigRefused &&
+          y.players[1].bg.map(c => c.id).join() === th2.id &&
+          y.players[1].camp.some(c => c.id === th.id) &&
+          before - keepFree(y) === 1 &&
+          !twice
+      );
+    }
+    {
+      const { x, cap, th, th2 } = mkF(false);
+      let y = GQ.act(x, { t: 'capAbility', id: cap.id, target: th.id });
+      th.rested = true;
+      y = nextTurn(y);
+      const r = y.players[1].bg.find(c => c.id === th.id);
+      ok(
+        '132c Return: at my next Ready step the sent enemy Hire is back in its owner\u2019s Battleground, Active, in time for my Main phase (it was out of the Battleground for their whole turn)',
+        r && !r.rested && !y.players[1].camp.some(c => c.id === th.id) && !!th2
+      );
+    }
+    {
+      const { x, cap, mine } = mkF(false);
+      mine.rested = true;
+      let y = GQ.act(x, { t: 'capAbility', id: cap.id, target: mine.id });
+      const inCamp = y.players[0].camp.some(c => c.id === mine.id) && mine.rested;
+      y = nextTurn(y);
+      const m = y.players[0].bg.find(c => c.id === mine.id);
+      let attacked = false;
+      if (m)
+        try {
+          GQ.act(y, { t: 'attackDest', id: m.id });
+          attacked = true;
+        } catch (e) {}
+      ok(
+        '132d My own Hire: it keeps being Rested in the Camp (out of reach), comes back Active with no summoning sickness and no bonus on the front side, and can attack the turn it returns',
+        inCamp && m && !m.rested && GQ.st(m) === 600 && attacked
+      );
+    }
+    {
+      const { x, cap, mine, th } = mkF(true);
+      let y = GQ.act(x, { t: 'capAbility', id: cap.id, target: mine.id });
+      y = nextTurn(y);
+      const m = y.players[0].bg.find(c => c.id === mine.id);
+      const f2 = mkF(true);
+      let z = GQ.act(f2.x, { t: 'capAbility', id: f2.cap.id, target: f2.th.id });
+      z = nextTurn(z);
+      const t2 = z.players[1].bg.find(c => c.id === f2.th.id);
+      ok(
+        '132e Descended side: my own returning Hire gets +100 Strength until the end of that turn (600 to 700), an enemy Hire that returns gets nothing',
+        m && GQ.st(m) === 700 && t2 && GQ.st(t2) === GQ.st(f2.th) && !!th
+      );
+    }
+    {
+      /* no On Recruit on return: Quickstep Scout (ST02-003) would Rest an enemy Hire if recruited; coming back from the Camp must not */
+      const { x, cap, th2 } = mkF(false);
+      const sc = GQ.mkEntry(x, 0, GQ.CARD['ST02-003']);
+      sc.rec = -1;
+      x.players[0].bg.push(sc);
+      th2.rested = false;
+      let y = GQ.act(x, { t: 'capAbility', id: cap.id, target: sc.id });
+      y = nextTurn(y);
+      const back = y.players[0].bg.find(c => c.id === sc.id),
+        q = y.players[1].bg.find(c => c.id === th2.id);
+      ok(
+        '132f Not a recruit: a Hire with an On Recruit effect returns without using it (no window, no trigger on the stack, nothing of theirs Rested by it)',
+        back &&
+          !y.fx.win &&
+          !y.fx.ask &&
+          y.fx.stack.length === 0 &&
+          !y.log.some(l => /Rests/.test(l)) &&
+          !!q
+      );
+    }
+    {
+      /* AI: at the end of its turn, with a spare Crystal, it sends its strongest Rested cost-3-or-less Hire out of reach */
+      const { x, cap, mine, big } = mkF(false);
+      big.rested = true; /* everything has attacked already */
+      x.players[0].hand.length = 0;
+      x.players[0].keep.splice(3); /* too few Crystals to Descend (5): the spare one goes to the ability */
+      const a = GQ.ai(x, 0);
+      ok(
+        '132g The AI uses Falwyn at the end of its turn on its Rested cost-3-or-less Hire (not the cost-4 one) when the opponent has an Active Hire that could attack it',
+        a && a.t === 'capAbility' && a.id === cap.id && a.target === mine.id && !!big
+      );
+      const noCry = mkF(false);
+      noCry.big.rested = true;
+      noCry.x.players[0].hand.length = 0;
+      noCry.x.players[0].keep.forEach(c => (c.rested = true));
+      const b = GQ.ai(noCry.x, 0);
+      ok(
+        '132h ...and it does not try the ability with no Crystal to pay for it',
+        !(b && b.t === 'capAbility')
       );
     }
   }
@@ -26168,6 +26539,7 @@ const cardH = (c, key, big) => {
       (m === 'action' && !mine) ||
       (m === 'attack' && !mine && c.rested) ||
       (m === 'boost' && mine && !c.cap) ||
+      (m === 'send' && !c.cap && c.cost <= 3) ||
       (m === 'rdy1' && mine && c.cost === 2 && !c.rested) ||
       (m === 'rdy2' && !mine && c.rested)
     )
@@ -26764,7 +27136,10 @@ function starOpts(c) {
         c.fx === 'ward'
           ? S.players[1 - cur].bg.some(x => x.type === 'hire' && !x.cap && x.rested) &&
             P.keep.some(x => !x.rested)
-          : P.keep.some(x => !x.rested);
+          : c.fx === 'send'
+            ? S.players.some(q => q.bg.some(x => x.type === 'hire' && !x.cap && x.cost <= 3)) &&
+              P.keep.some(x => !x.rested)
+            : P.keep.some(x => !x.rested);
     if (ok) o.push({ k: 'cap' });
   }
   return o;
@@ -26921,7 +27296,7 @@ function starPickHtml(f) {
   const c = f.c,
     nm = esc(c.cap ? c.fn || c.cn : c.name),
     o = starOpts(c);
-  return `<div id="cardmenu" class="pickm" role="menu" aria-label="Choose an effect for ${nm}" data-for="${c.id}">${o.map(x => (x.k === 'cap' ? (c.fx === 'ward' ? `<button type="button" role="menuitem" data-mode="rdy2">${esc(c.cn)}: a Rested enemy Hire deals no combat damage${c.flipped ? ' and gets -100 strength' : ''}</button>` : `<button type="button" role="menuitem" data-mode="boost">${esc(c.cn)}: give one of your Hires +${c.flipped ? c.b2 : c.b1} strength until end of turn</button>`) : `<button type="button" role="menuitem" data-fxa="${x.id}|${x.ab}">${esc(x.text || x.ab)}</button>`)).join('')}</div>`;
+  return `<div id="cardmenu" class="pickm" role="menu" aria-label="Choose an effect for ${nm}" data-for="${c.id}">${o.map(x => (x.k === 'cap' ? (c.fx === 'send' ? `<button type="button" role="menuitem" data-mode="send">${esc(c.cn)}: send a Hire with cost 3 or less to its owner's Camp; it returns at the start of your next turn${c.flipped ? ' (your own Hire gets +' + c.b2 + ' strength)' : ''}</button>` : c.fx === 'ward' ? `<button type="button" role="menuitem" data-mode="rdy2">${esc(c.cn)}: a Rested enemy Hire deals no combat damage${c.flipped ? ' and gets -100 strength' : ''}</button>` : `<button type="button" role="menuitem" data-mode="boost">${esc(c.cn)}: give one of your Hires +${c.flipped ? c.b2 : c.b1} strength until end of turn</button>`) : `<button type="button" role="menuitem" data-fxa="${x.id}|${x.ab}">${esc(x.text || x.ab)}</button>`)).join('')}</div>`;
 }
 // Why can't this Captain Descend right now?
 function descendWhy(c) {
@@ -28739,6 +29114,8 @@ function hint() {
   if (S.pending) return 'An attack is waiting: the defender picks an Active Blocker, or declines.';
   if (ui.mode === 'rdy1') return 'Choose your Active cost-2 Hire to Rest (highlighted), or cancel.';
   if (ui.mode === 'rdy2') return 'Choose a Rested opposing Hire (highlighted), or cancel.';
+  if (ui.mode === 'send')
+    return "Choose a Hire with a cost of 3 or less (highlighted) to send to its owner's Camp, or cancel.";
   if (ui.mode) return 'Targeting: choose a highlighted card, or cancel.';
   if (S.phase === 'mull')
     return 'Look at your opening hand, then keep it or take your one mulligan.';
@@ -28778,7 +29155,7 @@ function setupDlg() {
         on = u['d' + i] === k;
       return `<label class="dkt dk-${col} ${on ? 'on' : ''}"><input type="radio" name="d${i}" value="${k}" ${on ? 'checked' : ''}><span class="dkart" ${img ? `style="background-image:url(${img})"` : ''}></span><span class="dkn">${esc(nm)}</span><span class="dkl">${esc(fac.line || cap)}</span></label>`;
     },
-    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="dkhead"><span class="mt2">Choose your decks</span><button type="button" class="dkrnd" data-g="rnddeck" title="Deal a random deck to each player (never the same deck twice)">Random decks</button></div>${[
+    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="dkhead"><span class="mt2">Choose your decks</span><button type="button" class="dkrnd" data-g="rnddeck" title="Deal a random deck to each player (the same deck can come up twice)">Random decks</button></div>${[
       0, 1,
     ]
       .map(
@@ -29489,7 +29866,7 @@ document.addEventListener('click', e => {
     if (!x) return render();
     ui.menu = null;
     if (x.k === 'cap') {
-      ui.mode = f.c.fx === 'ward' ? 'rdy2' : 'boost';
+      ui.mode = f.c.fx === 'ward' ? 'rdy2' : f.c.fx === 'send' ? 'send' : 'boost';
       return render();
     }
     return click1(x);
@@ -29616,7 +29993,7 @@ document.addEventListener('click', e => {
                 ui.sel = null;
                 return { t: 'attack', id: at, target: d.id };
               })()
-            : ui.mode === 'boost'
+            : ui.mode === 'boost' || ui.mode === 'send'
               ? { t: 'capAbility', id: ui.sel, target: d.id }
               : { t: 'action', id: ui.sel, target: d.id };
       return D(a);
@@ -30033,6 +30410,7 @@ READY PHASE: at the start of your turn, your Rested cards switch to active mode.
 START: the New game dialog also sets Player 2's starting Treasure (default 0), a balance lever for the first-player advantage.
 DECKS: at New game each player picks a deck. Both decks: 4 each of costs 1-8, 4 Destroy Actions and four 100 Strength cost-2 Initiates. Captains: Mordanis or Ciradyn. Decks are editable JSON in the drawer.
 CIRADYN (ST02-001): [Main] once per turn, 1 Crystal: choose 1 Rested opposing Hire; it deals no combat damage this turn (so it can be attacked for free). Descend (5 Crystals) into a 1200 Strength / 1 TP Hire, which has summoning sickness like Mordanis; on that side the Hire also gets -100 Strength until end of turn. Leaving the field returns him to the Captain zone and locks Descend.
+FALWYN (blue, placeholder deck; his card number is PH-FALWYN for now): [Main] once per turn, 1 Crystal: choose a Hire with a cost of 3 or less (yours or theirs) and send it to its owner's Camp. It comes back to its owner's Battleground, Active, in YOUR next Ready step (no summoning sickness, no On Recruit). While it is in the Camp nothing in the Battleground can touch it. Descended, your own Hire comes back with +100 Strength that turn. Descend costs 5 like the others.
 CAPTAIN MENU: click your Captain (in the Captain zone) for a small menu like any other card: a red-gold Descend button (greyed out, with the reason on click, when you cannot afford it or it already left the field) and an Activate button for its ability. When a card has several effects, Activate opens a short list to pick from.
 MORDANIS (the first captain): once per turn tap 1 Crystal for +200 Strength to one of your Hires until end of turn. Descend: tap 5 Crystals, flip into your Battleground as a 1200 Strength / 1 TP Hire (ability +300). Each side is its own card, so the front's once-per-turn ability and the flipped side's can both be used in the same turn. It has no Rush: summoning sickness applies the turn it Descends. If it leaves the field it returns to the Captain zone and can never Descend again.
 AI: heuristic AI. With 1 AI its hand is hidden unless Menu > Debug > Show AI hand. AI controls: Pause/Resume and Step in the centre strip, speed in Menu > Display (slow, normal, fast, instant). Undo reverts your last action and the AI reply.
@@ -30081,7 +30459,7 @@ const landKw = t =>
 // Every real card of every deck, in card-number order, built from the engine's deck lists, so a card added to a deck appears
 // here by itself (placeholders, numbered PH-, are left out). A Captain is two cards (front, then Descended).
 // The Destinations are listed by hand until the engine has Destination cards: Volcanic Cavern is ST01-019 in the official list.
-const LAND_DECKS = { mordanis: 'red', ciradyn: 'yellow' };
+const LAND_DECKS = { mordanis: 'red', ciradyn: 'yellow', falwyn: 'blue' };
 function landCards() {
   const out = [];
   Object.keys(LAND_DECKS).forEach(k => {

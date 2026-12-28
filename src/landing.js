@@ -38,7 +38,7 @@ const landKw = t =>
 // Every real card of every deck, in card-number order, built from the engine's deck lists, so a card added to a deck appears
 // here by itself (placeholders, numbered PH-, are left out). A Captain is two cards (front, then Descended).
 // The Destinations are listed by hand until the engine has Destination cards: Volcanic Cavern is ST01-019 in the official list.
-const LAND_DECKS = { mordanis: 'red', ciradyn: 'yellow' };
+const LAND_DECKS = { mordanis: 'red', ciradyn: 'yellow', falwyn: 'blue' };
 function landCards() {
   const out = [];
   Object.keys(LAND_DECKS).forEach(k => {

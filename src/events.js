@@ -254,7 +254,7 @@ document.addEventListener('click', e => {
     if (!x) return render();
     ui.menu = null;
     if (x.k === 'cap') {
-      ui.mode = f.c.fx === 'ward' ? 'rdy2' : 'boost';
+      ui.mode = f.c.fx === 'ward' ? 'rdy2' : f.c.fx === 'send' ? 'send' : 'boost';
       return render();
     }
     return click1(x);
@@ -381,7 +381,7 @@ document.addEventListener('click', e => {
                 ui.sel = null;
                 return { t: 'attack', id: at, target: d.id };
               })()
-            : ui.mode === 'boost'
+            : ui.mode === 'boost' || ui.mode === 'send'
               ? { t: 'capAbility', id: ui.sel, target: d.id }
               : { t: 'action', id: ui.sel, target: d.id };
       return D(a);

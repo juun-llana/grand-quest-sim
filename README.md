@@ -81,6 +81,10 @@ The Captain's hover preview has a Flip button (on a phone, it is in the Captain'
 
 The AIs spend a removal spell cost for cost (`removalTax` in `src/engine.js`): a cost-4 spell on a cost-1 Hire is marked down by the 12 points the trade loses (the AI counts 4 points per cost). The mark-down is waived, and the flat price of spending a card with it, when the target is a real threat: it is strong enough to breach the AI's Destination, the AI's Destination is already at 0, or the opponent is within 10 Treasure of winning. Smart and Sage never even try a bad trade. `aiTrade` in the rules config scales the mark-down (1 by default, 0 turns it off).
 
+## Blue (Falwyn)
+
+The blue deck is a placeholder deck so far: **Falwyn** (card `PH-FALWYN` until his real number is known, Destination `PH-DEST-BLUE`) and 50 placeholder Hires. His ability, and the first rule for Hires in the Camp, are in `GRAND-QUEST-EFFECTS.md` section 7b. The engine side is `sendToCamp` and `returnFromCamp` in `src/engine.js`. The real blue cards wait on rules for Push and the Camp.
+
 ## The Sage AI
 
 Sage is Smart plus two things (`aiSage` in `src/engine.js`). Pick it in New game > AI strength; it is off by default.

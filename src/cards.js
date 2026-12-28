@@ -36,6 +36,7 @@ const cardH = (c, key, big) => {
       (m === 'action' && !mine) ||
       (m === 'attack' && !mine && c.rested) ||
       (m === 'boost' && mine && !c.cap) ||
+      (m === 'send' && !c.cap && c.cost <= 3) ||
       (m === 'rdy1' && mine && c.cost === 2 && !c.rested) ||
       (m === 'rdy2' && !mine && c.rested)
     )

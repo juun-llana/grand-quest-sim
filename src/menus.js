@@ -152,7 +152,10 @@ function starOpts(c) {
         c.fx === 'ward'
           ? S.players[1 - cur].bg.some(x => x.type === 'hire' && !x.cap && x.rested) &&
             P.keep.some(x => !x.rested)
-          : P.keep.some(x => !x.rested);
+          : c.fx === 'send'
+            ? S.players.some(q => q.bg.some(x => x.type === 'hire' && !x.cap && x.cost <= 3)) &&
+              P.keep.some(x => !x.rested)
+            : P.keep.some(x => !x.rested);
     if (ok) o.push({ k: 'cap' });
   }
   return o;
@@ -309,7 +312,7 @@ function starPickHtml(f) {
   const c = f.c,
     nm = esc(c.cap ? c.fn || c.cn : c.name),
     o = starOpts(c);
-  return `<div id="cardmenu" class="pickm" role="menu" aria-label="Choose an effect for ${nm}" data-for="${c.id}">${o.map(x => (x.k === 'cap' ? (c.fx === 'ward' ? `<button type="button" role="menuitem" data-mode="rdy2">${esc(c.cn)}: a Rested enemy Hire deals no combat damage${c.flipped ? ' and gets -100 strength' : ''}</button>` : `<button type="button" role="menuitem" data-mode="boost">${esc(c.cn)}: give one of your Hires +${c.flipped ? c.b2 : c.b1} strength until end of turn</button>`) : `<button type="button" role="menuitem" data-fxa="${x.id}|${x.ab}">${esc(x.text || x.ab)}</button>`)).join('')}</div>`;
+  return `<div id="cardmenu" class="pickm" role="menu" aria-label="Choose an effect for ${nm}" data-for="${c.id}">${o.map(x => (x.k === 'cap' ? (c.fx === 'send' ? `<button type="button" role="menuitem" data-mode="send">${esc(c.cn)}: send a Hire with cost 3 or less to its owner's Camp; it returns at the start of your next turn${c.flipped ? ' (your own Hire gets +' + c.b2 + ' strength)' : ''}</button>` : c.fx === 'ward' ? `<button type="button" role="menuitem" data-mode="rdy2">${esc(c.cn)}: a Rested enemy Hire deals no combat damage${c.flipped ? ' and gets -100 strength' : ''}</button>` : `<button type="button" role="menuitem" data-mode="boost">${esc(c.cn)}: give one of your Hires +${c.flipped ? c.b2 : c.b1} strength until end of turn</button>`) : `<button type="button" role="menuitem" data-fxa="${x.id}|${x.ab}">${esc(x.text || x.ab)}</button>`)).join('')}</div>`;
 }
 // Why can't this Captain Descend right now?
 function descendWhy(c) {
