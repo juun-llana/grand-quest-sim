@@ -5928,7 +5928,10 @@ function runTests() {
       const mine = GQ.mk(x, 0, 'MineRested', 3, 600, 'hire', 1);
       mine.rested = true;
       x.players[0].bg.push(mine);
-      ok('119g My own rested cards do not count, only the opponent\u2019s', dst(use(x, C)) === 1000);
+      ok(
+        '119g My own rested cards do not count, only the opponent\u2019s',
+        dst(use(x, C)) === 1000
+      );
     }
     {
       /* the AI uses it at once when its Destination is hurt and there is something to count... */
@@ -5950,6 +5953,19 @@ function runTests() {
       ok(
         '119i The AI does not use it with a full Destination, with no rested enemy card, or when it is already rested',
         !isC(f) && !isC(nn) && !isC(rr)
+      );
+      /* a breached Destination (0) is left alone: a partial heal would turn the next scoring hit into a breach and give the opponent a second scoring hit */
+      const zero = mkS(3, 0, 0, 2000).x;
+      const zz = GQ.ai(zero, 0);
+      ok(
+        '119j The AI does not heal a breached Destination (0) by a partial amount (300 here): the next hit would breach it again instead of just scoring and restoring it',
+        !isC(zz)
+      );
+      /* the same Destination one point above 0 is healed as usual */
+      const one = mkS(3, 0, 0, 1900).x;
+      ok(
+        '119k ...but a damaged Destination above 0 is healed (100 left, 3 rested enemy cards)',
+        isC(GQ.ai(one, 0))
       );
     }
   }

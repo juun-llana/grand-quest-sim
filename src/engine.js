@@ -3681,15 +3681,19 @@ const GQ = (() => {
   /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone, or 'name:seat' for one seat only */
   const AIX = { legacy: -1, off: new Set() },
     CTRL = { kill: 14, risk: 0 };
-  /* AI use of Stratos Castle (ST02-016, [Main] rest it: recover 100 damage per rested card on the opponent's field). Resting it costs nothing (a Camp card readies at the start of the AI's turn), so it is used at once, while the count is at its highest (the AI's own removal would lower it), whenever it heals something. */
+  /* AI use of Stratos Castle (ST02-016, [Main] rest it: recover 100 damage per rested card on the opponent's field). Resting it costs nothing (a Camp card readies at the start of the AI's turn), so it is used at once, while the count is at its highest (the AI's own removal would lower it), whenever it heals something (but never a partial heal of a breached Destination, see below). */
   function aiHeal(s, seat) {
     const me = s.players[seat];
     if (me.dest.cur >= me.dest.max) return null;
     for (const cc of me.camp.filter(c => c.no === 'ST02-016')) {
       const ab = abilities(cc).find(a => a.id === 'scastle');
       if (cc.rested || !ab) continue;
-      const n = cardsBy(s, seat, cc.id, ab.effect[0].per).length;
-      if (n > 0) return { t: 'activate', id: cc.id, ab: ab.id, targets: {} };
+      const per = ab.effect[0].per,
+        n = cardsBy(s, seat, cc.id, per).length;
+      if (n <= 0) continue;
+      /* A breached Destination (0) is better left alone: the next hit that lands scores and restores it to full, but a partial heal (say 300) makes that hit a breach first and gives the opponent a second scoring hit. Heal from 0 only if it would restore the whole Destination. */
+      if (me.dest.cur === 0 && ab.effect[0].n * n < me.dest.max) continue;
+      return { t: 'activate', id: cc.id, ab: ab.id, targets: {} };
     }
     return null;
   }
