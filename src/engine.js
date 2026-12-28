@@ -3366,7 +3366,9 @@ const GQ = (() => {
         heals = true;
         after = d.max;
       } else if (e.op === 'destination') {
-        const n = e.n === 'ev' ? (ev && ev.n) || 0 : e.n || 0;
+        let n = e.n === 'ev' ? (ev && ev.n) || 0 : e.n || 0;
+        if (e.per)
+          n *= cardsBy(s, seat, null, e.per).length; /* Stratos Castle: n for each matching card */
         if (n > 0) {
           heals = true;
           after = Math.min(d.max, after + n);
@@ -3681,18 +3683,15 @@ const GQ = (() => {
   /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone, or 'name:seat' for one seat only */
   const AIX = { legacy: -1, off: new Set() },
     CTRL = { kill: 14, risk: 0 };
-  /* AI use of Stratos Castle (ST02-016, [Main] rest it: recover 100 damage per rested card on the opponent's field). Resting it costs nothing (a Camp card readies at the start of the AI's turn), so it is used at once, while the count is at its highest (the AI's own removal would lower it), whenever it heals something (but never a partial heal of a breached Destination, see below). */
+  /* AI use of Stratos Castle (ST02-016, [Main] rest it: recover 100 damage per rested card on the opponent's field). Resting it costs nothing (a Camp card readies at the start of the AI's turn), so it is used at once, while the count is at its highest (the AI's own removal would lower it), whenever the shared heal check (healVerdict) says the heal is worth it: any heal above 0, but from a breached Destination (0) only a heal that reaches full or beats every attacker's power (a smaller one gives the opponent an extra scoring hit). */
   function aiHeal(s, seat) {
     const me = s.players[seat];
     if (me.dest.cur >= me.dest.max) return null;
     for (const cc of me.camp.filter(c => c.no === 'ST02-016')) {
       const ab = abilities(cc).find(a => a.id === 'scastle');
       if (cc.rested || !ab) continue;
-      const per = ab.effect[0].per,
-        n = cardsBy(s, seat, cc.id, per).length;
-      if (n <= 0) continue;
-      /* A breached Destination (0) is better left alone: the next hit that lands scores and restores it to full, but a partial heal (say 300) makes that hit a breach first and gives the opponent a second scoring hit. Heal from 0 only if it would restore the whole Destination. */
-      if (me.dest.cur === 0 && ab.effect[0].n * n < me.dest.max) continue;
+      /* the same heal check as every other heal (healVerdict): above 0 any heal is worth it, from 0 only if it reaches full or beats every attacker's power */
+      if (healVerdict(s, seat, ab.effect, null) !== true) continue;
       return { t: 'activate', id: cc.id, ab: ab.id, targets: {} };
     }
     return null;

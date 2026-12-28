@@ -5961,6 +5961,13 @@ function runTests() {
         '119j The AI does not heal a breached Destination (0) by a partial amount (300 here): the next hit would breach it again instead of just scoring and restoring it',
         !isC(zz)
       );
+      /* ...but when the heal beats every attacker's power it holds, so it is used: 5 rested enemy Hires of 300 Strength heal 500 from 0 */
+      const strong = mkS(5, 0, 0, 2000).x;
+      strong.players[1].bg.forEach(e => (e.str = 300));
+      ok(
+        '119l From 0 the AI does heal when the heal beats every attacker (500 healed vs 300-Strength Hires): it goes through the same heal check as its other heals',
+        isC(GQ.ai(strong, 0))
+      );
       /* the same Destination one point above 0 is healed as usual */
       const one = mkS(3, 0, 0, 1900).x;
       ok(
