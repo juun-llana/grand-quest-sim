@@ -10681,6 +10681,37 @@ const GQ = (() => {
     const pick = two.filter(c => ids.includes(c.id)).sort((a, b) => st(b) - st(a))[0];
     return pick ? { t: 'activate', id: wind.id, ab: 'play', targets: { t1: pick.id } } : null;
   }
+  /* VALUE TRADING. A removal card should trade evenly: a cost-4 spell does not belong on a cost-1 Hire. This is the price (in the AI's points: 4 per cost) of
+     spending `ac` on the Hires `ts` when that is a bad trade: what the card cost minus what the targets cost, never below 0. It is waived when a target is a
+     real threat right now (it is strong enough to breach my Destination, my Destination is already at 0 so any hit scores, or the opponent is within 10
+     Treasure of winning): then the flat price of spending a card is waived too. Spending removal on small things only because the Mana is there is how a deck runs out of answers for the big ones. */
+  function removalTax(s, seat, ac, ts) {
+    const me = s.players[seat],
+      op = s.players[1 - seat],
+      T = s.cfg,
+      hv = c => 4 * (c.cost || 0);
+    const near = op.treasure >= T.threshold - 10,
+      threat = t => !t.cap && (me.dest.cur === 0 || near || st(t) >= me.dest.cur);
+    if (ts.some(threat)) return -6; // cancels the flat 6 charged for spending a card: a real threat is answered at once
+    return (
+      Math.max(0, hv(ac) - ts.reduce((a, t) => a + hv(t), 0)) *
+      (T.aiTrade === undefined ? 1 : T.aiTrade)
+    );
+  }
+  /* the removal tax of one candidate action (0 if it is not a removal spell from the hand) */
+  function actionTax(s, seat, a) {
+    if (!a || (a.t !== 'activate' && a.t !== 'action')) return 0;
+    const me = s.players[seat],
+      ac = me.hand.find(c => c.id === a.id && c.type === 'action');
+    if (!ac) return 0;
+    const ids = a.targets ? Object.values(a.targets) : a.target ? [a.target] : [],
+      ts = ids
+        .map(id => tryFind(s, id))
+        .filter(f => f && f.c && f.c.type === 'hire')
+        .map(f => f.c)
+        .filter(c => s.players[1 - seat].bg.some(q => q.id === c.id));
+    return ts.length ? removalTax(s, seat, ac, ts) : 0;
+  }
   function aiH(s, seat, o) {
     if (s.winner !== null) return null;
     if (s.fx.ask || s.fx.win) return fxAI(s, seat);
@@ -11149,7 +11180,8 @@ const GQ = (() => {
           hv(t) +
           (t2 ? hv(t2) : 0) -
           lost -
-          6 +
+          6 -
+          removalTax(s, seat, ac, t2 ? [t, t2] : [t]) +
           (ac.eff ? T.aiKillBonus || 0 : 0);
         const A0 = mk2 || { t: 'action', id: ac.id, target: t.id };
         opts.push({ v, acts: [A0] });
@@ -11950,7 +11982,12 @@ const GQ = (() => {
       }
     };
     add(best);
-    for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
+    /* value trading: a removal spell that would be a bad trade (and answers no real threat) is not even tried, so a lucky rollout cannot talk the AI into it */
+    for (const c of r.cands) {
+      const a0 = c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true });
+      if (actionTax(s, seat, a0) > 0) continue;
+      add(a0);
+    }
     if (A.length < 2) return best;
     const sc = A.map(() => 0);
     /* Hybrid (o.hy): first screen every candidate with the cheap position scorer (my turn + the opponent's reply, scored by evalPos), keep only the best few
@@ -12276,7 +12313,12 @@ const GQ = (() => {
       }
     };
     add(best);
-    for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
+    /* value trading: a removal spell that would be a bad trade (and answers no real threat) is not even tried, so a lucky rollout cannot talk the AI into it */
+    for (const c of r.cands) {
+      const a0 = c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true });
+      if (actionTax(s, seat, a0) > 0) continue;
+      add(a0);
+    }
     if (A.length < 2) return best;
     const world = f => {
       for (let t = 0; t < 4; t++) {
@@ -12548,6 +12590,8 @@ const GQ = (() => {
                   : aiH(s, seat),
     aiSearch,
     aiAggro,
+    removalTax,
+    actionTax,
     aiSage,
     sageLast: () => sageLast,
     beliefOf,
@@ -16508,6 +16552,37 @@ const GQ = (() => {
     const pick = two.filter(c => ids.includes(c.id)).sort((a, b) => st(b) - st(a))[0];
     return pick ? { t: 'activate', id: wind.id, ab: 'play', targets: { t1: pick.id } } : null;
   }
+  /* VALUE TRADING. A removal card should trade evenly: a cost-4 spell does not belong on a cost-1 Hire. This is the price (in the AI's points: 4 per cost) of
+     spending `ac` on the Hires `ts` when that is a bad trade: what the card cost minus what the targets cost, never below 0. It is waived when a target is a
+     real threat right now (it is strong enough to breach my Destination, my Destination is already at 0 so any hit scores, or the opponent is within 10
+     Treasure of winning): then the flat price of spending a card is waived too. Spending removal on small things only because the Mana is there is how a deck runs out of answers for the big ones. */
+  function removalTax(s, seat, ac, ts) {
+    const me = s.players[seat],
+      op = s.players[1 - seat],
+      T = s.cfg,
+      hv = c => 4 * (c.cost || 0);
+    const near = op.treasure >= T.threshold - 10,
+      threat = t => !t.cap && (me.dest.cur === 0 || near || st(t) >= me.dest.cur);
+    if (ts.some(threat)) return -6; // cancels the flat 6 charged for spending a card: a real threat is answered at once
+    return (
+      Math.max(0, hv(ac) - ts.reduce((a, t) => a + hv(t), 0)) *
+      (T.aiTrade === undefined ? 1 : T.aiTrade)
+    );
+  }
+  /* the removal tax of one candidate action (0 if it is not a removal spell from the hand) */
+  function actionTax(s, seat, a) {
+    if (!a || (a.t !== 'activate' && a.t !== 'action')) return 0;
+    const me = s.players[seat],
+      ac = me.hand.find(c => c.id === a.id && c.type === 'action');
+    if (!ac) return 0;
+    const ids = a.targets ? Object.values(a.targets) : a.target ? [a.target] : [],
+      ts = ids
+        .map(id => tryFind(s, id))
+        .filter(f => f && f.c && f.c.type === 'hire')
+        .map(f => f.c)
+        .filter(c => s.players[1 - seat].bg.some(q => q.id === c.id));
+    return ts.length ? removalTax(s, seat, ac, ts) : 0;
+  }
   function aiH(s, seat, o) {
     if (s.winner !== null) return null;
     if (s.fx.ask || s.fx.win) return fxAI(s, seat);
@@ -16976,7 +17051,8 @@ const GQ = (() => {
           hv(t) +
           (t2 ? hv(t2) : 0) -
           lost -
-          6 +
+          6 -
+          removalTax(s, seat, ac, t2 ? [t, t2] : [t]) +
           (ac.eff ? T.aiKillBonus || 0 : 0);
         const A0 = mk2 || { t: 'action', id: ac.id, target: t.id };
         opts.push({ v, acts: [A0] });
@@ -17777,7 +17853,12 @@ const GQ = (() => {
       }
     };
     add(best);
-    for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
+    /* value trading: a removal spell that would be a bad trade (and answers no real threat) is not even tried, so a lucky rollout cannot talk the AI into it */
+    for (const c of r.cands) {
+      const a0 = c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true });
+      if (actionTax(s, seat, a0) > 0) continue;
+      add(a0);
+    }
     if (A.length < 2) return best;
     const sc = A.map(() => 0);
     /* Hybrid (o.hy): first screen every candidate with the cheap position scorer (my turn + the opponent's reply, scored by evalPos), keep only the best few
@@ -18103,7 +18184,12 @@ const GQ = (() => {
       }
     };
     add(best);
-    for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
+    /* value trading: a removal spell that would be a bad trade (and answers no real threat) is not even tried, so a lucky rollout cannot talk the AI into it */
+    for (const c of r.cands) {
+      const a0 = c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true });
+      if (actionTax(s, seat, a0) > 0) continue;
+      add(a0);
+    }
     if (A.length < 2) return best;
     const world = f => {
       for (let t = 0; t < 4; t++) {
@@ -18375,6 +18461,8 @@ const GQ = (() => {
                   : aiH(s, seat),
     aiSearch,
     aiAggro,
+    removalTax,
+    actionTax,
     aiSage,
     sageLast: () => sageLast,
     beliefOf,
@@ -21161,14 +21249,14 @@ function runTests() {
     /* 78: Lava Slide (ST01-016) */
     {
       const LS = GQ.CARDS.SLIDE,
-        mkL2 = (strs, cry) => {
+        mkL2 = (strs, cry, cost) => {
           const x = GQ.blank({ startCrystals: cry || 8, threshold: 99, tpScale: 5, destMax: 2000 });
           x.phase = 'main';
           x.turn = 9;
           x.cur = 0;
           x.players[0].charged = true;
           const es = strs.map((v, i) => {
-            const h = GQ.mk(x, 1, 'E' + i + '_' + v, 2, v, 'hire', 1);
+            const h = GQ.mk(x, 1, 'E' + i + '_' + v, cost || 2, v, 'hire', 1);
             h.rec = -1;
             x.players[1].bg.push(h);
             return h;
@@ -21290,7 +21378,11 @@ function runTests() {
         );
       }
       {
-        const { x, es, L } = mkL2([1000, 900, 700]);
+        const { x, es, L } = mkL2(
+          [1000, 900, 700],
+          undefined,
+          4
+        ); /* cost 4 each: a fair trade for a cost-7 spell */
         const q = GQ.ai(x, 0);
         ok(
           '78g AI with 8 Crystals and several small enemy Hires plays it, choosing two targets',
@@ -24462,6 +24554,85 @@ function runTests() {
       ok(
         '130f Sage plays the opening turns of a real game with only legal actions',
         !bad && g.turn >= 6
+      );
+    }
+  }
+  {
+    /* 131: value trading: removal goes cost for cost, and is held unless the target is a real threat */
+    /* Severance is found by what it does (a yellow Action that destroys a Rested Hire), so this test keeps working when its real card number arrives */
+    const SEV = Object.values(GQ.CARD).find(
+      e => e.type === 'action' && e.col === 'yellow' && e.tg && e.tg.t1 && e.tg.t1.is === 'rested'
+    );
+    const redHire = cost =>
+      Object.values(GQ.CARD).find(
+        e => e.type === 'hire' && e.cost === cost && e.no && e.no.startsWith('ST01') && !e.cap
+      );
+    const pos = (cost, o) => {
+      const x = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'], mulligan: false });
+      x.phase = 'main';
+      x.cur = 0;
+      x.turn = 9;
+      x.players[0].charged = true;
+      const me = x.players[0],
+        op = x.players[1];
+      me.hand = [GQ.mkEntry(x, 0, SEV)];
+      me.keep = [];
+      for (let i = 0; i < 4; i++) {
+        const c = GQ.mk(x, 0, 'Crystal', 0, 0, 'crystal');
+        c.rested = false;
+        me.keep.push(c);
+      }
+      me.bg = [];
+      me.camp = [];
+      op.bg = [];
+      op.hand = [];
+      const t = GQ.mkEntry(x, 1, redHire(cost));
+      t.rested = true;
+      t.rec = -1;
+      t.str = 400;
+      op.bg.push(t);
+      if (o && o.oppTre !== undefined) op.treasure = o.oppTre;
+      if (o && o.myDest !== undefined) me.dest.cur = o.myDest;
+      return { x, t, sev: me.hand[0] };
+    };
+    const uses = (x, o) => {
+      const a = GQ.ai(x, 0, o);
+      return !!a && a.t === 'activate' && a.ab === 'play';
+    };
+    {
+      const { x, t, sev } = pos(1);
+      ok(
+        '131a The trade price: a cost-4 spell on a cost-1 Hire costs 12 points (16 - 4); on an even trade it costs nothing',
+        GQ.removalTax(x, 0, sev, [t]) === 12 && GQ.removalTax(x, 0, sev, [{ ...t, cost: 4 }]) === 0
+      );
+      const hot = pos(1, { myDest: 300 });
+      const near = pos(1, { oppTre: 35 });
+      ok(
+        '131b The price is waived (and the flat card price with it) when the target can breach my Destination, or the opponent is 10 Treasure from winning',
+        GQ.removalTax(hot.x, 0, hot.sev, [hot.t]) === -6 &&
+          GQ.removalTax(near.x, 0, near.sev, [near.t]) === -6
+      );
+    }
+    ok(
+      '131c Standard AI: holds Severance against a cost-1 and a cost-2 Hire, uses it on a cost-4 Hire',
+      !uses(pos(1).x) && !uses(pos(2).x) && uses(pos(4).x)
+    );
+    ok(
+      '131d Standard AI: uses Severance on a cost-1 Hire when it is a real threat (my Destination at 300, or the opponent at 35 Treasure)',
+      uses(pos(1, { myDest: 300 }).x) && uses(pos(1, { oppTre: 35 }).x)
+    );
+    {
+      const smart = { s2: true, K: 3, margin: 0, N: 4 };
+      let wasted = 0;
+      for (let i = 0; i < 4; i++) if (uses(pos(1).x, smart)) wasted++;
+      const bad = pos(1),
+        good = pos(4),
+        act = p => ({ t: 'activate', id: p.sev.id, ab: 'play', targets: { t1: p.t.id } });
+      ok(
+        '131e Smart AI: never tries Severance on a cost-1 Hire (0 of 4); the trade rule marks that action down and leaves the cost-4 one alone',
+        wasted === 0 &&
+          GQ.actionTax(bad.x, 0, act(bad)) > 0 &&
+          GQ.actionTax(good.x, 0, act(good)) <= 0
       );
     }
   }
@@ -28574,7 +28745,7 @@ function setupDlg() {
    ${MC('ai2', 'Watch AI vs AI', 'Two computer players play each other.', '')}
    ${MC('online', 'Online with a friend', 'Play over the internet with a room code.', `<div class="srow">${net}</div>`)}
   </div>
-  <div class="aisec ${aiOn ? '' : 'off'}" id="su-ai"><div class="mt2">AI strength</div><select id="su-lv" ${dis(aiOn)} aria-label="AI strength"><option value="smart" ${u.lv === 'smart' ? 'selected' : ''}>Smart: plays each candidate move out to the end of the game and picks the best (strongest, a second or so per move)</option><option value="sage" ${u.lv === 'sage' ? 'selected' : ''}>Sage: Smart, plus it reads your deck from the cards you show and plans around the card that would hurt most (slower)</option><option value="standard" ${u.lv !== 'smart' && u.lv !== 'aggro' && u.lv !== 'sage' ? 'selected' : ''}>Standard: fast one-turn planner</option><option value="aggro" ${u.lv === 'aggro' ? 'selected' : ''}>Aggressive: swings with every Hire, every turn</option></select><span class="hint">Smart plays the next turns out against guesses of your hidden hand (it does not see your hand). Sage also guesses which deck you play from the cards you reveal, then checks each of your cards that could hurt it (a removal, a Swift pump) before it commits. Aggressive attacks with every Hire that can, except Hires whose effect Rests itself, and does not weigh trades.</span></div>
+  <div class="aisec ${aiOn ? '' : 'off'}" id="su-ai"><div class="mt2">AI strength</div><select id="su-lv" ${dis(aiOn)} aria-label="AI strength"><option value="smart" ${u.lv === 'smart' ? 'selected' : ''}>Smart: plays each candidate move out to the end of the game and picks the best (strongest, a second or so per move)</option><option value="sage" ${u.lv === 'sage' ? 'selected' : ''}>Sage: Smart, plus it reads your deck from the cards you show and plans around the card that would hurt most (slower)</option><option value="standard" ${u.lv !== 'smart' && u.lv !== 'aggro' && u.lv !== 'sage' ? 'selected' : ''}>Standard: fast one-turn planner</option><option value="aggro" ${u.lv === 'aggro' ? 'selected' : ''}>Aggressive: swings with every Hire, every turn</option></select><span class="hint">Smart plays the next turns out against guesses of your hidden hand (it does not see your hand). All the AIs trade removal evenly: they hold a removal spell for a Hire worth about as much (by cost) unless that Hire is an immediate threat. Sage also guesses which deck you play from the cards you reveal, then checks each of your cards that could hurt it (a removal, a Swift pump) before it commits. Aggressive attacks with every Hire that can, except Hires whose effect Rests itself, and does not weigh trades.</span></div>
  </div>
  <div class="supanel" data-supanel="rules" ${tab === 'rules' ? '' : 'hidden'}>
   <fieldset><legend>Winning and pacing</legend>

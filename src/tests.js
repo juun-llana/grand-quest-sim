@@ -2714,14 +2714,14 @@ function runTests() {
     /* 78: Lava Slide (ST01-016) */
     {
       const LS = GQ.CARDS.SLIDE,
-        mkL2 = (strs, cry) => {
+        mkL2 = (strs, cry, cost) => {
           const x = GQ.blank({ startCrystals: cry || 8, threshold: 99, tpScale: 5, destMax: 2000 });
           x.phase = 'main';
           x.turn = 9;
           x.cur = 0;
           x.players[0].charged = true;
           const es = strs.map((v, i) => {
-            const h = GQ.mk(x, 1, 'E' + i + '_' + v, 2, v, 'hire', 1);
+            const h = GQ.mk(x, 1, 'E' + i + '_' + v, cost || 2, v, 'hire', 1);
             h.rec = -1;
             x.players[1].bg.push(h);
             return h;
@@ -2843,7 +2843,11 @@ function runTests() {
         );
       }
       {
-        const { x, es, L } = mkL2([1000, 900, 700]);
+        const { x, es, L } = mkL2(
+          [1000, 900, 700],
+          undefined,
+          4
+        ); /* cost 4 each: a fair trade for a cost-7 spell */
         const q = GQ.ai(x, 0);
         ok(
           '78g AI with 8 Crystals and several small enemy Hires plays it, choosing two targets',
@@ -6015,6 +6019,85 @@ function runTests() {
       ok(
         '130f Sage plays the opening turns of a real game with only legal actions',
         !bad && g.turn >= 6
+      );
+    }
+  }
+  {
+    /* 131: value trading: removal goes cost for cost, and is held unless the target is a real threat */
+    /* Severance is found by what it does (a yellow Action that destroys a Rested Hire), so this test keeps working when its real card number arrives */
+    const SEV = Object.values(GQ.CARD).find(
+      e => e.type === 'action' && e.col === 'yellow' && e.tg && e.tg.t1 && e.tg.t1.is === 'rested'
+    );
+    const redHire = cost =>
+      Object.values(GQ.CARD).find(
+        e => e.type === 'hire' && e.cost === cost && e.no && e.no.startsWith('ST01') && !e.cap
+      );
+    const pos = (cost, o) => {
+      const x = GQ.newGame({ deckSel: ['ciradyn', 'mordanis'], mulligan: false });
+      x.phase = 'main';
+      x.cur = 0;
+      x.turn = 9;
+      x.players[0].charged = true;
+      const me = x.players[0],
+        op = x.players[1];
+      me.hand = [GQ.mkEntry(x, 0, SEV)];
+      me.keep = [];
+      for (let i = 0; i < 4; i++) {
+        const c = GQ.mk(x, 0, 'Crystal', 0, 0, 'crystal');
+        c.rested = false;
+        me.keep.push(c);
+      }
+      me.bg = [];
+      me.camp = [];
+      op.bg = [];
+      op.hand = [];
+      const t = GQ.mkEntry(x, 1, redHire(cost));
+      t.rested = true;
+      t.rec = -1;
+      t.str = 400;
+      op.bg.push(t);
+      if (o && o.oppTre !== undefined) op.treasure = o.oppTre;
+      if (o && o.myDest !== undefined) me.dest.cur = o.myDest;
+      return { x, t, sev: me.hand[0] };
+    };
+    const uses = (x, o) => {
+      const a = GQ.ai(x, 0, o);
+      return !!a && a.t === 'activate' && a.ab === 'play';
+    };
+    {
+      const { x, t, sev } = pos(1);
+      ok(
+        '131a The trade price: a cost-4 spell on a cost-1 Hire costs 12 points (16 - 4); on an even trade it costs nothing',
+        GQ.removalTax(x, 0, sev, [t]) === 12 && GQ.removalTax(x, 0, sev, [{ ...t, cost: 4 }]) === 0
+      );
+      const hot = pos(1, { myDest: 300 });
+      const near = pos(1, { oppTre: 35 });
+      ok(
+        '131b The price is waived (and the flat card price with it) when the target can breach my Destination, or the opponent is 10 Treasure from winning',
+        GQ.removalTax(hot.x, 0, hot.sev, [hot.t]) === -6 &&
+          GQ.removalTax(near.x, 0, near.sev, [near.t]) === -6
+      );
+    }
+    ok(
+      '131c Standard AI: holds Severance against a cost-1 and a cost-2 Hire, uses it on a cost-4 Hire',
+      !uses(pos(1).x) && !uses(pos(2).x) && uses(pos(4).x)
+    );
+    ok(
+      '131d Standard AI: uses Severance on a cost-1 Hire when it is a real threat (my Destination at 300, or the opponent at 35 Treasure)',
+      uses(pos(1, { myDest: 300 }).x) && uses(pos(1, { oppTre: 35 }).x)
+    );
+    {
+      const smart = { s2: true, K: 3, margin: 0, N: 4 };
+      let wasted = 0;
+      for (let i = 0; i < 4; i++) if (uses(pos(1).x, smart)) wasted++;
+      const bad = pos(1),
+        good = pos(4),
+        act = p => ({ t: 'activate', id: p.sev.id, ab: 'play', targets: { t1: p.t.id } });
+      ok(
+        '131e Smart AI: never tries Severance on a cost-1 Hire (0 of 4); the trade rule marks that action down and leaves the cost-4 one alone',
+        wasted === 0 &&
+          GQ.actionTax(bad.x, 0, act(bad)) > 0 &&
+          GQ.actionTax(good.x, 0, act(good)) <= 0
       );
     }
   }

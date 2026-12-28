@@ -77,6 +77,10 @@ The Captain's hover preview has a Flip button (on a phone, it is in the Captain'
 
 `node tools/match.js N seed A B` plays N games between two AIs (seats alternate) and prints wins with a 95% interval. AI names: `std`, `aggro`, `s2:K:margin` (the Smart AI: K guessed worlds per move), `sage:K:K1:caution` (the Sage AI, see below), plus the old `smart` and `mc`/`wr` search experiments. Run two copies for the two CPU cores. The Smart AI picks its next move by playing each candidate out to the end of the game against sampled hidden cards, then replans after every action. It wins about 78% against Standard and 86% against Aggressive. The older whole-turn search (`aiSearch`) lost to Standard because it committed to a fixed plan for the whole turn; it is kept only for its tests.
 
+## Value trading
+
+The AIs spend a removal spell cost for cost (`removalTax` in `src/engine.js`): a cost-4 spell on a cost-1 Hire is marked down by the 12 points the trade loses (the AI counts 4 points per cost). The mark-down is waived, and the flat price of spending a card with it, when the target is a real threat: it is strong enough to breach the AI's Destination, the AI's Destination is already at 0, or the opponent is within 10 Treasure of winning. Smart and Sage never even try a bad trade. `aiTrade` in the rules config scales the mark-down (1 by default, 0 turns it off).
+
 ## The Sage AI
 
 Sage is Smart plus two things (`aiSage` in `src/engine.js`). Pick it in New game > AI strength; it is off by default.

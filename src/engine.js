@@ -3717,6 +3717,37 @@ const GQ = (() => {
     const pick = two.filter(c => ids.includes(c.id)).sort((a, b) => st(b) - st(a))[0];
     return pick ? { t: 'activate', id: wind.id, ab: 'play', targets: { t1: pick.id } } : null;
   }
+  /* VALUE TRADING. A removal card should trade evenly: a cost-4 spell does not belong on a cost-1 Hire. This is the price (in the AI's points: 4 per cost) of
+     spending `ac` on the Hires `ts` when that is a bad trade: what the card cost minus what the targets cost, never below 0. It is waived when a target is a
+     real threat right now (it is strong enough to breach my Destination, my Destination is already at 0 so any hit scores, or the opponent is within 10
+     Treasure of winning): then the flat price of spending a card is waived too. Spending removal on small things only because the Mana is there is how a deck runs out of answers for the big ones. */
+  function removalTax(s, seat, ac, ts) {
+    const me = s.players[seat],
+      op = s.players[1 - seat],
+      T = s.cfg,
+      hv = c => 4 * (c.cost || 0);
+    const near = op.treasure >= T.threshold - 10,
+      threat = t => !t.cap && (me.dest.cur === 0 || near || st(t) >= me.dest.cur);
+    if (ts.some(threat)) return -6; // cancels the flat 6 charged for spending a card: a real threat is answered at once
+    return (
+      Math.max(0, hv(ac) - ts.reduce((a, t) => a + hv(t), 0)) *
+      (T.aiTrade === undefined ? 1 : T.aiTrade)
+    );
+  }
+  /* the removal tax of one candidate action (0 if it is not a removal spell from the hand) */
+  function actionTax(s, seat, a) {
+    if (!a || (a.t !== 'activate' && a.t !== 'action')) return 0;
+    const me = s.players[seat],
+      ac = me.hand.find(c => c.id === a.id && c.type === 'action');
+    if (!ac) return 0;
+    const ids = a.targets ? Object.values(a.targets) : a.target ? [a.target] : [],
+      ts = ids
+        .map(id => tryFind(s, id))
+        .filter(f => f && f.c && f.c.type === 'hire')
+        .map(f => f.c)
+        .filter(c => s.players[1 - seat].bg.some(q => q.id === c.id));
+    return ts.length ? removalTax(s, seat, ac, ts) : 0;
+  }
   function aiH(s, seat, o) {
     if (s.winner !== null) return null;
     if (s.fx.ask || s.fx.win) return fxAI(s, seat);
@@ -4185,7 +4216,8 @@ const GQ = (() => {
           hv(t) +
           (t2 ? hv(t2) : 0) -
           lost -
-          6 +
+          6 -
+          removalTax(s, seat, ac, t2 ? [t, t2] : [t]) +
           (ac.eff ? T.aiKillBonus || 0 : 0);
         const A0 = mk2 || { t: 'action', id: ac.id, target: t.id };
         opts.push({ v, acts: [A0] });
@@ -4986,7 +5018,12 @@ const GQ = (() => {
       }
     };
     add(best);
-    for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
+    /* value trading: a removal spell that would be a bad trade (and answers no real threat) is not even tried, so a lucky rollout cannot talk the AI into it */
+    for (const c of r.cands) {
+      const a0 = c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true });
+      if (actionTax(s, seat, a0) > 0) continue;
+      add(a0);
+    }
     if (A.length < 2) return best;
     const sc = A.map(() => 0);
     /* Hybrid (o.hy): first screen every candidate with the cheap position scorer (my turn + the opponent's reply, scored by evalPos), keep only the best few
@@ -5312,7 +5349,12 @@ const GQ = (() => {
       }
     };
     add(best);
-    for (const c of r.cands) add(c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true }));
+    /* value trading: a removal spell that would be a bad trade (and answers no real threat) is not even tried, so a lucky rollout cannot talk the AI into it */
+    for (const c of r.cands) {
+      const a0 = c.acts.length ? c.acts[0] : aiH(s, seat, { skip: true });
+      if (actionTax(s, seat, a0) > 0) continue;
+      add(a0);
+    }
     if (A.length < 2) return best;
     const world = f => {
       for (let t = 0; t < 4; t++) {
@@ -5584,6 +5626,8 @@ const GQ = (() => {
                   : aiH(s, seat),
     aiSearch,
     aiAggro,
+    removalTax,
+    actionTax,
     aiSage,
     sageLast: () => sageLast,
     beliefOf,
