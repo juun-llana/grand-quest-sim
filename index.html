@@ -6711,6 +6711,20 @@ body.mk .aisec {
 .dkpick .mt2 {
   margin: 0 0 8px;
 }
+.dkhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+.dkhead .mt2 {
+  margin: 0;
+}
+.dkrnd {
+  padding: 4px 12px;
+  font-size: 0.85em;
+}
 .dkrow {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -28540,7 +28554,7 @@ function setupDlg() {
         on = u['d' + i] === k;
       return `<label class="dkt dk-${col} ${on ? 'on' : ''}"><input type="radio" name="d${i}" value="${k}" ${on ? 'checked' : ''}><span class="dkart" ${img ? `style="background-image:url(${img})"` : ''}></span><span class="dkn">${esc(nm)}</span><span class="dkl">${esc(fac.line || cap)}</span></label>`;
     },
-    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="mt2">Choose your decks</div>${[
+    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="dkhead"><span class="mt2">Choose your decks</span><button type="button" class="dkrnd" data-g="rnddeck" title="Deal a random deck to each player (never the same deck twice)">Random decks</button></div>${[
       0, 1,
     ]
       .map(
@@ -29452,6 +29466,21 @@ document.addEventListener('click', e => {
       if (d.cid && !document.body.classList.contains('mob')) showPv(d.cid, ui.pvx);
       else hidePv();
       return;
+    }
+    if (g === 'rnddeck') {
+      /* a random deck for each player: shuffle the decks and deal one to each (never a mirror unless only one deck exists) */
+      const ks = Object.keys(S.cfg.decks);
+      for (let i = ks.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ks[i], ks[j]] = [ks[j], ks[i]];
+      }
+      [0, 1].forEach(i => {
+        const r = document.querySelector(
+          'input[name="d' + i + '"][value="' + (ks[i] || ks[0]) + '"]'
+        );
+        if (r) r.checked = true;
+      });
+      return suSync();
     }
     if (g === 'sound') {
       LS.set('gq.sound', !sfxOn());

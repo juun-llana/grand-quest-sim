@@ -456,6 +456,21 @@ document.addEventListener('click', e => {
       else hidePv();
       return;
     }
+    if (g === 'rnddeck') {
+      /* a random deck for each player: shuffle the decks and deal one to each (never a mirror unless only one deck exists) */
+      const ks = Object.keys(S.cfg.decks);
+      for (let i = ks.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ks[i], ks[j]] = [ks[j], ks[i]];
+      }
+      [0, 1].forEach(i => {
+        const r = document.querySelector(
+          'input[name="d' + i + '"][value="' + (ks[i] || ks[0]) + '"]'
+        );
+        if (r) r.checked = true;
+      });
+      return suSync();
+    }
     if (g === 'sound') {
       LS.set('gq.sound', !sfxOn());
       if (sfxOn()) SFX.play(['charge']); // a click is a tap, so this one is allowed to sound

@@ -321,6 +321,20 @@ body.mk .aisec {
 .dkpick .mt2 {
   margin: 0 0 8px;
 }
+.dkhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+.dkhead .mt2 {
+  margin: 0;
+}
+.dkrnd {
+  padding: 4px 12px;
+  font-size: 0.85em;
+}
 .dkrow {
   display: grid;
   grid-template-columns: auto 1fr;

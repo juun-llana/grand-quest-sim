@@ -502,7 +502,7 @@ function setupDlg() {
         on = u['d' + i] === k;
       return `<label class="dkt dk-${col} ${on ? 'on' : ''}"><input type="radio" name="d${i}" value="${k}" ${on ? 'checked' : ''}><span class="dkart" ${img ? `style="background-image:url(${img})"` : ''}></span><span class="dkn">${esc(nm)}</span><span class="dkl">${esc(fac.line || cap)}</span></label>`;
     },
-    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="mt2">Choose your decks</div>${[
+    decksPick = `<div class="dkpick" role="group" aria-label="Choose the decks"><div class="dkhead"><span class="mt2">Choose your decks</span><button type="button" class="dkrnd" data-g="rnddeck" title="Deal a random deck to each player (never the same deck twice)">Random decks</button></div>${[
       0, 1,
     ]
       .map(
