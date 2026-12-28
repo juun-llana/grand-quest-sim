@@ -28362,7 +28362,7 @@ function fxTools(pi) {
   }
   return h;
 }
-/* The stack window: a small panel at the edge of the screen that shows the Effect Stack (top resolves first) and, under it, the effects that have just resolved in the order they resolved. It appears while effects are in play, lingers a few seconds after the last one resolves, and collapses to a small tab. */
+/* The stack window: a small panel at the edge of the screen that shows the Effect Stack (top resolves first) and, under it, the effects that have just resolved in the order they resolved. It appears while effects are in play and disappears 2 seconds after the last one resolves. */
 function stkTrack() {
   const n = S.log.length;
   if (ui.stkG !== S.gid || ui.stkI > n) {
@@ -28388,11 +28388,12 @@ function stkTrack() {
 // True when the stack window is expanded (open by default on a computer, collapsed on a phone).
 const stkOpen = () =>
   ui.stkOpen === undefined ? !document.body.classList.contains('mob') : ui.stkOpen;
+const STK_LINGER = 2000; // ms the panel stays after the last effect resolves
 function stackWin() {
   stkTrack();
   const fx = S.fx,
     live = fx.on && (fx.stack.length || fx.trig.length || fx.ask),
-    recent = ui.stkRes.length && performance.now() - (ui.stkAt || 0) < 6000;
+    recent = ui.stkRes.length && performance.now() - (ui.stkAt || 0) < STK_LINGER;
   if (!live && !recent) {
     if (ui.stkRes.length && !live) {
       ui.stkRes = [];
@@ -28402,7 +28403,7 @@ function stackWin() {
   }
   if (!live) {
     clearTimeout(ui.stkT);
-    ui.stkT = setTimeout(render, 6100 - (performance.now() - ui.stkAt));
+    ui.stkT = setTimeout(render, STK_LINGER + 100 - (performance.now() - ui.stkAt));
   }
   const open = stkOpen(),
     cnt = fx.stack.length,
