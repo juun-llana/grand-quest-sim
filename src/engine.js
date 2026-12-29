@@ -997,13 +997,33 @@ const GQ = (() => {
     tg: { t1: { owner: 'opp', zone: 'bg', type: 'hire' } },
     eff: [{ op: 'camp', to: 't1', stay: true }],
   };
+  /* Blue dual removal (placeholder PH-DUAL, name and number still to come): blue Action, cost 5, 2 copies (pairs with Lava Slide and Giant Thunderstorm). [Main] choose up to 2 Hires with cost 5 or less in the opponent's Battleground (Active or Rested): the FIRST chosen goes to its owner's Camp for good (same as Submerge), the SECOND to the bottom of its owner's deck. With only one chosen, it goes to the Camp. */
+  const DUAL = {
+    name: 'Dual Removal',
+    no: 'PH-DUAL',
+    type: 'action',
+    cost: 5,
+    n: 2,
+    col: 'blue',
+    timing: 'main',
+    text: "[Main] Choose up to 2 hires with a cost of 5 or less in your opponent's Battleground: Send the first chosen hire to its owner's camp and place the second chosen hire on the bottom of its owner's deck.",
+    tg: {
+      t1: { owner: 'opp', zone: 'bg', type: 'hire', cost: { max: 5 } },
+      t2: { owner: 'opp', zone: 'bg', type: 'hire', cost: { max: 5 }, opt: true, distinct: 't1' },
+    },
+    eff: [
+      { op: 'camp', to: 't1', stay: true },
+      { op: 'deckBottom', to: 't2' },
+    ],
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 6, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 6, 5: 6, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     TURTLE,
     CADET,
     SNAKE,
     SUBMERGE,
+    DUAL,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -2699,6 +2719,18 @@ const GQ = (() => {
           FL(x, c.name + " goes to its owner's Camp and stays there");
         } else
           FL(x, c.name + " goes to its owner's Camp; it returns at the start of your next turn");
+      }),
+    /* deckBottom (blue dual removal): the chosen Hire goes to the bottom of its OWNER's deck (the deck is drawn from the end of the array, so the bottom is index 0) */
+    deckBottom: (x, i) =>
+      eachTgt(x, i, c => {
+        if (c.cap) {
+          FL(x, c.name + ' cannot be returned');
+          return;
+        }
+        remove(x.s, c.id);
+        Object.assign(c, { dmg: 0, bonus: 0, rested: false, pc: 0, dr: 0, att: false, rec: -1 });
+        x.s.players[c.o].deck.unshift(c);
+        FL(x, c.name + " goes to the bottom of its owner's deck");
       }),
     ready: (x, i) =>
       eachTgt(x, i, c => {
@@ -5328,6 +5360,7 @@ const GQ = (() => {
   const DISRUPT = new Set([
     'destroy',
     'camp',
+    'deckBottom',
     'damage',
     'rest',
     'exile',
