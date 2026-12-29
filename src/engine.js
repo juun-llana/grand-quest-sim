@@ -926,12 +926,12 @@ const GQ = (() => {
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
-  /* BLUE DECK (Falwyn). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
+  /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
   const BLUE_FILL = { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     {
       name: 'Falwyn',
-      no: 'PH-FALWYN',
+      no: 'ST03-001',
       cap: true,
       fx: 'send',
       rush: false,
@@ -4467,7 +4467,10 @@ const GQ = (() => {
     for (const k of Object.keys(DEF))
       if (c[k] === undefined) c[k] = k === 'p1Rested' ? 0 : clone(DEF[k]);
     if (!c.decks.ciradyn) c.decks.ciradyn = clone(DEF.decks.ciradyn);
-    if (!c.decks.falwyn) c.decks.falwyn = clone(DEF.decks.falwyn);
+    if (!c.decks.falwyn || c.decks.falwyn.some(e => e.no === 'PH-FALWYN'))
+      c.decks.falwyn = clone(
+        DEF.decks.falwyn
+      ); /* Falwyn was PH-FALWYN on 28 Dec, ST03-001 from 29 Dec */
     if (c.destinations && !c.destinations.falwyn)
       c.destinations.falwyn = clone(DEF.destinations.falwyn);
     c.decks.ciradyn.forEach(e => {

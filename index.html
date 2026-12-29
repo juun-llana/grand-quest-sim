@@ -7899,12 +7899,12 @@ const GQ = (() => {
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
-  /* BLUE DECK (Falwyn). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
+  /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
   const BLUE_FILL = { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     {
       name: 'Falwyn',
-      no: 'PH-FALWYN',
+      no: 'ST03-001',
       cap: true,
       fx: 'send',
       rush: false,
@@ -11440,7 +11440,10 @@ const GQ = (() => {
     for (const k of Object.keys(DEF))
       if (c[k] === undefined) c[k] = k === 'p1Rested' ? 0 : clone(DEF[k]);
     if (!c.decks.ciradyn) c.decks.ciradyn = clone(DEF.decks.ciradyn);
-    if (!c.decks.falwyn) c.decks.falwyn = clone(DEF.decks.falwyn);
+    if (!c.decks.falwyn || c.decks.falwyn.some(e => e.no === 'PH-FALWYN'))
+      c.decks.falwyn = clone(
+        DEF.decks.falwyn
+      ); /* Falwyn was PH-FALWYN on 28 Dec, ST03-001 from 29 Dec */
     if (c.destinations && !c.destinations.falwyn)
       c.destinations.falwyn = clone(DEF.destinations.falwyn);
     c.decks.ciradyn.forEach(e => {
@@ -12713,7 +12716,7 @@ const GQ = (() => {
 </script>
 <script>
 window.GQ_CARD_IDS = {
- "next": 50,
+ "next": 51,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -12763,12 +12766,14 @@ window.GQ_CARD_IDS = {
   "ST02-014": 46,
   "ST02-016": 47,
   "PH-FALWYN": 48,
-  "PH-DEST-BLUE": 49
+  "PH-DEST-BLUE": 49,
+  "ST03-001": 50
  },
  "captains": [
   "ST01-001",
   "ST02-001",
-  "PH-FALWYN"
+  "PH-FALWYN",
+  "ST03-001"
  ],
  "destinations": [
   "ST01-019",
@@ -13862,12 +13867,12 @@ const GQ = (() => {
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
-  /* BLUE DECK (Falwyn). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
+  /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
   const BLUE_FILL = { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     {
       name: 'Falwyn',
-      no: 'PH-FALWYN',
+      no: 'ST03-001',
       cap: true,
       fx: 'send',
       rush: false,
@@ -17403,7 +17408,10 @@ const GQ = (() => {
     for (const k of Object.keys(DEF))
       if (c[k] === undefined) c[k] = k === 'p1Rested' ? 0 : clone(DEF[k]);
     if (!c.decks.ciradyn) c.decks.ciradyn = clone(DEF.decks.ciradyn);
-    if (!c.decks.falwyn) c.decks.falwyn = clone(DEF.decks.falwyn);
+    if (!c.decks.falwyn || c.decks.falwyn.some(e => e.no === 'PH-FALWYN'))
+      c.decks.falwyn = clone(
+        DEF.decks.falwyn
+      ); /* Falwyn was PH-FALWYN on 28 Dec, ST03-001 from 29 Dec */
     if (c.destinations && !c.destinations.falwyn)
       c.destinations.falwyn = clone(DEF.destinations.falwyn);
     c.decks.ciradyn.forEach(e => {
@@ -24936,8 +24944,8 @@ function runTests() {
         Y = GQ.DEF.decks.ciradyn.find(e => e.cap),
         g = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false });
       ok(
-        '132a Blue deck: Falwyn is the Captain (PH-FALWYN until his real number is known), stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders, and a blue Destination',
-        capE.no === 'PH-FALWYN' &&
+        '132a Blue deck: Falwyn (ST03-001) is the Captain, stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders, and a blue Destination',
+        capE.no === 'ST03-001' &&
           capE.fx === 'send' &&
           [capE.cost, capE.str, capE.tp, capE.descend].join() ===
             [M.cost, M.str, M.tp, M.descend].join() &&
@@ -25042,7 +25050,9 @@ function runTests() {
       const { x, cap, mine, big } = mkF(false);
       big.rested = true; /* everything has attacked already */
       x.players[0].hand.length = 0;
-      x.players[0].keep.splice(3); /* too few Crystals to Descend (5): the spare one goes to the ability */
+      x.players[0].keep.splice(
+        3
+      ); /* too few Crystals to Descend (5): the spare one goes to the ability */
       const a = GQ.ai(x, 0);
       ok(
         '132g The AI uses Falwyn at the end of its turn on its Rested cost-3-or-less Hire (not the cost-4 one) when the opponent has an Active Hire that could attack it',
@@ -30410,7 +30420,7 @@ READY PHASE: at the start of your turn, your Rested cards switch to active mode.
 START: the New game dialog also sets Player 2's starting Treasure (default 0), a balance lever for the first-player advantage.
 DECKS: at New game each player picks a deck. Both decks: 4 each of costs 1-8, 4 Destroy Actions and four 100 Strength cost-2 Initiates. Captains: Mordanis or Ciradyn. Decks are editable JSON in the drawer.
 CIRADYN (ST02-001): [Main] once per turn, 1 Crystal: choose 1 Rested opposing Hire; it deals no combat damage this turn (so it can be attacked for free). Descend (5 Crystals) into a 1200 Strength / 1 TP Hire, which has summoning sickness like Mordanis; on that side the Hire also gets -100 Strength until end of turn. Leaving the field returns him to the Captain zone and locks Descend.
-FALWYN (blue, placeholder deck; his card number is PH-FALWYN for now): [Main] once per turn, 1 Crystal: choose a Hire with a cost of 3 or less (yours or theirs) and send it to its owner's Camp. It comes back to its owner's Battleground, Active, in YOUR next Ready step (no summoning sickness, no On Recruit). While it is in the Camp nothing in the Battleground can touch it. Descended, your own Hire comes back with +100 Strength that turn. Descend costs 5 like the others.
+FALWYN (ST03-001, blue; the rest of the blue deck is still placeholders): [Main] once per turn, 1 Crystal: choose a Hire with a cost of 3 or less (yours or theirs) and send it to its owner's Camp. It comes back to its owner's Battleground, Active, in YOUR next Ready step (no summoning sickness, no On Recruit). While it is in the Camp nothing in the Battleground can touch it. Descended, your own Hire comes back with +100 Strength that turn. Descend costs 5 like the others.
 CAPTAIN MENU: click your Captain (in the Captain zone) for a small menu like any other card: a red-gold Descend button (greyed out, with the reason on click, when you cannot afford it or it already left the field) and an Activate button for its ability. When a card has several effects, Activate opens a short list to pick from.
 MORDANIS (the first captain): once per turn tap 1 Crystal for +200 Strength to one of your Hires until end of turn. Descend: tap 5 Crystals, flip into your Battleground as a 1200 Strength / 1 TP Hire (ability +300). Each side is its own card, so the front's once-per-turn ability and the flipped side's can both be used in the same turn. It has no Rush: summoning sickness applies the turn it Descends. If it leaves the field it returns to the Captain zone and can never Descend again.
 AI: heuristic AI. With 1 AI its hand is hidden unless Menu > Debug > Show AI hand. AI controls: Pause/Resume and Step in the centre strip, speed in Menu > Display (slow, normal, fast, instant). Undo reverts your last action and the AI reply.
@@ -30442,6 +30452,7 @@ const LAND_FILTERS = [
   ['all', 'All'],
   ['red', 'Red'],
   ['yellow', 'Yellow'],
+  ['blue', 'Blue'],
   ['hire', 'Hires'],
   ['action', 'Actions'],
   ['sustainable', 'Sustainables'],
@@ -30550,7 +30561,7 @@ const landFiltered = () => {
         ? true
         : f === 'errata'
           ? landErr(c)
-          : f === 'red' || f === 'yellow'
+          : f === 'red' || f === 'yellow' || f === 'blue'
             ? c.col === f
             : c.type === f)
     )
@@ -30605,7 +30616,7 @@ const landCountText = () => {
   const all = landCards(),
     ne = all.filter(x => landErr(x.card)).length,
     cnt = c => new Set(all.filter(x => x.card.col === c).map(x => x.card.no)).size;
-  return `${cnt('red')} red and ${cnt('yellow')} yellow cards so far. ${ne ? ne + ' with an errata in the simulator.' : 'No card has an errata right now.'}`;
+  return `${cnt('red')} red, ${cnt('yellow')} yellow and ${cnt('blue')} blue cards so far. ${ne ? ne + ' with an errata in the simulator.' : 'No card has an errata right now.'}`;
 };
 function landCardsHtml() {
   const f = ui.cardFilter || 'all',

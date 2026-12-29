@@ -6212,8 +6212,8 @@ function runTests() {
         Y = GQ.DEF.decks.ciradyn.find(e => e.cap),
         g = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false });
       ok(
-        '132a Blue deck: Falwyn is the Captain (PH-FALWYN until his real number is known), stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders, and a blue Destination',
-        capE.no === 'PH-FALWYN' &&
+        '132a Blue deck: Falwyn (ST03-001) is the Captain, stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders, and a blue Destination',
+        capE.no === 'ST03-001' &&
           capE.fx === 'send' &&
           [capE.cost, capE.str, capE.tp, capE.descend].join() ===
             [M.cost, M.str, M.tp, M.descend].join() &&
@@ -6318,7 +6318,9 @@ function runTests() {
       const { x, cap, mine, big } = mkF(false);
       big.rested = true; /* everything has attacked already */
       x.players[0].hand.length = 0;
-      x.players[0].keep.splice(3); /* too few Crystals to Descend (5): the spare one goes to the ability */
+      x.players[0].keep.splice(
+        3
+      ); /* too few Crystals to Descend (5): the spare one goes to the ability */
       const a = GQ.ai(x, 0);
       ok(
         '132g The AI uses Falwyn at the end of its turn on its Rested cost-3-or-less Hire (not the cost-4 one) when the opponent has an Active Hire that could attack it',

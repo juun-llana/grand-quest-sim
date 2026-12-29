@@ -21,6 +21,7 @@ const LAND_FILTERS = [
   ['all', 'All'],
   ['red', 'Red'],
   ['yellow', 'Yellow'],
+  ['blue', 'Blue'],
   ['hire', 'Hires'],
   ['action', 'Actions'],
   ['sustainable', 'Sustainables'],
@@ -129,7 +130,7 @@ const landFiltered = () => {
         ? true
         : f === 'errata'
           ? landErr(c)
-          : f === 'red' || f === 'yellow'
+          : f === 'red' || f === 'yellow' || f === 'blue'
             ? c.col === f
             : c.type === f)
     )
@@ -184,7 +185,7 @@ const landCountText = () => {
   const all = landCards(),
     ne = all.filter(x => landErr(x.card)).length,
     cnt = c => new Set(all.filter(x => x.card.col === c).map(x => x.card.no)).size;
-  return `${cnt('red')} red and ${cnt('yellow')} yellow cards so far. ${ne ? ne + ' with an errata in the simulator.' : 'No card has an errata right now.'}`;
+  return `${cnt('red')} red, ${cnt('yellow')} yellow and ${cnt('blue')} blue cards so far. ${ne ? ne + ' with an errata in the simulator.' : 'No card has an errata right now.'}`;
 };
 function landCardsHtml() {
   const f = ui.cardFilter || 'all',

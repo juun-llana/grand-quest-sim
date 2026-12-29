@@ -83,7 +83,7 @@ The AIs spend a removal spell cost for cost (`removalTax` in `src/engine.js`): a
 
 ## Blue (Falwyn)
 
-The blue deck is a placeholder deck so far: **Falwyn** (card `PH-FALWYN` until his real number is known, Destination `PH-DEST-BLUE`) and 50 placeholder Hires. His ability, and the first rule for Hires in the Camp, are in `GRAND-QUEST-EFFECTS.md` section 7b. The engine side is `sendToCamp` and `returnFromCamp` in `src/engine.js`. The real blue cards wait on rules for Push and the Camp.
+The blue deck is a placeholder deck so far: **Falwyn** (`ST03-001`, Destination `PH-DEST-BLUE`) and 50 placeholder Hires. His ability, and the first rule for Hires in the Camp, are in `GRAND-QUEST-EFFECTS.md` section 7b. The engine side is `sendToCamp` and `returnFromCamp` in `src/engine.js`. The real blue cards wait on rules for Push and the Camp.
 
 ## The Sage AI
 

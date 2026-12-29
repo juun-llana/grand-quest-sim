@@ -73,9 +73,9 @@ module.exports = async function run() {
 
   // --- registry
   ok(
-    'D1 cardids.json has a number for every card in every deck, and only the two Captains are Captains',
+    'D1 cardids.json has a number for every card in every deck, each deck\u2019s Captain is listed as a Captain (retired numbers such as PH-FALWYN may stay, the list only grows), and every listed Captain has a number',
     Object.values(DECKS).every(d => d.every(c => ids[c.no])) &&
-      CAT.captains.length === Object.values(DECKS).length &&
+      Object.values(DECKS).every(d => CAT.captains.includes(d.find(c => c.cap).no)) &&
       CAT.captains.every(c => ids[c])
   );
   ok(

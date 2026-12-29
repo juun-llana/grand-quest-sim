@@ -279,7 +279,7 @@ Headless tools in `tools/`: `match.js N seed A B` (AIs std, aggro, smart, s2:K:m
 
 ## 7b. Blue (Falwyn): started 28 December
 
-The blue deck is a **placeholder deck** with the real Captain only. Falwyn is card `PH-FALWYN` until the real set number is known (the old list's ST02-001 and ST01-018 numbers collide with yellow and red cards) and the Destination is `PH-DEST-BLUE`. The other 50 cards are the placeholder Hires 1 to 8 (copies 6, 8, 8, 8, 8, 6, 3, 3). The real blue cards from the earlier ruleset are not in the game yet; the ones needing Push, Camp Hires or the Movement Phase wait on those rules.
+The blue deck is a **placeholder deck** with the real Captain only. Falwyn is `ST03-001` (blue is the third starter deck, numbered like `ST01-001` Mordanis and `ST02-001` Ciradyn; he was `PH-FALWYN` on 28 December) and the Destination is `PH-DEST-BLUE`. The other 50 cards are the placeholder Hires 1 to 8 (copies 6, 8, 8, 8, 8, 6, 3, 3). The real blue cards from the earlier ruleset are not in the game yet; the ones needing Push, Camp Hires or the Movement Phase wait on those rules.
 
 **Falwyn, Marine Knight** (Captain, Human/Knight, cost 6, Strength 1200, 1 TP, Descend 5 like Mordanis and Ciradyn; rush false, so he has summoning sickness after Descending). Hard-coded in `capAbility` as `fx: 'send'`.
 - Front: [Main] [Once Per Turn] (1) Choose 1 Hire with a cost of 3 or less (either player's, in a Battleground; a Captain is not a Hire): send it to its owner's Camp. During your next Ready step, return that Hire to its owner's Battleground.
@@ -300,7 +300,7 @@ The blue deck is a **placeholder deck** with the real Captain only. Falwyn is ca
 
 - 15 Dec: Descended Mordanis 2 TP to 1 TP. Lavalin Castle cost 2 to 3.
 - 28 Dec: Stratos Castle errata: [Main] Rest this card: Recover 100 damage from your destination for each rested card on your opponent's field (was: +100 Strength to one of your Hires per rested enemy Hire).
-- 28 Dec: blue started. Falwyn (Captain, PH-FALWYN) and the first Hire-in-the-Camp rule (send, return at your next Ready step). The deck is placeholders until the real cards get numbers.
+- 28 Dec: blue started. Falwyn (Captain, first PH-FALWYN, ST03-001 from 29 Dec) and the first Hire-in-the-Camp rule (send, return at your next Ready step). The deck is placeholders until the real cards get numbers.
 - 26 Dec: Giant Thunderstorm cost 7 to 5. Revitalizing Wind now also draws 1 card (and on the same day it was renamed Revitalization and cut from 4 copies to 2). Both Castles cost 2: Stratos Castle 3 to 2, and Lavalin Castle 3 to 2 (an errata on a card with art: the printed cost is 3, so src/errata.js draws a 2 over it until new art arrives). Chosen after the 1000-game Standard AI run showed Thunderstorm below par in both matchups. Severance went from cost 6 to 4 and joined the yellow deck as the pair of Crush the Weak (2 copies each), so Revitalization went from 4 copies to 2 to keep the deck at 50.
 - Hires costing 5+ lowered 100 Strength (Brute 900, Burgin 1000, Salem 1100; scheme A tested in mirror against a step-size alternative).
 - 17 Dec: renumbered to follow the official list: Crush the Weak ST01-015, Lava Slide ST01-016, Lavalin Castle ST01-017, Laval Sword ST01-018 (old saves are fixed by name on load). The Sword gives +300 Strength. The Captain shows no cost.
