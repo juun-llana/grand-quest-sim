@@ -6220,7 +6220,7 @@ function runTests() {
           [capE.cost, capE.str, capE.tp, capE.descend].join() ===
             [Y.cost, Y.str, Y.tp, Y.descend].join() &&
           d.filter(e => !e.cap).reduce((q, e) => q + (e.n || 0), 0) === 50 &&
-          d.every(e => e.cap || e.no.startsWith('PH-') || e.no === 'ST03-002') &&
+          d.every(e => e.cap || /^(PH-|ST03-)/.test(e.no)) &&
           g.cfg.destinations.falwyn.no === 'PH-DEST-BLUE' &&
           g.players[0].deck.length + g.players[0].hand.length === 50
       );
@@ -6398,6 +6398,211 @@ function runTests() {
       '134b In a game the blue player holds exactly 2 Turtles among its 50 cards',
       all.filter(c => c.no === 'ST03-002').length === 2 && all.length === 50
     );
+  }
+  {
+    /* 135: Trident Cadet ST03-003 */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'ST03-003'),
+      C = GQ.CARD['ST03-003'];
+    const setup = () => {
+      const x = GQ.blank({ startCrystals: 4, threshold: 99 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const cad = GQ.fxAttach(x, GQ.mk(x, 0, 'Trident Cadet', 1, 300, 'hire', 1), E);
+      x.players[0].hand.push(cad);
+      const mkE = (cost, str, rested) => {
+          const h = GQ.mk(x, 1, 'E' + cost + str, cost, str, 'hire', 1);
+          h.rec = -1;
+          h.rested = rested;
+          x.players[1].bg.push(h);
+          return h;
+        },
+        a2 = mkE(2, 500, false),
+        a3 = mkE(3, 800, false),
+        r1 = mkE(1, 900, true);
+      return { x, cad, a2, a3, r1 };
+    };
+    const play = (x, cad, pickId) => {
+      let y = GQ.act(x, { t: 'recruit', id: cad.id }),
+        n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 8) {
+        const k = y.fx.ask;
+        if (k && k.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+        else if (k) y = GQ.act(y, { t: 'fxTarget', id: pickId });
+        else y = GQ.act(y, { t: 'fxPass' });
+      }
+      return y;
+    };
+    ok(
+      '135a Trident Cadet (ST03-003, blue Human/Knight Hire, cost 1, 300 Strength, 1 TP, 4 copies, text as printed) is in the blue deck, the deck is still 50 cards, and no placeholder cost-1 Hire is left',
+      C &&
+        C.cost === 1 &&
+        C.str === 300 &&
+        C.tp === 1 &&
+        C.tribe === 'Human/Knight' &&
+        E.n === 4 &&
+        C.ab[0].text.startsWith('[Optional] [On Recruit] Choose 1 hire in your opponent') &&
+        GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50 &&
+        GQ.DEF.decks.falwyn.find(e => e.no === 'PH-HIRE-1').n === 0
+    );
+    {
+      const { x, cad, a2, a3 } = setup();
+      const y = play(x, cad, a2.id);
+      const Q = y.players[1];
+      ok(
+        '135b On Recruit sends the chosen cost-2 enemy Hire to its owner\u2019s Camp (out of the Battleground); the others stay',
+        Q.camp.some(c => c.id === a2.id) &&
+          !Q.bg.some(c => c.id === a2.id) &&
+          Q.bg.some(c => c.id === a3.id)
+      );
+      /* a cost-3 Hire is not a legal target */
+      const z = setup();
+      let w = GQ.act(z.x, { t: 'recruit', id: z.cad.id }),
+        n = 0;
+      while (w.fx.win && n++ < 4) w = GQ.act(w, { t: 'fxPass' });
+      if (w.fx.ask && w.fx.ask.k === 'confirm') w = GQ.act(w, { t: 'fxConfirm', yes: true });
+      const legal = w.fx.ask && w.fx.ask.legal;
+      ok(
+        '135c Only opposing Hires with cost 2 or less are legal targets (the cost-3 Hire is not)',
+        legal && legal.includes(z.a2.id) && !legal.includes(z.a3.id)
+      );
+      /* the Hire is back, Active, at the start of MY next turn and not before */
+      let v = GQ.act(y, { t: 'end' });
+      v = v.cur === 1 ? v : v;
+      const during = v.players[1].camp.some(c => c.id === a2.id);
+      let m = 0;
+      while (!v.winner && m++ < 40 && !(v.cur === 0 && v.phase === 'main'))
+        v = GQ.act(v, GQ.ai(v, v.cur));
+      const back = v.players[1].bg.find(c => c.id === a2.id);
+      ok(
+        '135d It stays in the Camp through the opponent\u2019s turn and returns Active to its owner\u2019s Battleground at the start of my next turn',
+        during && back && !back.rested && !v.players[1].camp.some(c => c.id === a2.id)
+      );
+    }
+    {
+      /* AI: uses it on an Active cost-2 Hire; holds it when the only legal Hire is Rested */
+      const { x, cad, a2 } = setup();
+      const pick = GQ.ai(
+        (() => {
+          let y = GQ.act(x, { t: 'recruit', id: cad.id }),
+            n = 0;
+          while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+          return y;
+        })(),
+        0
+      );
+      const s2 = setup();
+      s2.a2.rested = true;
+      let y2 = GQ.act(s2.x, { t: 'recruit', id: s2.cad.id }),
+        n2 = 0;
+      while (y2.fx.win && n2++ < 4) y2 = GQ.act(y2, { t: 'fxPass' });
+      const no = GQ.ai(y2, 0);
+      ok(
+        '135e AI: says yes to the Cadet when an Active cost-2 Hire is there, and no when the only cost-2 Hire is Rested (sending it would untap it)',
+        pick &&
+          pick.t === 'fxConfirm' &&
+          pick.yes === true &&
+          no &&
+          no.t === 'fxConfirm' &&
+          no.yes === false
+      );
+    }
+  }
+  {
+    /* 136: Coral Snake ST03-004 */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'ST03-004'),
+      S = GQ.CARD['ST03-004'];
+    ok(
+      '136a Coral Snake (ST03-004, blue Sea Creature Hire, cost 2, 500 Strength, 1 TP, 4 copies) is in the blue deck, which is still 50 cards',
+      S &&
+        S.cost === 2 &&
+        S.str === 500 &&
+        S.tp === 1 &&
+        S.tribe === 'Sea Creature' &&
+        E.n === 4 &&
+        S.ab[0].text.startsWith(
+          '[Auto] When this card moves from your Camp to your Battleground'
+        ) &&
+        GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    /* the Snake sits in P0's Camp tagged to return in P0's next Ready step */
+    const mk = () => {
+      const x = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false, startCrystals: 4 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 1;
+      const P = x.players[0];
+      const sn = GQ.fxAttach(x, GQ.mk(x, 0, 'Coral Snake', 2, 500, 'hire', 1), E);
+      P.camp.push(sn);
+      sn.ret = 0;
+      return { x, sn, P };
+    };
+    {
+      const { x, sn, P } = mk();
+      const hand0 = P.hand.length,
+        deck0 = P.deck.length;
+      let y = GQ.act(x, { t: 'end' }),
+        n = 0,
+        asked = false;
+      while (n++ < 30 && !(y.cur === 0 && y.phase === 'main')) {
+        const a = GQ.ai(y, y.fx.ask ? y.fx.ask.pi : y.cur);
+        if (y.fx.ask && y.fx.ask.k === 'discard' && y.fx.ask.bottom) asked = true;
+        y = GQ.act(y, a);
+      }
+      const P2 = y.players[0];
+      /* net: Snake trigger drew 1 and bottomed 1; the turn's own draw gave +1 hand and -1 deck */
+      ok(
+        '136b When the Snake returns from the Camp it draws 1 card, then 1 card from hand goes to the bottom of the deck (the AI is asked and answers)',
+        asked &&
+          P2.bg.some(c => c.id === sn.id) &&
+          !P2.camp.some(c => c.id === sn.id) &&
+          P2.hand.length === hand0 + 1 &&
+          P2.deck.length === deck0 - 1 &&
+          P2.deck[0] &&
+          !P2.hand.some(c => c.id === P2.deck[0].id)
+      );
+    }
+    {
+      /* the card chosen goes to the BOTTOM (index 0), not the top */
+      const { x, sn, P } = mk();
+      P.hand.length = 0;
+      const keep = GQ.mk(x, 0, 'Keep', 3, 900, 'hire', 1),
+        bad = GQ.mk(x, 0, 'Bad', 1, 100, 'hire', 1);
+      P.hand.push(keep, bad);
+      let y = GQ.act(x, { t: 'end' }),
+        n = 0;
+      while (n++ < 30 && !y.fx.ask && !(y.cur === 0 && y.phase === 'main'))
+        y = GQ.act(y, GQ.ai(y, y.cur));
+      const k = y.fx.ask;
+      y = k && k.bottom ? GQ.act(y, { t: 'fxTarget', id: bad.id }) : y;
+      const D = y.players[0].deck;
+      ok(
+        '136c The chosen card goes to the bottom of the deck (first in the list), is no longer in hand, and the Snake is in the Battleground',
+        k &&
+          k.bottom &&
+          k.legal.includes(bad.id) &&
+          D[0].id === bad.id &&
+          !y.players[0].hand.some(c => c.id === bad.id) &&
+          y.players[0].bg.some(c => c.id === sn.id)
+      );
+    }
+    {
+      /* the Snake does not trigger when it is recruited, only when it comes from the Camp */
+      const x = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false, startCrystals: 4 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const sn = GQ.fxAttach(x, GQ.mk(x, 0, 'Coral Snake', 2, 500, 'hire', 1), E);
+      x.players[0].hand.push(sn);
+      const h0 = x.players[0].hand.length;
+      let y = GQ.act(x, { t: 'recruit', id: sn.id }),
+        n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
+      ok(
+        '136d Recruiting the Snake does not trigger it (hand only loses the Snake, no draw, no prompt)',
+        !y.fx.ask && y.players[0].hand.length === h0 - 1
+      );
+    }
   }
   return R.join('\n');
 }

@@ -296,7 +296,7 @@ function fxTools(pi) {
   } else if (fx.ask && fx.ask.k === 'confirm')
     h += `<b>${nm}: answer the Activate effect? prompt.</b>`;
   else if (fx.ask && fx.ask.k === 'discard')
-    h += `<b>${nm}: ${esc(fx.ask.name)}: choose 1 card in your hand to discard (highlighted).</b>`;
+    h += `<b>${nm}: ${esc(fx.ask.name)}: choose 1 card in your hand to ${fx.ask.bottom ? 'put on the bottom of your deck' : 'discard'} (highlighted).</b>`;
   else if (fx.ask)
     h +=
       `<b>${nm}: choose a target for ${esc(fx.ask.name)} (highlighted cards).</b>` +

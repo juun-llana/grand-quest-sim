@@ -938,10 +938,58 @@ const GQ = (() => {
     tribe: 'Sea Creature',
     n: 2,
   };
+  /* ST03-003 Trident Cadet (blue Human/Knight Hire, cost 1, 300 Strength, 1 TP): [Optional] [On Recruit] send 1 opposing Hire with cost 2 or less to its owner's Camp; it returns Active at the start of your next Ready Phase (same return as Falwyn). 4 copies (unpaired), replacing the last 4 placeholder cost-1 Hires. */
+  const CADET = {
+    name: 'Trident Cadet',
+    no: 'ST03-003',
+    type: 'hire',
+    cost: 1,
+    str: 300,
+    tp: 1,
+    col: 'blue',
+    tribe: 'Human/Knight',
+    n: 4,
+    ab: [
+      {
+        id: 'cadet',
+        kind: 'triggered',
+        on: 'recruit',
+        who: 'self',
+        optional: true,
+        targets: { t1: { owner: 'opp', zone: 'bg', type: 'hire', cost: { max: 2 } } },
+        effect: [{ op: 'camp', to: 't1' }],
+        text: "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with a cost of 2 or less: Send the chosen hire to its owner's camp. At the beginning of your next Ready Phase, return the hire to its owner's Battleground.",
+      },
+    ],
+  };
+  /* ST03-004 Coral Snake (blue Sea Creature Hire, cost 2, 500 Strength, 1 TP): [Auto] When this card moves from your Camp to your Battleground: draw 1 card, then put 1 card from your hand on the bottom of your deck. Triggers on the return from the Camp (event 'fromCamp'), whoever sent it there. 4 copies (unpaired). */
+  const SNAKE = {
+    name: 'Coral Snake',
+    no: 'ST03-004',
+    type: 'hire',
+    cost: 2,
+    str: 500,
+    tp: 1,
+    col: 'blue',
+    tribe: 'Sea Creature',
+    n: 4,
+    ab: [
+      {
+        id: 'snake',
+        kind: 'triggered',
+        on: 'fromCamp',
+        who: 'self',
+        effect: [{ op: 'draw', n: 1 }, { op: 'bottom' }],
+        text: '[Auto] When this card moves from your Camp to your Battleground: Draw 1 card, then place 1 card from your hand on the bottom of your deck.',
+      },
+    ],
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 4, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     TURTLE,
+    CADET,
+    SNAKE,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -1492,6 +1540,7 @@ const GQ = (() => {
         Object.assign(c, { rested: false, rec: -1, ret: undefined, frz: false });
         owner.bg.push(c);
         L(s, c.name + " returns from the Camp to its owner's Battleground");
+        emit(s, 'fromCamp', { src: c.id, pi: c.o });
         const fw = s.players[s.cur].bg.find(x => x.cap && x.fx === 'send' && x.flipped);
         if (fw && c.o === s.cur && fw.b2 > 0) {
           c.bonus = (c.bonus || 0) + fw.b2;
@@ -1686,6 +1735,7 @@ const GQ = (() => {
     'breach',
     'strength',
     'block',
+    'fromCamp',
   ];
   const KEYWORDS = {
     blocker: {
@@ -2510,6 +2560,30 @@ const GQ = (() => {
         if (i.n > 0) emit(x.s, 'strength', { src: x.src, tgt: c.id, pi: x.ctrl, n: i.n });
       });
     },
+    /* bottom (Coral Snake): choose 1 card in your hand and put it on the bottom of your deck. Uses the discard prompt (k 'discard') with bottom:true. */
+    bottom: (x, i) => {
+      const pi = who(x, i),
+        p = x.s.players[pi];
+      if (!p.hand.length) {
+        FL(x, p.name + ' has no card to put on the bottom of the deck');
+        return;
+      }
+      if (p.hand.length === 1) {
+        const c = p.hand.splice(0)[0];
+        p.deck.unshift(c);
+        FL(x, p.name + ' puts ' + c.name + ' on the bottom of the deck');
+        return;
+      }
+      x.s.fx.ask = {
+        k: 'discard',
+        bottom: true,
+        pi,
+        n: 1,
+        legal: p.hand.map(c => c.id),
+        name: x.e ? x.e.name : 'effect',
+      };
+      FL(x, p.name + ' must put 1 card from hand on the bottom of the deck');
+    },
     discard: (x, i) => {
       const pi = who(x, i),
         p = x.s.players[pi],
@@ -2597,6 +2671,16 @@ const GQ = (() => {
       eachTgt(x, i, c => {
         restC(x.s, c, x.ctrl);
         FL(x, c.name + ' Rests');
+      }),
+    /* camp (Trident Cadet): send the chosen Hire to its owner's Camp; it returns at the start of the controller's next turn (same as Falwyn's ability) */
+    camp: (x, i) =>
+      eachTgt(x, i, c => {
+        if (c.cap) {
+          FL(x, c.name + ' cannot be sent to the Camp');
+          return;
+        }
+        sendToCamp(x.s, c, x.ctrl);
+        FL(x, c.name + " goes to its owner's Camp; it returns at the start of your next turn");
       }),
     ready: (x, i) =>
       eachTgt(x, i, c => {
@@ -2764,8 +2848,13 @@ const GQ = (() => {
       if (!k.legal.includes(a.id)) E('Choose a card in your hand to discard');
       const i = p.hand.findIndex(c => c.id === a.id);
       const c = p.hand.splice(i, 1)[0];
-      p.discard.push(c);
-      L(s, '[fx] ' + p.name + ' discards ' + c.name);
+      if (k.bottom) {
+        p.deck.unshift(c);
+        L(s, '[fx] ' + p.name + ' puts ' + c.name + ' on the bottom of the deck');
+      } else {
+        p.discard.push(c);
+        L(s, '[fx] ' + p.name + ' discards ' + c.name);
+      }
       fx.ask = null;
       const pd = fx.pend;
       fx.pend = null;
@@ -3494,8 +3583,14 @@ const GQ = (() => {
         if (hv !== null && hv !== undefined) return { t: 'fxConfirm', yes: hv };
         if (
           ab &&
-          (ab.effect || []).some(e => e.op === 'rest') &&
-          !op.bg.some(c => c.type === 'hire' && !c.cap && !c.rested)
+          (ab.effect || []).some(e => e.op === 'rest' || e.op === 'camp') &&
+          !op.bg.some(
+            c =>
+              c.type === 'hire' &&
+              !c.cap &&
+              !c.rested &&
+              c.cost <= ((((ab.targets || {}).t1 || {}).cost || {}).max || 99)
+          )
         )
           return { t: 'fxConfirm', yes: false }; /* nothing Active to Rest */
         const sp = ab && Object.values(ab.targets || {}).find(z => z.zone === 'dest');
@@ -3550,7 +3645,7 @@ const GQ = (() => {
         if (hd) return { t: 'fxTarget', id: hd.c.id };
       }
       /* Rest effect aimed at an opposing Hire: a Rested one gains nothing, so take the strongest Active one (an Active Blocker first, since resting it opens the Destination) */
-      const rst = ab && (ab.effect || []).some(e => e.op === 'rest');
+      const rst = ab && (ab.effect || []).some(e => e.op === 'rest' || e.op === 'camp');
       if (rst && sp && sp.owner === 'opp') {
         const en = ls
           .filter(f => f.pi !== seat && !f.c.rested)
