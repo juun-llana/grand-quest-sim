@@ -6604,5 +6604,80 @@ function runTests() {
       );
     }
   }
+  {
+    /* 137: Submerge (blue Action, cost 4, PH-SUBMERGE) */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'PH-SUBMERGE');
+    const setup = () => {
+      const x = GQ.blank({ startCrystals: 6, threshold: 99 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const sub = GQ.fxAttach(x, GQ.mk(x, 0, 'Submerge', 4, 0, 'action', 0), E);
+      x.players[0].hand.push(sub);
+      const mk1 = (cost, str, rested) => {
+        const h = GQ.mk(x, 1, 'E' + cost, cost, str, 'hire', 1);
+        h.rec = -1;
+        h.rested = rested;
+        x.players[1].bg.push(h);
+        return h;
+      };
+      const mine = GQ.mk(x, 0, 'Mine', 2, 500, 'hire', 1);
+      mine.rec = -1;
+      x.players[0].bg.push(mine);
+      return { x, sub, mine, act: mk1(6, 1400, false), rst: mk1(3, 800, true) };
+    };
+    ok(
+      '137a Submerge (blue Action, cost 4, 2 copies, number PH-SUBMERGE until the real one is given) is in the blue deck, which is still 50 cards',
+      E &&
+        E.n === 2 &&
+        GQ.CARD['PH-SUBMERGE'].cost === 4 &&
+        GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    {
+      const { x, sub, act } = setup();
+      let y = GQ.act(x, { t: 'activate', id: sub.id, ab: 'play', targets: { t1: act.id } });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
+      const Q = y.players[1];
+      ok(
+        '137b It sends an ACTIVE cost-6 Hire to its owner\u2019s Camp (any Hire, any cost), pays 4 Crystals, and the card is spent',
+        Q.camp.some(c => c.id === act.id) &&
+          !Q.bg.some(c => c.id === act.id) &&
+          y.players[0].keep.filter(k => !k.rested).length === 2 &&
+          !y.players[0].hand.some(c => c.id === sub.id)
+      );
+      /* it stays: through the opponent's turn and my next Ready step */
+      let v = GQ.act(y, { t: 'end' }),
+        m = 0;
+      while (!v.winner && m++ < 40 && !(v.cur === 0 && v.phase === 'main'))
+        v = GQ.act(v, GQ.ai(v, v.fx.ask ? v.fx.ask.pi : v.cur));
+      ok(
+        '137c The Hire does not come back (no return clause): after my next Ready step it is still in the Camp',
+        v.players[1].camp.some(c => c.id === act.id) && !v.players[1].bg.some(c => c.id === act.id)
+      );
+    }
+    {
+      const { x, sub, mine, rst } = setup();
+      let bad = 0;
+      try {
+        GQ.act(x, { t: 'activate', id: sub.id, ab: 'play', targets: { t1: mine.id } });
+      } catch (er) {
+        bad = 1;
+      }
+      const y = GQ.act(x, { t: 'activate', id: sub.id, ab: 'play', targets: { t1: rst.id } });
+      ok(
+        '137d My own Hire is not a legal target; a Rested enemy Hire is',
+        bad === 1 && y.players[1].camp.some(c => c.id === rst.id)
+      );
+    }
+    {
+      const { x, act } = setup();
+      const a = GQ.ai(x, 0);
+      ok(
+        '137e AI: with Submerge in hand and a cost-6 Hire opposing, it plays it on that Hire',
+        a && a.t === 'activate' && a.ab === 'play' && a.targets && a.targets.t1 === act.id
+      );
+    }
+  }
   return R.join('\n');
 }

@@ -984,12 +984,26 @@ const GQ = (() => {
       },
     ],
   };
+  /* Submerge (blue Action, cost 4, number still to come: PH-SUBMERGE): [Main] choose 1 Hire in the opponent's Battleground: send it to its owner's Camp. It has no return clause, so the Hire stays there (hard removal; a card in the Camp can still be a target of future blue effects). Any Hire, Active or Rested, any cost. Opponent only, because with no way back, sending your own Hire away would only be a misplay (one-line change in tg to allow both). 2 copies like Severance and Crush the Weak. */
+  const SUBMERGE = {
+    name: 'Submerge',
+    no: 'PH-SUBMERGE',
+    type: 'action',
+    cost: 4,
+    n: 2,
+    col: 'blue',
+    timing: 'main',
+    text: "[Main] Choose 1 hire in your opponent's Battleground: Send the chosen hire to its owner's camp.",
+    tg: { t1: { owner: 'opp', zone: 'bg', type: 'hire' } },
+    eff: [{ op: 'camp', to: 't1', stay: true }],
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 6, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     TURTLE,
     CADET,
     SNAKE,
+    SUBMERGE,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -2680,7 +2694,11 @@ const GQ = (() => {
           return;
         }
         sendToCamp(x.s, c, x.ctrl);
-        FL(x, c.name + " goes to its owner's Camp; it returns at the start of your next turn");
+        if (i.stay) {
+          c.ret = undefined; /* Submerge: no return clause, so it stays in the Camp */
+          FL(x, c.name + " goes to its owner's Camp and stays there");
+        } else
+          FL(x, c.name + " goes to its owner's Camp; it returns at the start of your next turn");
       }),
     ready: (x, i) =>
       eachTgt(x, i, c => {
@@ -5309,6 +5327,7 @@ const GQ = (() => {
         how bad the threats are on average. The size of the mark-down is o.caution. ---- */
   const DISRUPT = new Set([
     'destroy',
+    'camp',
     'damage',
     'rest',
     'exile',
