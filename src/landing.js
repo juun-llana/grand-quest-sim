@@ -38,7 +38,7 @@ const landKw = t =>
   });
 // Every real card of every deck, in card-number order, built from the engine's deck lists, so a card added to a deck appears
 // here by itself (placeholders, numbered PH-, are left out). A Captain is two cards (front, then Descended).
-// The Destinations are listed by hand until the engine has Destination cards: Volcanic Cavern is ST01-019 in the official list.
+// Each deck's Destination (GQ.DEF.destinations) is listed too, once it has a real number.
 const LAND_DECKS = { mordanis: 'red', ciradyn: 'yellow', falwyn: 'blue' };
 function landCards() {
   const out = [];
@@ -59,16 +59,20 @@ function landCards() {
         } else out.push({ card: Object.assign({}, c, { col: c.col || col }), n });
       });
   });
-  out.push({
-    n: 1,
-    card: {
-      no: 'ST01-019',
-      name: 'Volcanic Cavern',
-      col: 'red',
-      type: 'destination',
-      str: GQ.DEF.destMax,
-      tp: GQ.DEF.threshold,
-    },
+  Object.keys(LAND_DECKS).forEach(k => {
+    const d = GQ.DEF.destinations && GQ.DEF.destinations[k];
+    if (d && !/^PH-/.test(d.no))
+      out.push({
+        n: 1,
+        card: {
+          no: d.no,
+          name: d.name,
+          col: d.col,
+          type: 'destination',
+          str: GQ.DEF.destMax,
+          tp: GQ.DEF.threshold,
+        },
+      });
   });
   return out.sort((x, y) => x.card.no.localeCompare(y.card.no));
 }

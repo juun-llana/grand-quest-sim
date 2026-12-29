@@ -1,5 +1,5 @@
 {
- "next": 51,
+ "next": 53,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -50,7 +50,9 @@
   "ST02-016": 47,
   "PH-FALWYN": 48,
   "PH-DEST-BLUE": 49,
-  "ST03-001": 50
+  "ST03-001": 50,
+  "ST02-018": 51,
+  "ST02-019": 52
  },
  "captains": [
   "ST01-001",
@@ -61,6 +63,7 @@
  "destinations": [
   "ST01-019",
   "PH-DEST-YELLOW",
-  "PH-DEST-BLUE"
+  "PH-DEST-BLUE",
+  "ST02-019"
  ]
 }

@@ -1057,7 +1057,7 @@ function runTests() {
   {
     const x = GQ.blank({ startCrystals: 6, threshold: 99 });
     x.phase = 'main';
-    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'PH-SEVER');
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-015');
     const A = put(x, 1, 'bg', 900, 1, { rested: true }),
       B = put(x, 1, 'bg', 900, 1),
       C = put(x, 1, 'bg', 900, 1, { rested: true });
@@ -1085,7 +1085,7 @@ function runTests() {
         all = g.players[0].deck.concat(g.players[0].hand);
       ok(
         '53b Severance is in the yellow deck: 2 copies (pairs with Crush the Weak, 2 copies), Revitalization cut to 2, and the deck is still 50 cards',
-        all.filter(c => c.no === 'PH-SEVER').length === 2 &&
+        all.filter(c => c.no === 'ST02-015').length === 2 &&
           all.filter(c => c.no === 'ST02-014').length === 2 &&
           GQ.DEF.decks.mordanis.find(d => d.no === 'ST01-015').n === 2 &&
           all.length === YN
@@ -4599,8 +4599,8 @@ function runTests() {
     );
   }
   {
-    /* 104: Sunblade ST02-017, yellow Equipment: Equip 2 on a yellow Hire only, +300 Strength. */
-    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-017'),
+    /* 104: Sunblade ST02-018, yellow Equipment: Equip 2 on a yellow Hire only, +300 Strength. */
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-018'),
       x = GQ.blank({ startCrystals: 4, threshold: 99 });
     x.phase = 'main';
     const Y = GQ.mk(x, 0, 'Y', 2, 500, 'hire', 1),
@@ -4624,7 +4624,7 @@ function runTests() {
     while (y.fx.win && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
     const Y2 = y.players[0].bg.find(c => c.id === Y.id);
     ok(
-      '104 Sunblade (ST02-017, yellow Equipment, Knight, [Equip 2] yellow hire, [Permanent] +300 Strength, 2 copies (matches Laval Sword)): it cannot equip a red Hire, equipping a yellow Hire costs 2 and raises 500 to 800, and the Ciradyn deck stays 50',
+      '104 Sunblade (ST02-018, yellow Equipment, Knight, [Equip 2] yellow hire, [Permanent] +300 Strength, 2 copies (matches Laval Sword)): it cannot equip a red Hire, equipping a yellow Hire costs 2 and raises 500 to 800, and the Ciradyn deck stays 50',
       e.type === 'equipment' &&
         e.eq === 2 &&
         e.n === 2 &&
@@ -4637,8 +4637,8 @@ function runTests() {
     );
   }
   {
-    /* 105: Giant Thunderstorm ST02-015 */
-    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-015'),
+    /* 105: Giant Thunderstorm ST02-016 */
+    const e = GQ.DEF.decks.ciradyn.find(d => d.no === 'ST02-016'),
       x = GQ.blank({ startCrystals: 8, threshold: 99 });
     x.phase = 'main';
     x.turn = 9;
@@ -4669,7 +4669,7 @@ function runTests() {
     while (y.fx.win && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
     const inB = id => y.players[1].bg.some(c => c.id === id);
     ok(
-      '105 Giant Thunderstorm (ST02-015, yellow Thunder Action, cost 5 (was 7), 2 copies (matches Lava Slide)): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 50',
+      '105 Giant Thunderstorm (ST02-016, yellow Thunder Action, cost 5 (was 7), 2 copies (matches Lava Slide)): destroys up to 2 RESTED opposing Hires with cost 5 or less; a cost-6 Hire and an Active Hire cannot be chosen; deck stays 50',
       e.cost === 5 &&
         e.tribe === 'Thunder' &&
         e.n === 2 &&
@@ -5572,14 +5572,14 @@ function runTests() {
     const PAIRS = [
       ['ST01-002', 'ST02-002'],
       ['ST01-013', 'ST02-013'],
-      ['ST01-018', 'ST02-017'],
+      ['ST01-018', 'ST02-018'],
       ['ST01-010', 'ST02-009'],
-      ['ST01-016', 'ST02-015'],
+      ['ST01-016', 'ST02-016'],
       ['ST01-008', 'ST02-008'],
       ['ST01-011', 'ST02-012'],
       ['ST01-009', 'ST02-010'],
       ['ST01-001', 'ST02-001'],
-      ['ST01-015', 'PH-SEVER'],
+      ['ST01-015', 'ST02-015'],
     ];
     const cp = (k, no) => GQ.DEF.decks[k].filter(e => e.no === no).reduce((a, e) => a + e.n, 0);
     ok(
@@ -5834,7 +5834,7 @@ function runTests() {
     );
   }
   {
-    /* 119: Stratos Castle ST02-016 (errata 28 Dec: heals 100 per rested card on the opponent's field) */
+    /* 119: Stratos Castle ST02-017 (errata 28 Dec: heals 100 per rested card on the opponent's field) */
     const SC = GQ.CARDS.SCASTLE;
     /* nRested / nActive enemy Hires in the Battleground; campRested: rested enemy cards in the Camp; hurt: my Destination's damage */
     const mkS = (nRested, nActive, campRested = 0, hurt = 1000) => {
@@ -5867,8 +5867,8 @@ function runTests() {
     };
     const dst = y => y.players[0].dest.cur;
     ok(
-      '119a Card data: Stratos Castle ST02-016, yellow Sustainable, cost 2 (was 3), 2 copies (matches the red Castle), no target, text is the 28 Dec errata (recover 100 per rested card on the opponent\u2019s field)',
-      SC.no === 'ST02-016' &&
+      '119a Card data: Stratos Castle ST02-017, yellow Sustainable, cost 2 (was 3), 2 copies (matches the red Castle), no target, text is the 28 Dec errata (recover 100 per rested card on the opponent\u2019s field)',
+      SC.no === 'ST02-017' &&
         SC.type === 'sustainable' &&
         SC.cost === 2 &&
         SC.n === 2 &&
@@ -6336,6 +6336,44 @@ function runTests() {
         !(b && b.t === 'capAbility')
       );
     }
+  }
+  {
+    /* 133: 29 Dec renumbering, Severance wording and named Destinations */
+    const D = GQ.DEF.decks.ciradyn,
+      byNo = n => D.find(e => e.no === n);
+    const SV = GQ.CARD['ST02-015'];
+    ok(
+      '133a Severance is ST02-015 (2 copies), the old PH-SEVER is gone, and its text reads "Choose 1 rested hire in your opponent\'s Battleground"',
+      SV &&
+        SV.name === 'Severance' &&
+        byNo('ST02-015').n === 2 &&
+        !GQ.CARD['PH-SEVER'] &&
+        SV.text ===
+          "[Main] Choose 1 rested hire in your opponent's Battleground: Destroy the chosen hire."
+    );
+    ok(
+      '133b Giant Thunderstorm ST02-016, Stratos Castle ST02-017, Sunblade ST02-018 (copies unchanged: 2, 2, 2), nothing left on the old numbers',
+      GQ.CARD['ST02-016'].name === 'Giant Thunderstorm' &&
+        byNo('ST02-016').n === 2 &&
+        GQ.CARD['ST02-017'].name === 'Stratos Castle' &&
+        byNo('ST02-017').n === 2 &&
+        GQ.CARD['ST02-018'].name === 'Sunblade' &&
+        byNo('ST02-018').n === 2 &&
+        D.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    const g = GQ.newGame(
+      GQ.cfgOf
+        ? GQ.cfgOf({ deckSel: ['mordanis', 'ciradyn'] })
+        : Object.assign({}, GQ.DEF, { deckSel: ['mordanis', 'ciradyn'] })
+    );
+    ok(
+      "133c In a game each player's Destination carries its card: red Volcanic Cavern ST01-019, yellow Solar Expanse ST02-019",
+      g.players[0].dest.dno === 'ST01-019' &&
+        g.players[0].dest.dnm === 'Volcanic Cavern' &&
+        g.players[1].dest.dno === 'ST02-019' &&
+        g.players[1].dest.dnm === 'Solar Expanse' &&
+        g.players[1].dest.max === 2000
+    );
   }
   return R.join('\n');
 }

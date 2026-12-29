@@ -509,7 +509,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-017 Sunblade (yellow Equipment, Knight): [Equip 2] - Yellow hire. [Permanent] +300 Strength. Same build as Laval Sword; 2 copies (two placeholder Initiates cut out to keep the deck at 40). */
+  /* ST02-018 Sunblade (yellow Equipment, Knight): [Equip 2] - Yellow hire. [Permanent] +300 Strength. Same build as Laval Sword; 2 copies (two placeholder Initiates cut out to keep the deck at 40). */
   const SUNBLADE = {
     name: 'Sunblade',
     type: 'equipment',
@@ -518,7 +518,7 @@ const GQ = (() => {
     n: 2,
     col: 'yellow',
     tribe: 'Knight',
-    no: 'ST02-017',
+    no: 'ST02-018',
     eqTg: { col: 'yellow' },
     text: '[Equip 2] - Yellow hire.\n\n[Permanent] The equipped card has +300 strength.',
     ab: [
@@ -672,7 +672,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST02-015 Giant Thunderstorm (yellow Action, Thunder, cost 5, was 7): [Activate Main] choose up to 2 RESTED Hires with cost 5 or less on the opponent's field: destroy them.
+  /* ST02-016 Giant Thunderstorm (yellow Action, Thunder, cost 5, was 7): [Activate Main] choose up to 2 RESTED Hires with cost 5 or less on the opponent's field: destroy them.
      "Up to 2" = one required target plus one optional different one (same as Lava Slide). 2 copies; two placeholder Hire 7 were cut out to keep the deck at 40. */
   const STORM = {
     name: 'Giant Thunderstorm',
@@ -681,7 +681,7 @@ const GQ = (() => {
     n: 2,
     col: 'yellow',
     tribe: 'Thunder',
-    no: 'ST02-015',
+    no: 'ST02-016',
     timing: 'main',
     text: "[Activate Main] Choose up to 2 rested hires with a cost of 5 or less on your opponent's field: Destroy the chosen hires.",
     tg: {
@@ -733,16 +733,16 @@ const GQ = (() => {
       { op: 'draw', n: 1 },
     ],
   };
-  /* Severance (placeholder number PH-SEVER until the real one is given): yellow Action, cost 4 (was 6), 2 copies, paired with Crush the Weak (ST01-015) which also has 2. */
+  /* ST02-015 Severance: yellow Action, cost 4 (was 6), 2 copies, paired with Crush the Weak (ST01-015) which also has 2. */
   const SEVER = {
     name: 'Severance',
-    no: 'PH-SEVER',
+    no: 'ST02-015',
     type: 'action',
     cost: 4,
     n: 2,
     col: 'yellow',
     timing: 'main',
-    text: "[Main] Choose 1 of your opponent's rested hires: Destroy the chosen hire.",
+    text: "[Main] Choose 1 rested hire in your opponent's Battleground: Destroy the chosen hire.",
     tg: { t1: { owner: 'opp', zone: 'bg', type: 'hire', is: 'rested' } },
     eff: [{ op: 'destroy', to: 't1' }],
   };
@@ -859,10 +859,10 @@ const GQ = (() => {
     ],
   };
   /* COPY RATIOS follow the red deck: each yellow card paired with a red one has the red card's copies (Cave Goblin 2 = Cloud Hatchling 2, Laval Sword 2 = Sunblade 2, Goblin Brute 4 = Sunblade Knight 4, Blazing Parry 4 = Defend the Weak 4, Lava Slide 2 = Giant Thunderstorm 2, Karis 2 = Skyfall Dragon 2, Salem 2 = Simeon 2, Mountain Ogre 2 = Stratos Colossus 2). The unpaired yellow cards are at 4. No slots are short of 50 are placeholder Hire 3s until more real cards arrive. */
-  /* ST02-016 Stratos Castle (yellow Sustainable, cost 2, was 3): lives in the Camp. ERRATA 28 Dec: [Main] Rest this card: Recover 100 damage from your Destination for each rested card on your opponent's field (their Battleground and Camp). It readies at the start of your turn like every Camp card, so it is one use per turn cycle. The first version was a +100 Strength boost per rested enemy Hire (replaced). 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
+  /* ST02-017 Stratos Castle (yellow Sustainable, cost 2, was 3): lives in the Camp. ERRATA 28 Dec: [Main] Rest this card: Recover 100 damage from your Destination for each rested card on your opponent's field (their Battleground and Camp). It readies at the start of your turn like every Camp card, so it is one use per turn cycle. The first version was a +100 Strength boost per rested enemy Hire (replaced). 2 copies (the red Castle has 2), they replace the 2 placeholder Hire 3s so the deck stays at 50. */
   const SCASTLE = {
     name: 'Stratos Castle',
-    no: 'ST02-016',
+    no: 'ST02-017',
     type: 'sustainable',
     cost: 2,
     col: 'yellow',
@@ -1009,10 +1009,10 @@ const GQ = (() => {
     mulligan: false,
     firstDraw: false,
     decks: { mordanis: DECK_M, ciradyn: DECK_C, falwyn: DECK_B },
-    // Each deck's Destination card. Data only for now: its Strength still comes from destMax above. The yellow one is a placeholder (PH-) until the real card is known.
+    // Each deck's Destination card. Data only for now: its Strength still comes from destMax above. Blue is still a placeholder (PH-).
     destinations: {
       mordanis: { no: 'ST01-019', name: 'Volcanic Cavern', col: 'red' },
-      ciradyn: { no: 'PH-DEST-YELLOW', name: 'Yellow Destination', col: 'yellow' },
+      ciradyn: { no: 'ST02-019', name: 'Solar Expanse', col: 'yellow' },
       falwyn: { no: 'PH-DEST-BLUE', name: 'Blue Destination', col: 'blue' },
     },
     deckSel: ['mordanis', 'mordanis'],
@@ -1223,6 +1223,8 @@ const GQ = (() => {
         .filter(e => e.cap)
         .forEach(e => p.capz.push(fxAttach(s, mkCap(s, i, e), e)));
       p.dk = s.cfg.deckSel[i];
+      const dd = s.cfg.destinations && s.cfg.destinations[p.dk];
+      if (dd) Object.assign(p.dest, { dno: dd.no, dnm: dd.name });
       for (let k = 0; k < s.cfg.handSize; k++) p.hand.push(p.deck.pop());
     });
     s.players[0].keep.slice(0, s.cfg.p1Rested).forEach(c => (c.rested = true));
@@ -3751,11 +3753,11 @@ const GQ = (() => {
   /* AI feature switches for A/B testing: AIX.legacy = a seat that plays with none of the newer reasoning; AIX.off = feature names disabled for everyone, or 'name:seat' for one seat only */
   const AIX = { legacy: -1, off: new Set() },
     CTRL = { kill: 14, risk: 0 };
-  /* AI use of Stratos Castle (ST02-016, [Main] rest it: recover 100 damage per rested card on the opponent's field). Resting it costs nothing (a Camp card readies at the start of the AI's turn), so it is used at once, while the count is at its highest (the AI's own removal would lower it), whenever the shared heal check (healVerdict) says the heal is worth it: any heal above 0, but from a breached Destination (0) only a heal that reaches full or beats every attacker's power (a smaller one gives the opponent an extra scoring hit). */
+  /* AI use of Stratos Castle (ST02-017, [Main] rest it: recover 100 damage per rested card on the opponent's field). Resting it costs nothing (a Camp card readies at the start of the AI's turn), so it is used at once, while the count is at its highest (the AI's own removal would lower it), whenever the shared heal check (healVerdict) says the heal is worth it: any heal above 0, but from a breached Destination (0) only a heal that reaches full or beats every attacker's power (a smaller one gives the opponent an extra scoring hit). */
   function aiHeal(s, seat) {
     const me = s.players[seat];
     if (me.dest.cur >= me.dest.max) return null;
-    for (const cc of me.camp.filter(c => c.no === 'ST02-016')) {
+    for (const cc of me.camp.filter(c => c.no === 'ST02-017')) {
       const ab = abilities(cc).find(a => a.id === 'scastle');
       if (cc.rested || !ab) continue;
       /* the same heal check as every other heal (healVerdict): above 0 any heal is worth it, from 0 only if it reaches full or beats every attacker's power */
@@ -4466,11 +4468,16 @@ const GQ = (() => {
     }
     for (const k of Object.keys(DEF))
       if (c[k] === undefined) c[k] = k === 'p1Rested' ? 0 : clone(DEF[k]);
-    if (!c.decks.ciradyn) c.decks.ciradyn = clone(DEF.decks.ciradyn);
+    if (!c.decks.ciradyn || c.decks.ciradyn.some(e => e.no === 'PH-SEVER'))
+      c.decks.ciradyn = clone(
+        DEF.decks.ciradyn
+      ); /* 29 Dec: Severance is ST02-015, and the yellow numbers 015-017 moved up */
     if (!c.decks.falwyn || c.decks.falwyn.some(e => e.no === 'PH-FALWYN'))
       c.decks.falwyn = clone(
         DEF.decks.falwyn
       ); /* Falwyn was PH-FALWYN on 28 Dec, ST03-001 from 29 Dec */
+    if (c.destinations && c.destinations.ciradyn && c.destinations.ciradyn.no === 'PH-DEST-YELLOW')
+      c.destinations.ciradyn = clone(DEF.destinations.ciradyn);
     if (c.destinations && !c.destinations.falwyn)
       c.destinations.falwyn = clone(DEF.destinations.falwyn);
     c.decks.ciradyn.forEach(e => {
