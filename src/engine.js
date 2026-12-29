@@ -926,9 +926,22 @@ const GQ = (() => {
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
+  /* ST03-002 Snapping Sea Turtle (blue): vanilla cost-1 Hire, 400 Strength, 1 TP, Sea Creature. 2 copies (like Cave Goblin and Cloud Hatchling); it takes 2 of the 6 placeholder cost-1 Hires, so the deck stays at 50. */
+  const TURTLE = {
+    name: 'Snapping Sea Turtle',
+    no: 'ST03-002',
+    type: 'hire',
+    cost: 1,
+    str: 400,
+    tp: 1,
+    col: 'blue',
+    tribe: 'Sea Creature',
+    n: 2,
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 4, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
+    TURTLE,
     {
       name: 'Falwyn',
       no: 'ST03-001',

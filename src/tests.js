@@ -6212,7 +6212,7 @@ function runTests() {
         Y = GQ.DEF.decks.ciradyn.find(e => e.cap),
         g = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false });
       ok(
-        '132a Blue deck: Falwyn (ST03-001) is the Captain, stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders, and a blue Destination',
+        '132a Blue deck: Falwyn (ST03-001) is the Captain, stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders except the real cards (ST03-002), and a blue Destination',
         capE.no === 'ST03-001' &&
           capE.fx === 'send' &&
           [capE.cost, capE.str, capE.tp, capE.descend].join() ===
@@ -6220,7 +6220,7 @@ function runTests() {
           [capE.cost, capE.str, capE.tp, capE.descend].join() ===
             [Y.cost, Y.str, Y.tp, Y.descend].join() &&
           d.filter(e => !e.cap).reduce((q, e) => q + (e.n || 0), 0) === 50 &&
-          d.every(e => e.cap || e.no.startsWith('PH-')) &&
+          d.every(e => e.cap || e.no.startsWith('PH-') || e.no === 'ST03-002') &&
           g.cfg.destinations.falwyn.no === 'PH-DEST-BLUE' &&
           g.players[0].deck.length + g.players[0].hand.length === 50
       );
@@ -6373,6 +6373,30 @@ function runTests() {
         g.players[1].dest.dno === 'ST02-019' &&
         g.players[1].dest.dnm === 'Solar Expanse' &&
         g.players[1].dest.max === 2000
+    );
+  }
+  {
+    /* 134: Snapping Sea Turtle ST03-002 */
+    const T = GQ.CARD['ST03-002'],
+      B = GQ.DEF.decks.falwyn;
+    ok(
+      '134a Snapping Sea Turtle (ST03-002, blue Sea Creature Hire, cost 1, 400 Strength, 1 TP, no text, 2 copies) is in the blue deck and the deck is still 50 cards',
+      T &&
+        T.type === 'hire' &&
+        T.cost === 1 &&
+        T.str === 400 &&
+        T.tp === 1 &&
+        T.tribe === 'Sea Creature' &&
+        !T.text &&
+        !(T.ab && T.ab.length) &&
+        B.find(e => e.no === 'ST03-002').n === 2 &&
+        B.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    const g = GQ.newGame(Object.assign({}, GQ.DEF, { deckSel: ['falwyn', 'falwyn'] }));
+    const all = g.players[0].deck.concat(g.players[0].hand);
+    ok(
+      '134b In a game the blue player holds exactly 2 Turtles among its 50 cards',
+      all.filter(c => c.no === 'ST03-002').length === 2 && all.length === 50
     );
   }
   return R.join('\n');

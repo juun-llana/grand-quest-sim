@@ -7899,9 +7899,22 @@ const GQ = (() => {
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
+  /* ST03-002 Snapping Sea Turtle (blue): vanilla cost-1 Hire, 400 Strength, 1 TP, Sea Creature. 2 copies (like Cave Goblin and Cloud Hatchling); it takes 2 of the 6 placeholder cost-1 Hires, so the deck stays at 50. */
+  const TURTLE = {
+    name: 'Snapping Sea Turtle',
+    no: 'ST03-002',
+    type: 'hire',
+    cost: 1,
+    str: 400,
+    tp: 1,
+    col: 'blue',
+    tribe: 'Sea Creature',
+    n: 2,
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 4, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
+    TURTLE,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -12723,7 +12736,7 @@ const GQ = (() => {
 </script>
 <script>
 window.GQ_CARD_IDS = {
- "next": 53,
+ "next": 54,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -12776,7 +12789,8 @@ window.GQ_CARD_IDS = {
   "PH-DEST-BLUE": 49,
   "ST03-001": 50,
   "ST02-018": 51,
-  "ST02-019": 52
+  "ST02-019": 52,
+  "ST03-002": 53
  },
  "captains": [
   "ST01-001",
@@ -13877,9 +13891,22 @@ const GQ = (() => {
         "[Main] [Once Per Turn] (1) Choose 1 rested hire in your opponent's Battleground: Until the end of this turn, the chosen hire does not deal combat damage and gets -100 strength.",
     },
   ]);
+  /* ST03-002 Snapping Sea Turtle (blue): vanilla cost-1 Hire, 400 Strength, 1 TP, Sea Creature. 2 copies (like Cave Goblin and Cloud Hatchling); it takes 2 of the 6 placeholder cost-1 Hires, so the deck stays at 50. */
+  const TURTLE = {
+    name: 'Snapping Sea Turtle',
+    no: 'ST03-002',
+    type: 'hire',
+    cost: 1,
+    str: 400,
+    tp: 1,
+    col: 'blue',
+    tribe: 'Sea Creature',
+    n: 2,
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 6, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 4, 2: 8, 3: 8, 4: 8, 5: 8, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
+    TURTLE,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -24961,7 +24988,7 @@ function runTests() {
         Y = GQ.DEF.decks.ciradyn.find(e => e.cap),
         g = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false });
       ok(
-        '132a Blue deck: Falwyn (ST03-001) is the Captain, stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders, and a blue Destination',
+        '132a Blue deck: Falwyn (ST03-001) is the Captain, stat-matched to Mordanis and Ciradyn (cost 6, 1200 Strength, 1 TP, Descend 5), 50 cards plus the Captain, all placeholders except the real cards (ST03-002), and a blue Destination',
         capE.no === 'ST03-001' &&
           capE.fx === 'send' &&
           [capE.cost, capE.str, capE.tp, capE.descend].join() ===
@@ -24969,7 +24996,7 @@ function runTests() {
           [capE.cost, capE.str, capE.tp, capE.descend].join() ===
             [Y.cost, Y.str, Y.tp, Y.descend].join() &&
           d.filter(e => !e.cap).reduce((q, e) => q + (e.n || 0), 0) === 50 &&
-          d.every(e => e.cap || e.no.startsWith('PH-')) &&
+          d.every(e => e.cap || e.no.startsWith('PH-') || e.no === 'ST03-002') &&
           g.cfg.destinations.falwyn.no === 'PH-DEST-BLUE' &&
           g.players[0].deck.length + g.players[0].hand.length === 50
       );
@@ -25122,6 +25149,30 @@ function runTests() {
         g.players[1].dest.dno === 'ST02-019' &&
         g.players[1].dest.dnm === 'Solar Expanse' &&
         g.players[1].dest.max === 2000
+    );
+  }
+  {
+    /* 134: Snapping Sea Turtle ST03-002 */
+    const T = GQ.CARD['ST03-002'],
+      B = GQ.DEF.decks.falwyn;
+    ok(
+      '134a Snapping Sea Turtle (ST03-002, blue Sea Creature Hire, cost 1, 400 Strength, 1 TP, no text, 2 copies) is in the blue deck and the deck is still 50 cards',
+      T &&
+        T.type === 'hire' &&
+        T.cost === 1 &&
+        T.str === 400 &&
+        T.tp === 1 &&
+        T.tribe === 'Sea Creature' &&
+        !T.text &&
+        !(T.ab && T.ab.length) &&
+        B.find(e => e.no === 'ST03-002').n === 2 &&
+        B.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    const g = GQ.newGame(Object.assign({}, GQ.DEF, { deckSel: ['falwyn', 'falwyn'] }));
+    const all = g.players[0].deck.concat(g.players[0].hand);
+    ok(
+      '134b In a game the blue player holds exactly 2 Turtles among its 50 cards',
+      all.filter(c => c.no === 'ST03-002').length === 2 && all.length === 50
     );
   }
   return R.join('\n');
