@@ -6916,10 +6916,10 @@ function runTests() {
       const cr = P.camp.find(c => c.id === ren.id),
         sm = P.bg.find(c => c.id === small.id);
       ok(
-        '140b After a Destination attack Renshar may exchange with a cost-2 Hire in my Camp: the Hire takes his place Rested, Renshar is in the Camp; a cost-6 Hire in the Camp is not offered',
+        '140b After a Destination attack Renshar may exchange with a cost-2 Hire in my Camp: the Hire takes his place Active (his Rested state is not copied), Renshar is in the Camp; a cost-6 Hire in the Camp is not offered',
         cr &&
           sm &&
-          sm.rested === true &&
+          sm.rested === false &&
           !P.bg.some(c => c.id === ren.id) &&
           P.camp.some(c => c.id === big.id)
       );

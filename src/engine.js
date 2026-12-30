@@ -1047,7 +1047,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST03-012 Renshar, Falwyn's Vanguard (blue Human/Knight Hire, cost 6, 1100 Strength, 2 TP): [Optional] at the end of this card's attack (a Hire or a Destination attack, blocked or not), choose 1 Hire in your Camp with cost 5 or less: exchange the positions of this card and the chosen card (the chosen Hire takes Renshar's place, Rested if he is, and enters from the Camp; Renshar goes to the Camp). At the start of your next Ready Phase he returns to your Battleground (Active, no summoning sickness, no On Recruit). 2 copies (a named Hire, like Simeon). */
+  /* ST03-012 Renshar, Falwyn's Vanguard (blue Human/Knight Hire, cost 6, 1100 Strength, 2 TP): [Optional] at the end of this card's attack (a Hire or a Destination attack, blocked or not), choose 1 Hire in your Camp with cost 5 or less: exchange the positions of this card and the chosen card (the chosen Hire takes Renshar's place and enters Active from the Camp; Renshar goes to the Camp). At the start of your next Ready Phase he returns to your Battleground (Active, no summoning sickness, no On Recruit). 2 copies (a named Hire, like Simeon). */
   const RENSHAR = {
     name: "Renshar, Falwyn's Vanguard",
     no: 'ST03-012',
@@ -2807,7 +2807,7 @@ const GQ = (() => {
         x.s.players[c.o].deck.unshift(c);
         FL(x, c.name + " goes to the bottom of its owner's deck");
       }),
-    /* exchange (Renshar): the chosen Hire from the Camp takes the place (and the Rested/Active state) of the card that used the ability, which goes to the Camp and returns at the start of the controller's next Ready Phase (same tag as Falwyn's send) */
+    /* exchange (Renshar): the chosen Hire from the Camp takes the place of the card that used the ability (it enters Active: only the position is swapped, not the Rested state), which goes to the Camp and returns at the start of the controller's next Ready Phase (same tag as Falwyn's send) */
     exchange: (x, i) =>
       eachTgt(x, i, c => {
         const me = tryFind(x.s, x.src);
@@ -2816,8 +2816,7 @@ const GQ = (() => {
           return;
         }
         const own = x.s.players[me.pi],
-          idx = own.bg.indexOf(me.c),
-          st0 = me.c.rested;
+          idx = own.bg.indexOf(me.c);
         remove(x.s, c.id);
         remove(x.s, me.c.id);
         Object.assign(me.c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: x.ctrl });
@@ -2832,7 +2831,7 @@ const GQ = (() => {
           rec: -1,
           ret: undefined,
           frz: false,
-          rested: st0,
+          rested: false,
         });
         own.bg.splice(Math.min(idx, own.bg.length), 0, c);
         FL(x, me.c.name + ' and ' + c.name + ' exchange positions');
@@ -3800,10 +3799,10 @@ const GQ = (() => {
             id: opp.c.id,
           }; /* chip theirs (never one already breached: that would heal it) */
       }
-      /* Renshar: bring in the cheapest Hire from the Camp (it takes his Rested place and is the one that can be hit) */
+      /* Renshar: the Hire that comes in is Active (only Rested Hires can be attacked), so bring in the strongest one from the Camp */
       if (ab && ab.id === 'renshar') {
-        const cheap = ls.slice().sort((a, b) => a.c.cost - b.c.cost || st(a.c) - st(b.c))[0];
-        if (cheap) return { t: 'fxTarget', id: cheap.c.id };
+        const best = ls.slice().sort((a, b) => b.c.cost - a.c.cost || st(b.c) - st(a.c))[0];
+        if (best) return { t: 'fxTarget', id: best.c.id };
       }
       const neg = ab && (ab.effect || []).find(e => e.op === 'strength' && e.n < 0);
       if (neg && sp && sp.owner === 'opp') {
