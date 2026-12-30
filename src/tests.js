@@ -6870,5 +6870,142 @@ function runTests() {
       );
     }
   }
+  {
+    /* 140: Renshar, Falwyn's Vanguard ST03-012 */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'ST03-012'),
+      ES = GQ.DEF.decks.falwyn.find(d => d.no === 'ST03-004');
+    const setup = () => {
+      const x = GQ.blank({ startCrystals: 6, threshold: 99 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const ren = GQ.fxAttach(x, GQ.mk(x, 0, 'Renshar', 6, 1100, 'hire', 2), E);
+      ren.rec = -1;
+      x.players[0].bg.push(ren);
+      const small = GQ.mk(x, 0, 'Small', 2, 400, 'hire', 1),
+        mid = GQ.mk(x, 0, 'Mid', 5, 900, 'hire', 1),
+        big = GQ.mk(x, 0, 'Big', 6, 1200, 'hire', 1);
+      x.players[0].camp.push(small, mid, big);
+      return { x, ren, small, mid, big };
+    };
+    const drive = (y, pickId, say) => {
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 12) {
+        const k = y.fx.ask;
+        if (k && k.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: say !== false });
+        else if (k && k.k === 'target') y = GQ.act(y, { t: 'fxTarget', id: pickId });
+        else y = GQ.act(y, { t: 'fxPass' });
+      }
+      return y;
+    };
+    ok(
+      '140a Renshar, Falwyn\u2019s Vanguard (ST03-012, blue Human/Knight Hire, cost 6, 1100 Strength, 2 TP, 2 copies, text as printed) is in the blue deck, which is still 50 cards',
+      E &&
+        GQ.CARD['ST03-012'].cost === 6 &&
+        GQ.CARD['ST03-012'].str === 1100 &&
+        GQ.CARD['ST03-012'].tp === 2 &&
+        E.n === 2 &&
+        GQ.CARD['ST03-012'].ab[0].text.startsWith("[Optional] At the end of this card's attack") &&
+        GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    {
+      const { x, ren, small, big } = setup();
+      let y = GQ.act(x, { t: 'attackDest', id: ren.id });
+      y = drive(y, small.id);
+      const P = y.players[0];
+      const cr = P.camp.find(c => c.id === ren.id),
+        sm = P.bg.find(c => c.id === small.id);
+      ok(
+        '140b After a Destination attack Renshar may exchange with a cost-2 Hire in my Camp: the Hire takes his place Rested, Renshar is in the Camp; a cost-6 Hire in the Camp is not offered',
+        cr &&
+          sm &&
+          sm.rested === true &&
+          !P.bg.some(c => c.id === ren.id) &&
+          P.camp.some(c => c.id === big.id)
+      );
+      /* he comes back Active at the start of my next Ready Phase and the Hire stays */
+      let v = GQ.act(y, { t: 'end' }),
+        m = 0;
+      while (!v.winner && m++ < 40 && !(v.cur === 0 && v.phase === 'main'))
+        v = GQ.act(v, GQ.ai(v, v.fx.ask ? v.fx.ask.pi : v.cur));
+      const back = v.players[0].bg.find(c => c.id === ren.id);
+      ok(
+        '140c At the start of my next Ready Phase Renshar returns to the Battleground Active, and the exchanged Hire stays there (it does not go back to the Camp)',
+        back &&
+          !back.rested &&
+          v.players[0].bg.some(c => c.id === small.id) &&
+          !v.players[0].camp.some(c => c.id === ren.id || c.id === small.id)
+      );
+    }
+    {
+      const { x, ren, big, mid } = setup();
+      let y = GQ.act(x, { t: 'attackDest', id: ren.id });
+      let n = 0;
+      while (y.fx.win && !y.fx.ask && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+      y = GQ.act(y, { t: 'fxConfirm', yes: true });
+      const legal = y.fx.ask && y.fx.ask.legal;
+      ok(
+        '140d Only Camp Hires with cost 5 or less are legal (the cost-6 Hire is not, the cost-5 one is)',
+        legal && legal.includes(mid.id) && !legal.includes(big.id)
+      );
+    }
+    {
+      /* a Hire attack works the same way, and with an empty Camp there is no prompt at all */
+      const { x, ren } = setup();
+      x.players[0].camp.length = 0;
+      const tgt = GQ.mk(x, 1, 'Foe', 2, 300, 'hire', 1);
+      tgt.rested = true;
+      tgt.rec = -1;
+      x.players[1].bg.push(tgt);
+      let y = GQ.act(x, { t: 'attack', id: ren.id, target: tgt.id });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 8) {
+        if (y.fx.ask) break;
+        y = GQ.act(y, { t: 'fxPass' });
+      }
+      ok(
+        '140e With no Hire in the Camp nothing is asked after the attack and Renshar stays in the Battleground',
+        !y.fx.ask && y.players[0].bg.some(c => c.id === ren.id)
+      );
+      const s2 = setup();
+      s2.x.players[0].camp.length = 1;
+      const tg2 = GQ.mk(s2.x, 1, 'Foe', 2, 300, 'hire', 1);
+      tg2.rested = true;
+      tg2.rec = -1;
+      s2.x.players[1].bg.push(tg2);
+      let z = GQ.act(s2.x, { t: 'attack', id: s2.ren.id, target: tg2.id });
+      z = drive(z, s2.small.id);
+      ok(
+        '140f After attacking a Hire the exchange also works (Renshar in the Camp, the Hire in his place)',
+        z.players[0].camp.some(c => c.id === s2.ren.id) &&
+          z.players[0].bg.some(c => c.id === s2.small.id)
+      );
+    }
+    {
+      /* a Coral Snake coming in by the exchange counts as entering from the Camp: it draws */
+      const { x, ren, small } = setup();
+      x.players[0].camp.length = 0;
+      const sn = GQ.fxAttach(x, GQ.mk(x, 0, 'Coral Snake', 2, 500, 'hire', 1), ES);
+      x.players[0].camp.push(sn);
+      sn.ret = 0; /* it was sent there by Falwyn: the exchange takes that return away */
+      const h0 = x.players[0].hand.length;
+      let y = GQ.act(x, { t: 'attackDest', id: ren.id });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 14) {
+        const k = y.fx.ask;
+        if (k && k.k === 'confirm') y = GQ.act(y, { t: 'fxConfirm', yes: true });
+        else if (k && k.k === 'target') y = GQ.act(y, { t: 'fxTarget', id: sn.id });
+        else if (k && k.k === 'discard') y = GQ.act(y, { t: 'fxTarget', id: k.legal[0] });
+        else y = GQ.act(y, { t: 'fxPass' });
+      }
+      ok(
+        '140g A Coral Snake brought in from the Camp by the exchange draws (and bottoms) a card, and keeps no return tag',
+        y.players[0].bg.some(c => c.id === sn.id) &&
+          sn.ret === 0 &&
+          !y.players[0].bg.find(c => c.id === sn.id).ret &&
+          y.players[0].hand.length === h0
+      );
+    }
+  }
   return R.join('\n');
 }

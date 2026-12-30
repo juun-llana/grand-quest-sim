@@ -1047,8 +1047,32 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST03-012 Renshar, Falwyn's Vanguard (blue Human/Knight Hire, cost 6, 1100 Strength, 2 TP): [Optional] at the end of this card's attack (a Hire or a Destination attack, blocked or not), choose 1 Hire in your Camp with cost 5 or less: exchange the positions of this card and the chosen card (the chosen Hire takes Renshar's place, Rested if he is, and enters from the Camp; Renshar goes to the Camp). At the start of your next Ready Phase he returns to your Battleground (Active, no summoning sickness, no On Recruit). 2 copies (a named Hire, like Simeon). */
+  const RENSHAR = {
+    name: "Renshar, Falwyn's Vanguard",
+    no: 'ST03-012',
+    type: 'hire',
+    cost: 6,
+    str: 1100,
+    tp: 2,
+    col: 'blue',
+    tribe: 'Human/Knight',
+    n: 2,
+    ab: [
+      {
+        id: 'renshar',
+        kind: 'triggered',
+        on: 'attackEnd',
+        who: 'self',
+        optional: true,
+        targets: { t1: { owner: 'you', zone: 'camp', type: 'hire', cost: { max: 5 } } },
+        effect: [{ op: 'exchange', to: 't1' }],
+        text: "[Optional] At the end of this card's attack, choose 1 hire in your Camp with a cost of 5 or less: Exchange the positions of this card and the chosen card. At the start of your next Ready Phase, return this card to your Battleground.",
+      },
+    ],
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 4, 5: 6, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 4, 5: 6, 6: 4, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     TURTLE,
     CADET,
@@ -1056,6 +1080,7 @@ const GQ = (() => {
     SUBMERGE,
     DUAL,
     PELAGOS,
+    RENSHAR,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -1804,6 +1829,7 @@ const GQ = (() => {
     'block',
     'fromCamp',
     'enter',
+    'attackEnd',
   ];
   const KEYWORDS = {
     blocker: {
@@ -2781,6 +2807,38 @@ const GQ = (() => {
         x.s.players[c.o].deck.unshift(c);
         FL(x, c.name + " goes to the bottom of its owner's deck");
       }),
+    /* exchange (Renshar): the chosen Hire from the Camp takes the place (and the Rested/Active state) of the card that used the ability, which goes to the Camp and returns at the start of the controller's next Ready Phase (same tag as Falwyn's send) */
+    exchange: (x, i) =>
+      eachTgt(x, i, c => {
+        const me = tryFind(x.s, x.src);
+        if (!me || me.z !== 'bg' || me.c.cap) {
+          FL(x, 'The exchange does nothing: the card is no longer in the Battleground');
+          return;
+        }
+        const own = x.s.players[me.pi],
+          idx = own.bg.indexOf(me.c),
+          st0 = me.c.rested;
+        remove(x.s, c.id);
+        remove(x.s, me.c.id);
+        Object.assign(me.c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: x.ctrl });
+        own.camp.push(me.c);
+        Object.assign(c, {
+          dmg: 0,
+          bonus: 0,
+          bb: 0,
+          pc: 0,
+          dr: 0,
+          att: false,
+          rec: -1,
+          ret: undefined,
+          frz: false,
+          rested: st0,
+        });
+        own.bg.splice(Math.min(idx, own.bg.length), 0, c);
+        FL(x, me.c.name + ' and ' + c.name + ' exchange positions');
+        emit(x.s, 'fromCamp', { src: c.id, pi: c.o });
+        emit(x.s, 'enter', { src: c.id, pi: c.o });
+      }),
     ready: (x, i) =>
       eachTgt(x, i, c => {
         if (c.rested) {
@@ -3106,6 +3164,7 @@ const GQ = (() => {
         dealt(s, ft.c, as, fa.c.id, true);
         /* the battle is over: the attacker attacked a Hire (src = attacker, tgt = the Hire it fought) */
         emit(s, 'battleEnd', { src: fa.c.id, tgt: ft.c.id, pi: s.cur });
+        emit(s, 'attackEnd', { src: fa.c.id, pi: s.cur });
       } else L(s, 'Combat does nothing: a participant left the Battleground');
     } else if (r.k === 'attackDest') {
       const f = tryFind(s, r.id);
@@ -3126,6 +3185,7 @@ const GQ = (() => {
       } else {
         L(s, f.c.name + ' attacks ' + o.name + ' Destination (no legal Blocker)');
         resolve(s, p, o, f.c);
+        emit(s, 'attackEnd', { src: f.c.id, pi: s.cur });
       }
     } else if (r.k === 'block') {
       const b = tryFind(s, r.blocker),
@@ -3140,6 +3200,7 @@ const GQ = (() => {
       if (s.cfg.blockRecip) dealt(s, at.c, b.c.nd ? 0 : bst, b.c.id, true);
       /* a blocked HIRE attack is a battle against the Blocker; a blocked Destination attack is not an attack on a Hire */
       if (r.hire) emit(s, 'battleEnd', { src: at.c.id, tgt: b.c.id, pi: s.cur });
+      emit(s, 'attackEnd', { src: at.c.id, pi: s.cur });
     } else if (r.k === 'end') {
       s.players.forEach(q => {
         q.dest.bb = 0;
@@ -3421,7 +3482,10 @@ const GQ = (() => {
         s.pending = null;
         L(s, 'Defender declined to block');
         if (hp) runResume(s, { k: 'attackHire', id: at.c.id, target: hp, nb: true });
-        else resolve(s, p, o, at.c);
+        else {
+          resolve(s, p, o, at.c);
+          emit(s, 'attackEnd', { src: at.c.id, pi: s.cur });
+        }
         break;
       }
       case 'ready': {
@@ -3735,6 +3799,11 @@ const GQ = (() => {
             t: 'fxTarget',
             id: opp.c.id,
           }; /* chip theirs (never one already breached: that would heal it) */
+      }
+      /* Renshar: bring in the cheapest Hire from the Camp (it takes his Rested place and is the one that can be hit) */
+      if (ab && ab.id === 'renshar') {
+        const cheap = ls.slice().sort((a, b) => a.c.cost - b.c.cost || st(a.c) - st(b.c))[0];
+        if (cheap) return { t: 'fxTarget', id: cheap.c.id };
       }
       const neg = ab && (ab.effect || []).find(e => e.op === 'strength' && e.n < 0);
       if (neg && sp && sp.owner === 'opp') {
