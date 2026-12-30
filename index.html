@@ -7989,14 +7989,46 @@ const GQ = (() => {
       { op: 'deckBottom', to: 't2' },
     ],
   };
+  /* ST03-010 Bluestream Cadet, Pelagos (blue Human/Knight Hire, cost 4, 900 Strength, 1 TP): [Auto] When this card enters your Battleground (recruited, Priority recruited, or back from the Camp): choose 1 - draw 1 card then discard 1 card, or switch this card to active mode. The second option only does something if the card is Rested (a Hire enters Active in the sim today). 2 copies (a named Hire, like Salem and Simeon). */
+  const PELAGOS = {
+    name: 'Bluestream Cadet, Pelagos',
+    no: 'ST03-010',
+    type: 'hire',
+    cost: 4,
+    str: 900,
+    tp: 1,
+    col: 'blue',
+    tribe: 'Human/Knight',
+    n: 2,
+    ab: [
+      {
+        id: 'pelagos',
+        kind: 'triggered',
+        on: 'enter',
+        who: 'self',
+        modes: [
+          {
+            text: 'Draw 1 card, then discard 1 card.',
+            effect: [
+              { op: 'draw', n: 1 },
+              { op: 'discard', n: 1 },
+            ],
+          },
+          { text: 'Switch this card to active mode.', effect: [{ op: 'ready', to: 'self' }] },
+        ],
+        text: '[Auto] When this card enters your Battleground: Choose 1 - Draw 1 card, then discard 1 card. - Switch this card to active mode.',
+      },
+    ],
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 6, 5: 6, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 4, 5: 6, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     TURTLE,
     CADET,
     SNAKE,
     SUBMERGE,
     DUAL,
+    PELAGOS,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -8548,6 +8580,7 @@ const GQ = (() => {
         owner.bg.push(c);
         L(s, c.name + " returns from the Camp to its owner's Battleground");
         emit(s, 'fromCamp', { src: c.id, pi: c.o });
+        emit(s, 'enter', { src: c.id, pi: c.o });
         const fw = s.players[s.cur].bg.find(x => x.cap && x.fx === 'send' && x.flipped);
         if (fw && c.o === s.cur && fw.b2 > 0) {
           c.bonus = (c.bonus || 0) + fw.b2;
@@ -8743,6 +8776,7 @@ const GQ = (() => {
     'strength',
     'block',
     'fromCamp',
+    'enter',
   ];
   const KEYWORDS = {
     blocker: {
@@ -9168,6 +9202,20 @@ const GQ = (() => {
         fx.ask = { k: 'confirm', pi: t.ctrl, tid: t.tid, name: f.c.name, text: ab.text || '' };
         return true;
       }
+      /* "Choose 1 -" abilities (Pelagos): the player picks one mode before it goes on the stack */
+      if (ab.modes && t.mode === undefined) {
+        if (s.cfg.fxAutoTarget) t.mode = 0;
+        else {
+          fx.ask = {
+            k: 'mode',
+            pi: t.ctrl,
+            tid: t.tid,
+            name: f.c.name,
+            modes: ab.modes.map(m => m.text),
+          };
+          return true;
+        }
+      }
       if (need) {
         fx.ask = {
           k: 'target',
@@ -9203,7 +9251,7 @@ const GQ = (() => {
           FL(cx, '[cost paid] ' + k.op);
         });
       }
-      pushEntry(s, f.c, ab, t.ctrl, t.ch, t.ev, 'trigger');
+      pushEntry(s, f.c, ab, t.ctrl, t.ch, t.ev, 'trigger', t.mode);
       openWin(s, 'trigger');
     }
     return false;
@@ -9212,7 +9260,7 @@ const GQ = (() => {
   // The target slots an ability asks for.
   const slotSpecs = ab => ab.targets || {};
   // Puts an ability on the stack to resolve, remembering the chosen targets.
-  function pushEntry(s, c, ab, ctrl, tg, ev, kind) {
+  function pushEntry(s, c, ab, ctrl, tg, ev, kind, mode) {
     const fx = s.fx,
       ts = {};
     if (fx.win && kind !== 'trigger') fx.win.resp = true;
@@ -9224,11 +9272,11 @@ const GQ = (() => {
       ab: ab.id,
       kind,
       ctrl,
-      eff: clone(ab.effect || []),
+      eff: clone(ab.modes ? ab.modes[mode || 0].effect : ab.effect || []),
       tg: Object.assign({}, tg),
       ts: clone(ts),
       ev: ev || {},
-      txt: ab.text || '',
+      txt: ab.modes ? ab.modes[mode || 0].text : ab.text || '',
     };
     fx.stack.push(e);
     L(
@@ -9655,6 +9703,7 @@ const GQ = (() => {
         x.s.players[c.o].bg.push(c);
         FL(x, x.s.players[c.o].name + ' priority recruits ' + c.name + ' from hand (no cost paid)');
         emit(x.s, 'recruit', { src: c.id, pi: c.o });
+        emit(x.s, 'enter', { src: c.id, pi: c.o });
       }),
     /* redirect (Defend the Weak): the declared attack now hits the chosen card (a Rested Hire of the defender); a Destination attack becomes a Hire attack. */
     redirect: (x, i) =>
@@ -9825,6 +9874,17 @@ const GQ = (() => {
       L(s, '[window] ' + s.players[w.pi].name + ' passes');
       w.passes++;
       w.pi = 1 - w.pi;
+      return;
+    }
+    if (a.t === 'fxMode') {
+      const k = fx.ask;
+      if (!k || k.k !== 'mode') E('No mode choice pending');
+      if (!Number.isInteger(a.i) || a.i < 0 || a.i >= k.modes.length)
+        E('Choose one of the listed options');
+      const t = fx.placing.q.find(z => z.tid === k.tid);
+      t.mode = a.i;
+      fx.ask = null;
+      L(s, '[fx] ' + s.players[k.pi].name + ' chooses: ' + k.modes[a.i]);
       return;
     }
     if (a.t === 'fxOrder') {
@@ -10183,6 +10243,7 @@ const GQ = (() => {
         'fxOrder',
         'fxTarget',
         'fxConfirm',
+        'fxMode',
         'card',
         'move',
         'adj',
@@ -10202,6 +10263,7 @@ const GQ = (() => {
       case 'fxOrder':
       case 'fxTarget':
       case 'fxConfirm':
+      case 'fxMode':
         actWin(s, a);
         break;
       case 'draw':
@@ -10248,6 +10310,7 @@ const GQ = (() => {
         p.bg.push(f.c);
         L(s, 'recruited ' + f.c.name);
         emit(s, 'recruit', { src: f.c.id, pi: s.cur });
+        emit(s, 'enter', { src: f.c.id, pi: s.cur });
         s.fx.next = { k: 'recruited', win: true };
         break;
       }
@@ -10584,6 +10647,11 @@ const GQ = (() => {
       const k = fx.ask;
       if (k.pi !== seat) return null;
       if (k.k === 'order') return { t: 'fxOrder', ids: k.items.map(i => i.tid) };
+      if (k.k === 'mode') {
+        /* Pelagos: "switch this card to active mode" only matters when the card is Rested; otherwise filter (draw 1, discard 1) */
+        const f = tryFind(s, s.fx.placing.q.find(z => z.tid === k.tid).src);
+        return { t: 'fxMode', i: f && f.c.rested && k.modes.length > 1 ? 1 : 0 };
+      }
       if (k.k === 'discard') {
         const h = k.legal
           .map(id => s.players[seat].hand.find(c => c.id === id))
@@ -12883,7 +12951,7 @@ const GQ = (() => {
 </script>
 <script>
 window.GQ_CARD_IDS = {
- "next": 58,
+ "next": 59,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -12941,7 +13009,8 @@ window.GQ_CARD_IDS = {
   "ST03-003": 54,
   "ST03-004": 55,
   "PH-SUBMERGE": 56,
-  "PH-DUAL": 57
+  "PH-DUAL": 57,
+  "ST03-010": 58
  },
  "captains": [
   "ST01-001",
@@ -14132,14 +14201,46 @@ const GQ = (() => {
       { op: 'deckBottom', to: 't2' },
     ],
   };
+  /* ST03-010 Bluestream Cadet, Pelagos (blue Human/Knight Hire, cost 4, 900 Strength, 1 TP): [Auto] When this card enters your Battleground (recruited, Priority recruited, or back from the Camp): choose 1 - draw 1 card then discard 1 card, or switch this card to active mode. The second option only does something if the card is Rested (a Hire enters Active in the sim today). 2 copies (a named Hire, like Salem and Simeon). */
+  const PELAGOS = {
+    name: 'Bluestream Cadet, Pelagos',
+    no: 'ST03-010',
+    type: 'hire',
+    cost: 4,
+    str: 900,
+    tp: 1,
+    col: 'blue',
+    tribe: 'Human/Knight',
+    n: 2,
+    ab: [
+      {
+        id: 'pelagos',
+        kind: 'triggered',
+        on: 'enter',
+        who: 'self',
+        modes: [
+          {
+            text: 'Draw 1 card, then discard 1 card.',
+            effect: [
+              { op: 'draw', n: 1 },
+              { op: 'discard', n: 1 },
+            ],
+          },
+          { text: 'Switch this card to active mode.', effect: [{ op: 'ready', to: 'self' }] },
+        ],
+        text: '[Auto] When this card enters your Battleground: Choose 1 - Draw 1 card, then discard 1 card. - Switch this card to active mode.',
+      },
+    ],
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 6, 5: 6, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 4, 5: 6, 6: 6, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     TURTLE,
     CADET,
     SNAKE,
     SUBMERGE,
     DUAL,
+    PELAGOS,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -14691,6 +14792,7 @@ const GQ = (() => {
         owner.bg.push(c);
         L(s, c.name + " returns from the Camp to its owner's Battleground");
         emit(s, 'fromCamp', { src: c.id, pi: c.o });
+        emit(s, 'enter', { src: c.id, pi: c.o });
         const fw = s.players[s.cur].bg.find(x => x.cap && x.fx === 'send' && x.flipped);
         if (fw && c.o === s.cur && fw.b2 > 0) {
           c.bonus = (c.bonus || 0) + fw.b2;
@@ -14886,6 +14988,7 @@ const GQ = (() => {
     'strength',
     'block',
     'fromCamp',
+    'enter',
   ];
   const KEYWORDS = {
     blocker: {
@@ -15311,6 +15414,20 @@ const GQ = (() => {
         fx.ask = { k: 'confirm', pi: t.ctrl, tid: t.tid, name: f.c.name, text: ab.text || '' };
         return true;
       }
+      /* "Choose 1 -" abilities (Pelagos): the player picks one mode before it goes on the stack */
+      if (ab.modes && t.mode === undefined) {
+        if (s.cfg.fxAutoTarget) t.mode = 0;
+        else {
+          fx.ask = {
+            k: 'mode',
+            pi: t.ctrl,
+            tid: t.tid,
+            name: f.c.name,
+            modes: ab.modes.map(m => m.text),
+          };
+          return true;
+        }
+      }
       if (need) {
         fx.ask = {
           k: 'target',
@@ -15346,7 +15463,7 @@ const GQ = (() => {
           FL(cx, '[cost paid] ' + k.op);
         });
       }
-      pushEntry(s, f.c, ab, t.ctrl, t.ch, t.ev, 'trigger');
+      pushEntry(s, f.c, ab, t.ctrl, t.ch, t.ev, 'trigger', t.mode);
       openWin(s, 'trigger');
     }
     return false;
@@ -15355,7 +15472,7 @@ const GQ = (() => {
   // The target slots an ability asks for.
   const slotSpecs = ab => ab.targets || {};
   // Puts an ability on the stack to resolve, remembering the chosen targets.
-  function pushEntry(s, c, ab, ctrl, tg, ev, kind) {
+  function pushEntry(s, c, ab, ctrl, tg, ev, kind, mode) {
     const fx = s.fx,
       ts = {};
     if (fx.win && kind !== 'trigger') fx.win.resp = true;
@@ -15367,11 +15484,11 @@ const GQ = (() => {
       ab: ab.id,
       kind,
       ctrl,
-      eff: clone(ab.effect || []),
+      eff: clone(ab.modes ? ab.modes[mode || 0].effect : ab.effect || []),
       tg: Object.assign({}, tg),
       ts: clone(ts),
       ev: ev || {},
-      txt: ab.text || '',
+      txt: ab.modes ? ab.modes[mode || 0].text : ab.text || '',
     };
     fx.stack.push(e);
     L(
@@ -15798,6 +15915,7 @@ const GQ = (() => {
         x.s.players[c.o].bg.push(c);
         FL(x, x.s.players[c.o].name + ' priority recruits ' + c.name + ' from hand (no cost paid)');
         emit(x.s, 'recruit', { src: c.id, pi: c.o });
+        emit(x.s, 'enter', { src: c.id, pi: c.o });
       }),
     /* redirect (Defend the Weak): the declared attack now hits the chosen card (a Rested Hire of the defender); a Destination attack becomes a Hire attack. */
     redirect: (x, i) =>
@@ -15968,6 +16086,17 @@ const GQ = (() => {
       L(s, '[window] ' + s.players[w.pi].name + ' passes');
       w.passes++;
       w.pi = 1 - w.pi;
+      return;
+    }
+    if (a.t === 'fxMode') {
+      const k = fx.ask;
+      if (!k || k.k !== 'mode') E('No mode choice pending');
+      if (!Number.isInteger(a.i) || a.i < 0 || a.i >= k.modes.length)
+        E('Choose one of the listed options');
+      const t = fx.placing.q.find(z => z.tid === k.tid);
+      t.mode = a.i;
+      fx.ask = null;
+      L(s, '[fx] ' + s.players[k.pi].name + ' chooses: ' + k.modes[a.i]);
       return;
     }
     if (a.t === 'fxOrder') {
@@ -16326,6 +16455,7 @@ const GQ = (() => {
         'fxOrder',
         'fxTarget',
         'fxConfirm',
+        'fxMode',
         'card',
         'move',
         'adj',
@@ -16345,6 +16475,7 @@ const GQ = (() => {
       case 'fxOrder':
       case 'fxTarget':
       case 'fxConfirm':
+      case 'fxMode':
         actWin(s, a);
         break;
       case 'draw':
@@ -16391,6 +16522,7 @@ const GQ = (() => {
         p.bg.push(f.c);
         L(s, 'recruited ' + f.c.name);
         emit(s, 'recruit', { src: f.c.id, pi: s.cur });
+        emit(s, 'enter', { src: f.c.id, pi: s.cur });
         s.fx.next = { k: 'recruited', win: true };
         break;
       }
@@ -16727,6 +16859,11 @@ const GQ = (() => {
       const k = fx.ask;
       if (k.pi !== seat) return null;
       if (k.k === 'order') return { t: 'fxOrder', ids: k.items.map(i => i.tid) };
+      if (k.k === 'mode') {
+        /* Pelagos: "switch this card to active mode" only matters when the card is Rested; otherwise filter (draw 1, discard 1) */
+        const f = tryFind(s, s.fx.placing.q.find(z => z.tid === k.tid).src);
+        return { t: 'fxMode', i: f && f.c.rested && k.modes.length > 1 ? 1 : 0 };
+      }
       if (k.k === 'discard') {
         const h = k.legal
           .map(id => s.players[seat].hand.find(c => c.id === id))
@@ -25845,6 +25982,105 @@ function runTests() {
       );
     }
   }
+  {
+    /* 139: Bluestream Cadet, Pelagos ST03-010 */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'ST03-010');
+    const setup = () => {
+      const x = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false, startCrystals: 6 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const pel = GQ.fxAttach(x, GQ.mk(x, 0, 'Pelagos', 4, 900, 'hire', 1), E);
+      x.players[0].hand.push(pel);
+      return { x, pel };
+    };
+    const toAsk = (y, kind) => {
+      let n = 0;
+      while (y.fx.win && !y.fx.ask && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+      return y;
+    };
+    ok(
+      '139a Bluestream Cadet, Pelagos (ST03-010, blue Human/Knight Hire, cost 4, 900 Strength, 1 TP, 2 copies) is in the blue deck, which is still 50 cards',
+      E &&
+        GQ.CARD['ST03-010'].cost === 4 &&
+        GQ.CARD['ST03-010'].str === 900 &&
+        GQ.CARD['ST03-010'].tp === 1 &&
+        E.n === 2 &&
+        GQ.CARD['ST03-010'].tribe === 'Human/Knight' &&
+        GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    {
+      const { x, pel } = setup();
+      const h0 = x.players[0].hand.length; /* includes Pelagos */
+      let y = toAsk(GQ.act(x, { t: 'recruit', id: pel.id }));
+      const asked = y.fx.ask && y.fx.ask.k === 'mode' && y.fx.ask.modes.length === 2;
+      y = GQ.act(y, { t: 'fxMode', i: 0 });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 8) {
+        const k = y.fx.ask;
+        y =
+          k && k.k === 'discard'
+            ? GQ.act(y, { t: 'fxTarget', id: k.legal[0] })
+            : GQ.act(y, { t: 'fxPass' });
+      }
+      ok(
+        '139b Recruiting Pelagos asks "Choose 1": option 1 draws 1 card then discards 1 (hand: -1 for the recruit, +1 -1)',
+        asked && y.players[0].hand.length === h0 - 1 && y.players[0].bg.some(c => c.id === pel.id)
+      );
+    }
+    {
+      const { x, pel } = setup();
+      let y = toAsk(GQ.act(x, { t: 'recruit', id: pel.id }));
+      y.players[0].bg.find(q => q.id === pel.id).rested =
+        true; /* a Hire enters Active today; make it Rested to see the option work */
+      y = GQ.act(y, { t: 'fxMode', i: 1 });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 8) y = GQ.act(y, { t: 'fxPass' });
+      let bad = 0;
+      try {
+        const z = setup();
+        let w = toAsk(GQ.act(z.x, { t: 'recruit', id: z.pel.id }));
+        GQ.act(w, { t: 'fxMode', i: 5 });
+      } catch (er) {
+        bad = 1;
+      }
+      ok(
+        '139c Option 2 switches Pelagos to active mode (made Rested first), and a mode number that does not exist is refused',
+        !y.players[0].bg.find(q => q.id === pel.id).rested && bad === 1
+      );
+    }
+    {
+      /* it also triggers when it comes back from the Camp (enters the Battleground), not just when recruited */
+      const { x, pel } = setup();
+      x.players[0].hand = x.players[0].hand.filter(c => c.id !== pel.id);
+      x.cur = 1;
+      x.players[0].camp.push(pel);
+      pel.ret = 0;
+      let y = GQ.act(x, { t: 'end' }),
+        n = 0,
+        saw = false;
+      while (n++ < 30 && !(y.cur === 0 && y.phase === 'main')) {
+        if (y.fx.ask && y.fx.ask.k === 'mode') saw = true;
+        y = GQ.act(y, GQ.ai(y, y.fx.ask ? y.fx.ask.pi : y.cur));
+      }
+      ok(
+        '139d Pelagos coming back from the Camp also asks "Choose 1" (it entered the Battleground), and the AI answers',
+        saw && y.players[0].bg.some(c => c.id === pel.id)
+      );
+    }
+    {
+      /* AI: draw/discard when it is Active, switch to active when it is Rested */
+      const { x, pel } = setup();
+      let y = toAsk(GQ.act(x, { t: 'recruit', id: pel.id }));
+      const a0 = GQ.ai(y, 0);
+      y.players[0].bg.find(q => q.id === pel.id).rested = true;
+      const a1 = GQ.ai(y, 0);
+      ok(
+        '139e AI picks option 1 (draw, discard) while Pelagos is Active and option 2 once it is Rested',
+        a0 && a0.t === 'fxMode' && a0.i === 0 && a1 && a1.t === 'fxMode' && a1.i === 1
+      );
+    }
+  }
   return R.join('\n');
 }
 // SHARED UI STATE: the three globals (S, hist, ui) and small helpers used by every other UI file.
@@ -29578,6 +29814,7 @@ function render() {
     tx = ($('io') || {}).value,
     tk = ($('dk') || {}).value;
   const cfm = !!(S.fx.ask && S.fx.ask.k === 'confirm' && !isAI(S.fx.ask.pi));
+  const mdl = !!(S.fx.ask && S.fx.ask.k === 'mode' && !isAI(S.fx.ask.pi));
   const mullBox =
       S.phase === 'mull' &&
       S.winner === null &&
@@ -29626,7 +29863,7 @@ function render() {
     <div class="mc"><span class="banner" role="status" aria-live="polite">${turn}</span><span class="tn">T${S.turn}</span><ol class="steps" aria-label="Turn phases">${steps.map((t, k) => `<li ${S.winner === null && S.phase !== 'mull' && k === si ? 'aria-current="step"' : ''}>${t}</li>`).join('')}</ol>${canEnd ? '<button class="pri end" data-do="end">End turn</button>' : ''}</div>
     <div class="mr">${mstat}${fxPanel() ? `<div class="fxp" role="region" aria-label="Effect Stack" aria-live="polite">${fxPanel()}</div>` : ''}${anyAI() && !ui.start ? `<button data-g="pause" aria-pressed="${ui.paused}">${ui.paused ? '▶ Resume' : '⏸ Pause AI'}</button><button data-g="step">Step</button>` : ''}</div></div>
    ${side(bot, 'me')}</main>${bar}${menuHtml()}${swiftOn() ? swiftNote() : ''}</div>
-  ${ui.start ? setupDlg() : ''}${ui.net ? netDlg() : ''}${win ? winDlg() : ''}${mullBox ? mullDlg() : ''}${cfm ? confirmDlg() : ''}${stackWin()}${pileDlg()}${drawerHtml()}`;
+  ${ui.start ? setupDlg() : ''}${ui.net ? netDlg() : ''}${win ? winDlg() : ''}${mullBox ? mullDlg() : ''}${cfm ? confirmDlg() : ''}${mdl ? modeDlg() : ''}${stackWin()}${pileDlg()}${drawerHtml()}`;
   placeBar();
   fit();
   placeMenu();
@@ -29731,6 +29968,8 @@ function fxTools(pi) {
       (ui.ord.length ? ' <i>chosen: ' + ui.ord.length + '</i>' : '');
   } else if (fx.ask && fx.ask.k === 'confirm')
     h += `<b>${nm}: answer the Activate effect? prompt.</b>`;
+  else if (fx.ask && fx.ask.k === 'mode')
+    h += `<b>${nm}: ${esc(fx.ask.name)}: choose 1 of the options.</b>`;
   else if (fx.ask && fx.ask.k === 'discard')
     h += `<b>${nm}: ${esc(fx.ask.name)}: choose 1 card in your hand to ${fx.ask.bottom ? 'put on the bottom of your deck' : 'discard'} (highlighted).</b>`;
   else if (fx.ask)
@@ -30007,6 +30246,11 @@ function suSync() {
 function confirmDlg() {
   const k = S.fx.ask;
   return `<div id="fxconfirm" role="alertdialog" aria-modal="true" aria-labelledby="fxc-t" aria-describedby="fxc-d"><div class="box"><h2 id="fxc-t">Activate effect?</h2><p id="fxc-n"><b>${esc(k.name)}</b></p><p id="fxc-d">${esc(k.text)}</p><div class="bar"><button class="pri" data-fxc="1">Yes</button><button data-fxc="0">No</button></div></div></div>`;
+}
+// The "Choose 1 -" dialog (Pelagos): one button per option.
+function modeDlg() {
+  const k = S.fx.ask;
+  return `<div id="fxconfirm" role="alertdialog" aria-modal="true" aria-labelledby="fxc-t"><div class="box"><h2 id="fxc-t">Choose 1</h2><p><b>${esc(k.name)}</b></p><div class="bar" style="flex-direction:column;align-items:stretch">${k.modes.map((m, i) => `<button class="pri" data-fxm="${i}">${esc(m)}</button>`).join('')}</div></div></div>`;
 }
 // Who controls each seat, for the game log: 'human', 'standard', 'smart', 'sage', 'aggro' or 'remote' (the other player online).
 function logControl(i) {
@@ -30566,7 +30810,7 @@ document.addEventListener(
 );
 document.addEventListener('click', e => {
   const t = e.target.closest(
-    '[data-id],[data-pile],[data-atk],[data-star],[data-play],[data-charge],[data-dest],[data-tab],[data-dbg],[data-do],[data-mode],[data-fxa],[data-wact],[data-insp],[data-fxskip],[data-fxc],[data-fxp],[data-fxy],[data-fxb],[data-fxo],[data-adj],[data-cry],[data-lock],[data-ce],[data-g],[data-move],[data-ready]'
+    '[data-id],[data-pile],[data-atk],[data-star],[data-play],[data-charge],[data-dest],[data-tab],[data-dbg],[data-do],[data-mode],[data-fxa],[data-wact],[data-insp],[data-fxskip],[data-fxc],[data-fxm],[data-fxp],[data-fxy],[data-fxb],[data-fxo],[data-adj],[data-cry],[data-lock],[data-ce],[data-g],[data-move],[data-ready]'
   );
   const inKeep = e.target.closest(
       '#cardmenu,#swiftnote,#swiftpick,#actbar,#drawer,#start,#win,#fxconfirm,#pilemd,#pv'
@@ -30689,6 +30933,7 @@ document.addEventListener('click', e => {
     return render();
   }
   if (d.fxc !== undefined) return D({ t: 'fxConfirm', yes: d.fxc === '1' });
+  if (d.fxm !== undefined) return D({ t: 'fxMode', i: +d.fxm });
   if (d.fxy) {
     ui.swPick = true;
     return render();

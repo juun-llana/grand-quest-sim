@@ -168,7 +168,7 @@ document.addEventListener(
 );
 document.addEventListener('click', e => {
   const t = e.target.closest(
-    '[data-id],[data-pile],[data-atk],[data-star],[data-play],[data-charge],[data-dest],[data-tab],[data-dbg],[data-do],[data-mode],[data-fxa],[data-wact],[data-insp],[data-fxskip],[data-fxc],[data-fxp],[data-fxy],[data-fxb],[data-fxo],[data-adj],[data-cry],[data-lock],[data-ce],[data-g],[data-move],[data-ready]'
+    '[data-id],[data-pile],[data-atk],[data-star],[data-play],[data-charge],[data-dest],[data-tab],[data-dbg],[data-do],[data-mode],[data-fxa],[data-wact],[data-insp],[data-fxskip],[data-fxc],[data-fxm],[data-fxp],[data-fxy],[data-fxb],[data-fxo],[data-adj],[data-cry],[data-lock],[data-ce],[data-g],[data-move],[data-ready]'
   );
   const inKeep = e.target.closest(
       '#cardmenu,#swiftnote,#swiftpick,#actbar,#drawer,#start,#win,#fxconfirm,#pilemd,#pv'
@@ -291,6 +291,7 @@ document.addEventListener('click', e => {
     return render();
   }
   if (d.fxc !== undefined) return D({ t: 'fxConfirm', yes: d.fxc === '1' });
+  if (d.fxm !== undefined) return D({ t: 'fxMode', i: +d.fxm });
   if (d.fxy) {
     ui.swPick = true;
     return render();

@@ -6771,5 +6771,104 @@ function runTests() {
       );
     }
   }
+  {
+    /* 139: Bluestream Cadet, Pelagos ST03-010 */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'ST03-010');
+    const setup = () => {
+      const x = GQ.newGame({ deckSel: ['falwyn', 'mordanis'], mulligan: false, startCrystals: 6 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const pel = GQ.fxAttach(x, GQ.mk(x, 0, 'Pelagos', 4, 900, 'hire', 1), E);
+      x.players[0].hand.push(pel);
+      return { x, pel };
+    };
+    const toAsk = (y, kind) => {
+      let n = 0;
+      while (y.fx.win && !y.fx.ask && n++ < 4) y = GQ.act(y, { t: 'fxPass' });
+      return y;
+    };
+    ok(
+      '139a Bluestream Cadet, Pelagos (ST03-010, blue Human/Knight Hire, cost 4, 900 Strength, 1 TP, 2 copies) is in the blue deck, which is still 50 cards',
+      E &&
+        GQ.CARD['ST03-010'].cost === 4 &&
+        GQ.CARD['ST03-010'].str === 900 &&
+        GQ.CARD['ST03-010'].tp === 1 &&
+        E.n === 2 &&
+        GQ.CARD['ST03-010'].tribe === 'Human/Knight' &&
+        GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    {
+      const { x, pel } = setup();
+      const h0 = x.players[0].hand.length; /* includes Pelagos */
+      let y = toAsk(GQ.act(x, { t: 'recruit', id: pel.id }));
+      const asked = y.fx.ask && y.fx.ask.k === 'mode' && y.fx.ask.modes.length === 2;
+      y = GQ.act(y, { t: 'fxMode', i: 0 });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 8) {
+        const k = y.fx.ask;
+        y =
+          k && k.k === 'discard'
+            ? GQ.act(y, { t: 'fxTarget', id: k.legal[0] })
+            : GQ.act(y, { t: 'fxPass' });
+      }
+      ok(
+        '139b Recruiting Pelagos asks "Choose 1": option 1 draws 1 card then discards 1 (hand: -1 for the recruit, +1 -1)',
+        asked && y.players[0].hand.length === h0 - 1 && y.players[0].bg.some(c => c.id === pel.id)
+      );
+    }
+    {
+      const { x, pel } = setup();
+      let y = toAsk(GQ.act(x, { t: 'recruit', id: pel.id }));
+      y.players[0].bg.find(q => q.id === pel.id).rested =
+        true; /* a Hire enters Active today; make it Rested to see the option work */
+      y = GQ.act(y, { t: 'fxMode', i: 1 });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 8) y = GQ.act(y, { t: 'fxPass' });
+      let bad = 0;
+      try {
+        const z = setup();
+        let w = toAsk(GQ.act(z.x, { t: 'recruit', id: z.pel.id }));
+        GQ.act(w, { t: 'fxMode', i: 5 });
+      } catch (er) {
+        bad = 1;
+      }
+      ok(
+        '139c Option 2 switches Pelagos to active mode (made Rested first), and a mode number that does not exist is refused',
+        !y.players[0].bg.find(q => q.id === pel.id).rested && bad === 1
+      );
+    }
+    {
+      /* it also triggers when it comes back from the Camp (enters the Battleground), not just when recruited */
+      const { x, pel } = setup();
+      x.players[0].hand = x.players[0].hand.filter(c => c.id !== pel.id);
+      x.cur = 1;
+      x.players[0].camp.push(pel);
+      pel.ret = 0;
+      let y = GQ.act(x, { t: 'end' }),
+        n = 0,
+        saw = false;
+      while (n++ < 30 && !(y.cur === 0 && y.phase === 'main')) {
+        if (y.fx.ask && y.fx.ask.k === 'mode') saw = true;
+        y = GQ.act(y, GQ.ai(y, y.fx.ask ? y.fx.ask.pi : y.cur));
+      }
+      ok(
+        '139d Pelagos coming back from the Camp also asks "Choose 1" (it entered the Battleground), and the AI answers',
+        saw && y.players[0].bg.some(c => c.id === pel.id)
+      );
+    }
+    {
+      /* AI: draw/discard when it is Active, switch to active when it is Rested */
+      const { x, pel } = setup();
+      let y = toAsk(GQ.act(x, { t: 'recruit', id: pel.id }));
+      const a0 = GQ.ai(y, 0);
+      y.players[0].bg.find(q => q.id === pel.id).rested = true;
+      const a1 = GQ.ai(y, 0);
+      ok(
+        '139e AI picks option 1 (draw, discard) while Pelagos is Active and option 2 once it is Rested',
+        a0 && a0.t === 'fxMode' && a0.i === 0 && a1 && a1.t === 'fxMode' && a1.i === 1
+      );
+    }
+  }
   return R.join('\n');
 }

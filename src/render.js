@@ -142,6 +142,7 @@ function render() {
     tx = ($('io') || {}).value,
     tk = ($('dk') || {}).value;
   const cfm = !!(S.fx.ask && S.fx.ask.k === 'confirm' && !isAI(S.fx.ask.pi));
+  const mdl = !!(S.fx.ask && S.fx.ask.k === 'mode' && !isAI(S.fx.ask.pi));
   const mullBox =
       S.phase === 'mull' &&
       S.winner === null &&
@@ -190,7 +191,7 @@ function render() {
     <div class="mc"><span class="banner" role="status" aria-live="polite">${turn}</span><span class="tn">T${S.turn}</span><ol class="steps" aria-label="Turn phases">${steps.map((t, k) => `<li ${S.winner === null && S.phase !== 'mull' && k === si ? 'aria-current="step"' : ''}>${t}</li>`).join('')}</ol>${canEnd ? '<button class="pri end" data-do="end">End turn</button>' : ''}</div>
     <div class="mr">${mstat}${fxPanel() ? `<div class="fxp" role="region" aria-label="Effect Stack" aria-live="polite">${fxPanel()}</div>` : ''}${anyAI() && !ui.start ? `<button data-g="pause" aria-pressed="${ui.paused}">${ui.paused ? '▶ Resume' : '⏸ Pause AI'}</button><button data-g="step">Step</button>` : ''}</div></div>
    ${side(bot, 'me')}</main>${bar}${menuHtml()}${swiftOn() ? swiftNote() : ''}</div>
-  ${ui.start ? setupDlg() : ''}${ui.net ? netDlg() : ''}${win ? winDlg() : ''}${mullBox ? mullDlg() : ''}${cfm ? confirmDlg() : ''}${stackWin()}${pileDlg()}${drawerHtml()}`;
+  ${ui.start ? setupDlg() : ''}${ui.net ? netDlg() : ''}${win ? winDlg() : ''}${mullBox ? mullDlg() : ''}${cfm ? confirmDlg() : ''}${mdl ? modeDlg() : ''}${stackWin()}${pileDlg()}${drawerHtml()}`;
   placeBar();
   fit();
   placeMenu();
@@ -295,6 +296,8 @@ function fxTools(pi) {
       (ui.ord.length ? ' <i>chosen: ' + ui.ord.length + '</i>' : '');
   } else if (fx.ask && fx.ask.k === 'confirm')
     h += `<b>${nm}: answer the Activate effect? prompt.</b>`;
+  else if (fx.ask && fx.ask.k === 'mode')
+    h += `<b>${nm}: ${esc(fx.ask.name)}: choose 1 of the options.</b>`;
   else if (fx.ask && fx.ask.k === 'discard')
     h += `<b>${nm}: ${esc(fx.ask.name)}: choose 1 card in your hand to ${fx.ask.bottom ? 'put on the bottom of your deck' : 'discard'} (highlighted).</b>`;
   else if (fx.ask)
@@ -571,6 +574,11 @@ function suSync() {
 function confirmDlg() {
   const k = S.fx.ask;
   return `<div id="fxconfirm" role="alertdialog" aria-modal="true" aria-labelledby="fxc-t" aria-describedby="fxc-d"><div class="box"><h2 id="fxc-t">Activate effect?</h2><p id="fxc-n"><b>${esc(k.name)}</b></p><p id="fxc-d">${esc(k.text)}</p><div class="bar"><button class="pri" data-fxc="1">Yes</button><button data-fxc="0">No</button></div></div></div>`;
+}
+// The "Choose 1 -" dialog (Pelagos): one button per option.
+function modeDlg() {
+  const k = S.fx.ask;
+  return `<div id="fxconfirm" role="alertdialog" aria-modal="true" aria-labelledby="fxc-t"><div class="box"><h2 id="fxc-t">Choose 1</h2><p><b>${esc(k.name)}</b></p><div class="bar" style="flex-direction:column;align-items:stretch">${k.modes.map((m, i) => `<button class="pri" data-fxm="${i}">${esc(m)}</button>`).join('')}</div></div></div>`;
 }
 // Who controls each seat, for the game log: 'human', 'standard', 'smart', 'sage', 'aggro' or 'remote' (the other player online).
 function logControl(i) {
