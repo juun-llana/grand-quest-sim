@@ -1047,7 +1047,7 @@ const GQ = (() => {
       },
     ],
   };
-  /* ST03-012 Renshar, Falwyn's Vanguard (blue Human/Knight Hire, cost 6, 1100 Strength, 2 TP): [Optional] at the end of this card's attack (a Hire or a Destination attack, blocked or not), choose 1 Hire in your Camp with cost 5 or less: exchange the positions of this card and the chosen card (the chosen Hire takes Renshar's place and enters Active from the Camp; Renshar goes to the Camp). At the start of your next Ready Phase he returns to your Battleground (Active, no summoning sickness, no On Recruit). 2 copies (a named Hire, like Simeon). */
+  /* ST03-012 Renshar, Falwyn's Vanguard (blue Human/Knight Hire, cost 6, 1100 Strength, 2 TP): [Optional] at the end of this card's attack (a Hire or a Destination attack, blocked or not), choose 1 Hire in your Camp with cost 5 or less: exchange the positions of this card and the chosen card (the chosen Hire takes Renshar's place and Renshar goes to the Camp; each keeps its own Rested or Active state). At the start of your next Ready Phase he returns to your Battleground (Active, no summoning sickness, no On Recruit). 2 copies (a named Hire, like Simeon). */
   const RENSHAR = {
     name: "Renshar, Falwyn's Vanguard",
     no: 'ST03-012',
@@ -2807,7 +2807,7 @@ const GQ = (() => {
         x.s.players[c.o].deck.unshift(c);
         FL(x, c.name + " goes to the bottom of its owner's deck");
       }),
-    /* exchange (Renshar): the chosen Hire from the Camp takes the place of the card that used the ability (it enters Active: only the position is swapped, not the Rested state), which goes to the Camp and returns at the start of the controller's next Ready Phase (same tag as Falwyn's send) */
+    /* exchange (Renshar): the chosen Hire from the Camp takes the place of the card that used the ability (each card keeps its own Rested/Active state: only the positions are swapped), which goes to the Camp and returns at the start of the controller's next Ready Phase (same tag as Falwyn's send) */
     exchange: (x, i) =>
       eachTgt(x, i, c => {
         const me = tryFind(x.s, x.src);
@@ -2830,8 +2830,6 @@ const GQ = (() => {
           att: false,
           rec: -1,
           ret: undefined,
-          frz: false,
-          rested: false,
         });
         own.bg.splice(Math.min(idx, own.bg.length), 0, c);
         FL(x, me.c.name + ' and ' + c.name + ' exchange positions');

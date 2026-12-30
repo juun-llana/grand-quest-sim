@@ -6916,10 +6916,11 @@ function runTests() {
       const cr = P.camp.find(c => c.id === ren.id),
         sm = P.bg.find(c => c.id === small.id);
       ok(
-        '140b After a Destination attack Renshar may exchange with a cost-2 Hire in my Camp: the Hire takes his place Active (his Rested state is not copied), Renshar is in the Camp; a cost-6 Hire in the Camp is not offered',
+        '140b After a Destination attack Renshar may exchange with a cost-2 Hire in my Camp: the Hire takes his place and Renshar goes to the Camp, each keeping its own Rested/Active state (Renshar stays Rested, the Hire stays Active); a cost-6 Hire in the Camp is not offered',
         cr &&
           sm &&
           sm.rested === false &&
+          cr.rested === true &&
           !P.bg.some(c => c.id === ren.id) &&
           P.camp.some(c => c.id === big.id)
       );
@@ -7004,6 +7005,30 @@ function runTests() {
           sn.ret === 0 &&
           !y.players[0].bg.find(c => c.id === sn.id).ret &&
           y.players[0].hand.length === h0
+      );
+    }
+    {
+      /* each card keeps its own Rested/Active state in the swap */
+      const run = restedState => {
+        const { x, ren, small } = setup();
+        small.rested = restedState;
+        let y = GQ.act(x, { t: 'attackDest', id: ren.id });
+        y = drive(y, small.id);
+        return {
+          sm: y.players[0].bg.find(c => c.id === small.id),
+          cr: y.players[0].camp.find(c => c.id === ren.id),
+        };
+      };
+      const a = run(true),
+        b = run(false);
+      ok(
+        '140h The swap keeps each card\u2019s own state: a Rested Camp Hire comes in Rested, an Active one comes in Active, and Renshar is Rested in the Camp either way',
+        a.sm &&
+          a.sm.rested === true &&
+          b.sm &&
+          b.sm.rested === false &&
+          a.cr.rested === true &&
+          b.cr.rested === true
       );
     }
   }
