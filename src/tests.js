@@ -7073,5 +7073,98 @@ function runTests() {
         c.rested === true
     );
   }
+  {
+    /* 142: Tricky Current ST03-014 */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'ST03-014');
+    const setup = () => {
+      const x = GQ.blank({ startCrystals: 6, threshold: 99 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const cu = GQ.fxAttach(x, GQ.mk(x, 0, 'Tricky Current', 3, 0, 'action', 0), E);
+      x.players[0].hand.push(cu);
+      const inBg = GQ.mk(x, 0, 'InBg', 4, 900, 'hire', 1),
+        inCamp = GQ.mk(x, 0, 'InCamp', 5, 1000, 'hire', 1);
+      inBg.rec = -1;
+      inBg.rested = true;
+      Object.assign(inBg, { dmg: 200, bonus: 100, frz: true });
+      inCamp.rested = true;
+      x.players[0].bg.push(inBg);
+      x.players[0].camp.push(inCamp);
+      const foe = GQ.mk(x, 1, 'Foe', 2, 300, 'hire', 1);
+      x.players[1].bg.push(foe);
+      return { x, cu, inBg, inCamp, foe };
+    };
+    const play = (x, cu, id) => {
+      let y = GQ.act(x, { t: 'activate', id: cu.id, ab: 'play', targets: { t1: id } });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
+      return y;
+    };
+    ok(
+      '142a Tricky Current (ST03-014, blue Action, cost 3, 4 copies, text as printed) is in the blue deck, which is still 50 cards',
+      E &&
+        GQ.CARD['ST03-014'].cost === 3 &&
+        E.n === 4 &&
+        GQ.CARD['ST03-014'].text.startsWith(
+          '[Main] Choose 1 of your hires: Move the chosen hire from your Camp'
+        ) &&
+        GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    {
+      const { x, cu, inBg } = setup();
+      const y = play(x, cu, inBg.id);
+      const c = y.players[0].camp.find(q => q.id === inBg.id);
+      ok(
+        '142b A Hire in my Battleground goes to my Camp, losing damage and temporary statuses but staying Rested, with no return tag (it stays there); 3 Crystals paid',
+        c &&
+          !y.players[0].bg.some(q => q.id === inBg.id) &&
+          !c.dmg &&
+          !c.bonus &&
+          c.frz === false &&
+          c.rested === true &&
+          c.ret === undefined &&
+          y.players[0].keep.filter(k => !k.rested).length === 3
+      );
+    }
+    {
+      const { x, cu, inCamp } = setup();
+      const y = play(x, cu, inCamp.id);
+      const c = y.players[0].bg.find(q => q.id === inCamp.id);
+      ok(
+        '142c A Hire in my Camp comes into my Battleground (no summoning sickness, keeps its Rested state)',
+        c && !y.players[0].camp.some(q => q.id === inCamp.id) && c.rec === -1 && c.rested === true
+      );
+    }
+    {
+      const { x, cu, foe } = setup();
+      let bad = 0;
+      try {
+        GQ.act(x, { t: 'activate', id: cu.id, ab: 'play', targets: { t1: foe.id } });
+      } catch (er) {
+        bad = 1;
+      }
+      ok('142d An opposing Hire is not a legal target', bad === 1);
+    }
+    {
+      const { x, inCamp, inBg } = setup();
+      const a = GQ.ai(x, 0);
+      ok(
+        '142e AI: with a parked Camp Hire (cost 5) and the card in hand it brings that Hire in, and never targets the Hire in the Battleground',
+        a &&
+          a.t === 'activate' &&
+          a.targets &&
+          a.targets.t1 === inCamp.id &&
+          a.targets.t1 !== inBg.id
+      );
+      const s2 = setup();
+      s2.inCamp.ret = 0; /* it is already on its way back by itself */
+      const b = GQ.ai(s2.x, 0);
+      ok(
+        '142f AI: it does not spend the card on a Camp Hire that returns by itself',
+        !(b && b.t === 'activate' && b.ab === 'play' && b.targets && b.targets.t1 === s2.inCamp.id)
+      );
+    }
+  }
   return R.join('\n');
 }

@@ -8044,8 +8044,21 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST03-014 Tricky Current (blue Action, cost 3, 4 copies): [Main] choose 1 of your Hires: move it from your Camp to your Battleground, or from your Battleground to your Camp. It has no return clause, so a Hire sent to the Camp this way stays there until moved back. It is blue's way of filling your own Camp (for Renshar) and of bringing a Camp Hire in without paying its cost. 4 copies (unpaired), replacing 4 placeholder cost-3 Hires. */
+  const CURRENT = {
+    name: 'Tricky Current',
+    no: 'ST03-014',
+    type: 'action',
+    cost: 3,
+    n: 4,
+    col: 'blue',
+    timing: 'main',
+    text: '[Main] Choose 1 of your hires: Move the chosen hire from your Camp to your Battleground or your Battleground to your Camp.',
+    tg: { t1: { owner: 'you', zone: ['bg', 'camp'], type: 'hire' } },
+    eff: [{ op: 'moveCamp', to: 't1' }],
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 4, 5: 6, 6: 4, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 0, 2: 4, 3: 4, 4: 4, 5: 6, 6: 4, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     TURTLE,
     CADET,
@@ -8054,6 +8067,7 @@ const GQ = (() => {
     DUAL,
     PELAGOS,
     RENSHAR,
+    CURRENT,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -9828,6 +9842,27 @@ const GQ = (() => {
         emit(x.s, 'fromCamp', { src: c.id, pi: c.o });
         emit(x.s, 'enter', { src: c.id, pi: c.o });
       }),
+    /* moveCamp (Tricky Current): the chosen Hire goes from my Camp to my Battleground, or from my Battleground to my Camp, whichever it is in. No return tag either way. Coming in it is not summoning sick (same as a Hire back from the Camp), keeps its Rested state, and enters from the Camp (fromCamp and enter events, no On Recruit). Going out it loses its temporary statuses (clearTemp). */
+    moveCamp: (x, i) =>
+      eachTgt(x, i, c => {
+        const f = tryFind(x.s, c.id),
+          own = x.s.players[c.o];
+        if (!f || f.c.cap) return;
+        if (f.z === 'camp') {
+          remove(x.s, c.id);
+          Object.assign(c, { rec: -1, ret: undefined });
+          own.bg.push(c);
+          FL(x, c.name + ' moves from the Camp to the Battleground');
+          emit(x.s, 'fromCamp', { src: c.id, pi: c.o });
+          emit(x.s, 'enter', { src: c.id, pi: c.o });
+        } else {
+          remove(x.s, c.id);
+          clearTemp(c);
+          c.ret = undefined;
+          own.camp.push(c);
+          FL(x, c.name + ' moves from the Battleground to the Camp');
+        }
+      }),
     ready: (x, i) =>
       eachTgt(x, i, c => {
         if (c.rested) {
@@ -11050,6 +11085,26 @@ const GQ = (() => {
     }
     return null;
   }
+  /* AI use of Tricky Current (ST03-014): bring the best Hire that is parked in my Camp (not one that is already on its way back by itself) into the Battleground when it costs at least what the card does. Moving a Hire into the Camp is never done by the AI (it would stay there). */
+  function aiCurrent(s, seat, crystals) {
+    const me = s.players[seat];
+    const cur = me.hand.find(c => c.no === 'ST03-014' && c.cost <= crystals);
+    if (!cur) return null;
+    const ab = abilities(cur).find(a => a.id === 'play');
+    const ids =
+      ab && ab.targets && ab.targets.t1 ? legalIds(s, seat, cur.id, ab.targets.t1, {}) : [];
+    const pick = me.camp
+      .filter(
+        c =>
+          c.type === 'hire' &&
+          !c.cap &&
+          c.ret === undefined &&
+          ids.includes(c.id) &&
+          c.cost >= cur.cost
+      )
+      .sort((a, b) => b.cost - a.cost || st(b) - st(a))[0];
+    return pick ? { t: 'activate', id: cur.id, ab: 'play', targets: { t1: pick.id } } : null;
+  }
   /* AI use of Revitalization (ST02-014, a Swift action: switch 1 of your cost-2 Hires to active; it cannot attack this turn). It is fuel: Skyfall Dragon and Simeon pay by resting an ACTIVE cost-2 Hire, so it is played in the AI's own Main phase only when it has a Rested cost-2 Hire, no Active cost-2 Hire, and a card that is waiting for such a payer: a Dragon that is Active and can attack, or Simeon on the field. Readying a Hire that was Rested anyway costs nothing in attacks, because it could not have attacked. */
   function aiWind(s, seat, crystals) {
     const me = s.players[seat];
@@ -11180,6 +11235,8 @@ const GQ = (() => {
     {
       const wd = aiWind(s, seat, act());
       if (wd) return wd;
+      const tc = aiCurrent(s, seat, act());
+      if (tc) return tc;
     }
     if (nx('castle') && !(o && o.noTrick)) {
       const hl = aiHeal(s, seat);
@@ -13036,7 +13093,7 @@ const GQ = (() => {
 </script>
 <script>
 window.GQ_CARD_IDS = {
- "next": 60,
+ "next": 61,
  "ids": {
   "ST01-002": 1,
   "ST01-003": 2,
@@ -13096,7 +13153,8 @@ window.GQ_CARD_IDS = {
   "PH-SUBMERGE": 56,
   "PH-DUAL": 57,
   "ST03-010": 58,
-  "ST03-012": 59
+  "ST03-012": 59,
+  "ST03-014": 60
  },
  "captains": [
   "ST01-001",
@@ -14342,8 +14400,21 @@ const GQ = (() => {
       },
     ],
   };
+  /* ST03-014 Tricky Current (blue Action, cost 3, 4 copies): [Main] choose 1 of your Hires: move it from your Camp to your Battleground, or from your Battleground to your Camp. It has no return clause, so a Hire sent to the Camp this way stays there until moved back. It is blue's way of filling your own Camp (for Renshar) and of bringing a Camp Hire in without paying its cost. 4 copies (unpaired), replacing 4 placeholder cost-3 Hires. */
+  const CURRENT = {
+    name: 'Tricky Current',
+    no: 'ST03-014',
+    type: 'action',
+    cost: 3,
+    n: 4,
+    col: 'blue',
+    timing: 'main',
+    text: '[Main] Choose 1 of your hires: Move the chosen hire from your Camp to your Battleground or your Battleground to your Camp.',
+    tg: { t1: { owner: 'you', zone: ['bg', 'camp'], type: 'hire' } },
+    eff: [{ op: 'moveCamp', to: 't1' }],
+  };
   /* BLUE DECK (Falwyn, ST03-001: blue is the third starter deck). Everything but the Captain is a PLACEHOLDER for now: the real blue cards get their numbers later. The copies below add up to 50. */
-  const BLUE_FILL = { 1: 0, 2: 4, 3: 8, 4: 4, 5: 6, 6: 4, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
+  const BLUE_FILL = { 1: 0, 2: 4, 3: 4, 4: 4, 5: 6, 6: 4, 7: 3, 8: 3 }; // placeholder Hires: cost: copies
   const DECK_B = HIRES8.map(h => Object.assign({}, h, { n: BLUE_FILL[h.cost] || 0 })).concat([
     TURTLE,
     CADET,
@@ -14352,6 +14423,7 @@ const GQ = (() => {
     DUAL,
     PELAGOS,
     RENSHAR,
+    CURRENT,
     {
       name: 'Falwyn',
       no: 'ST03-001',
@@ -16126,6 +16198,27 @@ const GQ = (() => {
         emit(x.s, 'fromCamp', { src: c.id, pi: c.o });
         emit(x.s, 'enter', { src: c.id, pi: c.o });
       }),
+    /* moveCamp (Tricky Current): the chosen Hire goes from my Camp to my Battleground, or from my Battleground to my Camp, whichever it is in. No return tag either way. Coming in it is not summoning sick (same as a Hire back from the Camp), keeps its Rested state, and enters from the Camp (fromCamp and enter events, no On Recruit). Going out it loses its temporary statuses (clearTemp). */
+    moveCamp: (x, i) =>
+      eachTgt(x, i, c => {
+        const f = tryFind(x.s, c.id),
+          own = x.s.players[c.o];
+        if (!f || f.c.cap) return;
+        if (f.z === 'camp') {
+          remove(x.s, c.id);
+          Object.assign(c, { rec: -1, ret: undefined });
+          own.bg.push(c);
+          FL(x, c.name + ' moves from the Camp to the Battleground');
+          emit(x.s, 'fromCamp', { src: c.id, pi: c.o });
+          emit(x.s, 'enter', { src: c.id, pi: c.o });
+        } else {
+          remove(x.s, c.id);
+          clearTemp(c);
+          c.ret = undefined;
+          own.camp.push(c);
+          FL(x, c.name + ' moves from the Battleground to the Camp');
+        }
+      }),
     ready: (x, i) =>
       eachTgt(x, i, c => {
         if (c.rested) {
@@ -17348,6 +17441,26 @@ const GQ = (() => {
     }
     return null;
   }
+  /* AI use of Tricky Current (ST03-014): bring the best Hire that is parked in my Camp (not one that is already on its way back by itself) into the Battleground when it costs at least what the card does. Moving a Hire into the Camp is never done by the AI (it would stay there). */
+  function aiCurrent(s, seat, crystals) {
+    const me = s.players[seat];
+    const cur = me.hand.find(c => c.no === 'ST03-014' && c.cost <= crystals);
+    if (!cur) return null;
+    const ab = abilities(cur).find(a => a.id === 'play');
+    const ids =
+      ab && ab.targets && ab.targets.t1 ? legalIds(s, seat, cur.id, ab.targets.t1, {}) : [];
+    const pick = me.camp
+      .filter(
+        c =>
+          c.type === 'hire' &&
+          !c.cap &&
+          c.ret === undefined &&
+          ids.includes(c.id) &&
+          c.cost >= cur.cost
+      )
+      .sort((a, b) => b.cost - a.cost || st(b) - st(a))[0];
+    return pick ? { t: 'activate', id: cur.id, ab: 'play', targets: { t1: pick.id } } : null;
+  }
   /* AI use of Revitalization (ST02-014, a Swift action: switch 1 of your cost-2 Hires to active; it cannot attack this turn). It is fuel: Skyfall Dragon and Simeon pay by resting an ACTIVE cost-2 Hire, so it is played in the AI's own Main phase only when it has a Rested cost-2 Hire, no Active cost-2 Hire, and a card that is waiting for such a payer: a Dragon that is Active and can attack, or Simeon on the field. Readying a Hire that was Rested anyway costs nothing in attacks, because it could not have attacked. */
   function aiWind(s, seat, crystals) {
     const me = s.players[seat];
@@ -17478,6 +17591,8 @@ const GQ = (() => {
     {
       const wd = aiWind(s, seat, act());
       if (wd) return wd;
+      const tc = aiCurrent(s, seat, act());
+      if (tc) return tc;
     }
     if (nx('castle') && !(o && o.noTrick)) {
       const hl = aiHeal(s, seat);
@@ -26454,6 +26569,99 @@ function runTests() {
         (c.kwx || []).length === 0 &&
         c.rested === true
     );
+  }
+  {
+    /* 142: Tricky Current ST03-014 */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'ST03-014');
+    const setup = () => {
+      const x = GQ.blank({ startCrystals: 6, threshold: 99 });
+      x.phase = 'main';
+      x.turn = 9;
+      x.cur = 0;
+      const cu = GQ.fxAttach(x, GQ.mk(x, 0, 'Tricky Current', 3, 0, 'action', 0), E);
+      x.players[0].hand.push(cu);
+      const inBg = GQ.mk(x, 0, 'InBg', 4, 900, 'hire', 1),
+        inCamp = GQ.mk(x, 0, 'InCamp', 5, 1000, 'hire', 1);
+      inBg.rec = -1;
+      inBg.rested = true;
+      Object.assign(inBg, { dmg: 200, bonus: 100, frz: true });
+      inCamp.rested = true;
+      x.players[0].bg.push(inBg);
+      x.players[0].camp.push(inCamp);
+      const foe = GQ.mk(x, 1, 'Foe', 2, 300, 'hire', 1);
+      x.players[1].bg.push(foe);
+      return { x, cu, inBg, inCamp, foe };
+    };
+    const play = (x, cu, id) => {
+      let y = GQ.act(x, { t: 'activate', id: cu.id, ab: 'play', targets: { t1: id } });
+      let n = 0;
+      while ((y.fx.win || y.fx.ask) && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
+      return y;
+    };
+    ok(
+      '142a Tricky Current (ST03-014, blue Action, cost 3, 4 copies, text as printed) is in the blue deck, which is still 50 cards',
+      E &&
+        GQ.CARD['ST03-014'].cost === 3 &&
+        E.n === 4 &&
+        GQ.CARD['ST03-014'].text.startsWith(
+          '[Main] Choose 1 of your hires: Move the chosen hire from your Camp'
+        ) &&
+        GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
+    );
+    {
+      const { x, cu, inBg } = setup();
+      const y = play(x, cu, inBg.id);
+      const c = y.players[0].camp.find(q => q.id === inBg.id);
+      ok(
+        '142b A Hire in my Battleground goes to my Camp, losing damage and temporary statuses but staying Rested, with no return tag (it stays there); 3 Crystals paid',
+        c &&
+          !y.players[0].bg.some(q => q.id === inBg.id) &&
+          !c.dmg &&
+          !c.bonus &&
+          c.frz === false &&
+          c.rested === true &&
+          c.ret === undefined &&
+          y.players[0].keep.filter(k => !k.rested).length === 3
+      );
+    }
+    {
+      const { x, cu, inCamp } = setup();
+      const y = play(x, cu, inCamp.id);
+      const c = y.players[0].bg.find(q => q.id === inCamp.id);
+      ok(
+        '142c A Hire in my Camp comes into my Battleground (no summoning sickness, keeps its Rested state)',
+        c && !y.players[0].camp.some(q => q.id === inCamp.id) && c.rec === -1 && c.rested === true
+      );
+    }
+    {
+      const { x, cu, foe } = setup();
+      let bad = 0;
+      try {
+        GQ.act(x, { t: 'activate', id: cu.id, ab: 'play', targets: { t1: foe.id } });
+      } catch (er) {
+        bad = 1;
+      }
+      ok('142d An opposing Hire is not a legal target', bad === 1);
+    }
+    {
+      const { x, inCamp, inBg } = setup();
+      const a = GQ.ai(x, 0);
+      ok(
+        '142e AI: with a parked Camp Hire (cost 5) and the card in hand it brings that Hire in, and never targets the Hire in the Battleground',
+        a &&
+          a.t === 'activate' &&
+          a.targets &&
+          a.targets.t1 === inCamp.id &&
+          a.targets.t1 !== inBg.id
+      );
+      const s2 = setup();
+      s2.inCamp.ret = 0; /* it is already on its way back by itself */
+      const b = GQ.ai(s2.x, 0);
+      ok(
+        '142f AI: it does not spend the card on a Camp Hire that returns by itself',
+        !(b && b.t === 'activate' && b.ab === 'play' && b.targets && b.targets.t1 === s2.inCamp.id)
+      );
+    }
   }
   return R.join('\n');
 }
