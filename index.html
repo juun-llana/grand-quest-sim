@@ -8590,9 +8590,26 @@ const GQ = (() => {
     L(s, 'draw step; Main begins');
   }
   /* Falwyn's Camp trip. The Hire leaves the Battleground (its damage and until-end-of-turn bonuses are gone, it keeps being Rested or Active) and sits in its owner's Camp, tagged with who sent it (c.ret = seat). It is not in the Battleground, so Battleground-only effects cannot touch it, but it still counts as a card on its owner's field. */
+  /* Leaving the Battleground for the Camp (or the deck) wipes damage and every temporary status: strength bonuses, the Blocker bonus, damage reduction, "does not deal combat damage", "does not ready" and until-end-of-turn keywords. The Rested or Active state is kept. */
+  function clearTemp(c) {
+    Object.assign(c, {
+      dmg: 0,
+      bonus: 0,
+      bb: 0,
+      pc: 0,
+      dr: 0,
+      bo: 0,
+      att: false,
+      nd: false,
+      frz: false,
+      kwx: [],
+      kwo: [],
+    });
+  }
   function sendToCamp(s, c, by) {
     remove(s, c.id);
-    Object.assign(c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: by });
+    clearTemp(c);
+    c.ret = by;
     s.players[c.o].camp.push(c);
   }
   /* In the Ready step of the player who sent them, Hires that went to a Camp come back to their owner's Battleground: Active, no summoning sickness, and no On Recruit (it is a move, not a recruit). If Falwyn is on his Descended side, his controller's own Hires come back with +100 strength until the end of the turn. */
@@ -9776,7 +9793,8 @@ const GQ = (() => {
           return;
         }
         remove(x.s, c.id);
-        Object.assign(c, { dmg: 0, bonus: 0, rested: false, pc: 0, dr: 0, att: false, rec: -1 });
+        clearTemp(c);
+        Object.assign(c, { rested: false, rec: -1 });
         x.s.players[c.o].deck.unshift(c);
         FL(x, c.name + " goes to the bottom of its owner's deck");
       }),
@@ -9792,7 +9810,8 @@ const GQ = (() => {
           idx = own.bg.indexOf(me.c);
         remove(x.s, c.id);
         remove(x.s, me.c.id);
-        Object.assign(me.c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: x.ctrl });
+        clearTemp(me.c);
+        me.c.ret = x.ctrl;
         own.camp.push(me.c);
         Object.assign(c, {
           dmg: 0,
@@ -14869,9 +14888,26 @@ const GQ = (() => {
     L(s, 'draw step; Main begins');
   }
   /* Falwyn's Camp trip. The Hire leaves the Battleground (its damage and until-end-of-turn bonuses are gone, it keeps being Rested or Active) and sits in its owner's Camp, tagged with who sent it (c.ret = seat). It is not in the Battleground, so Battleground-only effects cannot touch it, but it still counts as a card on its owner's field. */
+  /* Leaving the Battleground for the Camp (or the deck) wipes damage and every temporary status: strength bonuses, the Blocker bonus, damage reduction, "does not deal combat damage", "does not ready" and until-end-of-turn keywords. The Rested or Active state is kept. */
+  function clearTemp(c) {
+    Object.assign(c, {
+      dmg: 0,
+      bonus: 0,
+      bb: 0,
+      pc: 0,
+      dr: 0,
+      bo: 0,
+      att: false,
+      nd: false,
+      frz: false,
+      kwx: [],
+      kwo: [],
+    });
+  }
   function sendToCamp(s, c, by) {
     remove(s, c.id);
-    Object.assign(c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: by });
+    clearTemp(c);
+    c.ret = by;
     s.players[c.o].camp.push(c);
   }
   /* In the Ready step of the player who sent them, Hires that went to a Camp come back to their owner's Battleground: Active, no summoning sickness, and no On Recruit (it is a move, not a recruit). If Falwyn is on his Descended side, his controller's own Hires come back with +100 strength until the end of the turn. */
@@ -16055,7 +16091,8 @@ const GQ = (() => {
           return;
         }
         remove(x.s, c.id);
-        Object.assign(c, { dmg: 0, bonus: 0, rested: false, pc: 0, dr: 0, att: false, rec: -1 });
+        clearTemp(c);
+        Object.assign(c, { rested: false, rec: -1 });
         x.s.players[c.o].deck.unshift(c);
         FL(x, c.name + " goes to the bottom of its owner's deck");
       }),
@@ -16071,7 +16108,8 @@ const GQ = (() => {
           idx = own.bg.indexOf(me.c);
         remove(x.s, c.id);
         remove(x.s, me.c.id);
-        Object.assign(me.c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: x.ctrl });
+        clearTemp(me.c);
+        me.c.ret = x.ctrl;
         own.camp.push(me.c);
         Object.assign(c, {
           dmg: 0,
@@ -26375,6 +26413,47 @@ function runTests() {
           b.cr.rested === true
       );
     }
+  }
+  {
+    /* 141: going to the Camp removes damage and temporary statuses (the Rested state stays) */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'PH-SUBMERGE');
+    const x = GQ.blank({ startCrystals: 6, threshold: 99 });
+    x.phase = 'main';
+    x.turn = 9;
+    x.cur = 0;
+    const sub = GQ.fxAttach(x, GQ.mk(x, 0, 'Submerge', 4, 0, 'action', 0), E);
+    x.players[0].hand.push(sub);
+    const h = GQ.mk(x, 1, 'Victim', 3, 800, 'hire', 1);
+    Object.assign(h, {
+      rec: -1,
+      rested: true,
+      dmg: 300,
+      bonus: 200,
+      bb: 100,
+      dr: 5,
+      nd: true,
+      frz: true,
+      kwx: ['blocker'],
+      bo: 100,
+    });
+    x.players[1].bg.push(h);
+    let y = GQ.act(x, { t: 'activate', id: sub.id, ab: 'play', targets: { t1: h.id } });
+    let n = 0;
+    while ((y.fx.win || y.fx.ask) && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
+    const c = y.players[1].camp.find(q => q.id === h.id);
+    ok(
+      '141a A Hire sent to the Camp loses its damage, Strength bonuses, damage reduction, "no combat damage", "does not ready" and temporary keywords, and stays Rested',
+      c &&
+        !c.dmg &&
+        !c.bonus &&
+        !c.bb &&
+        !c.dr &&
+        !c.bo &&
+        c.nd === false &&
+        c.frz === false &&
+        (c.kwx || []).length === 0 &&
+        c.rested === true
+    );
   }
   return R.join('\n');
 }

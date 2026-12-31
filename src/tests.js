@@ -7032,5 +7032,46 @@ function runTests() {
       );
     }
   }
+  {
+    /* 141: going to the Camp removes damage and temporary statuses (the Rested state stays) */
+    const E = GQ.DEF.decks.falwyn.find(d => d.no === 'PH-SUBMERGE');
+    const x = GQ.blank({ startCrystals: 6, threshold: 99 });
+    x.phase = 'main';
+    x.turn = 9;
+    x.cur = 0;
+    const sub = GQ.fxAttach(x, GQ.mk(x, 0, 'Submerge', 4, 0, 'action', 0), E);
+    x.players[0].hand.push(sub);
+    const h = GQ.mk(x, 1, 'Victim', 3, 800, 'hire', 1);
+    Object.assign(h, {
+      rec: -1,
+      rested: true,
+      dmg: 300,
+      bonus: 200,
+      bb: 100,
+      dr: 5,
+      nd: true,
+      frz: true,
+      kwx: ['blocker'],
+      bo: 100,
+    });
+    x.players[1].bg.push(h);
+    let y = GQ.act(x, { t: 'activate', id: sub.id, ab: 'play', targets: { t1: h.id } });
+    let n = 0;
+    while ((y.fx.win || y.fx.ask) && n++ < 6) y = GQ.act(y, { t: 'fxPass' });
+    const c = y.players[1].camp.find(q => q.id === h.id);
+    ok(
+      '141a A Hire sent to the Camp loses its damage, Strength bonuses, damage reduction, "no combat damage", "does not ready" and temporary keywords, and stays Rested',
+      c &&
+        !c.dmg &&
+        !c.bonus &&
+        !c.bb &&
+        !c.dr &&
+        !c.bo &&
+        c.nd === false &&
+        c.frz === false &&
+        (c.kwx || []).length === 0 &&
+        c.rested === true
+    );
+  }
   return R.join('\n');
 }

@@ -1617,9 +1617,26 @@ const GQ = (() => {
     L(s, 'draw step; Main begins');
   }
   /* Falwyn's Camp trip. The Hire leaves the Battleground (its damage and until-end-of-turn bonuses are gone, it keeps being Rested or Active) and sits in its owner's Camp, tagged with who sent it (c.ret = seat). It is not in the Battleground, so Battleground-only effects cannot touch it, but it still counts as a card on its owner's field. */
+  /* Leaving the Battleground for the Camp (or the deck) wipes damage and every temporary status: strength bonuses, the Blocker bonus, damage reduction, "does not deal combat damage", "does not ready" and until-end-of-turn keywords. The Rested or Active state is kept. */
+  function clearTemp(c) {
+    Object.assign(c, {
+      dmg: 0,
+      bonus: 0,
+      bb: 0,
+      pc: 0,
+      dr: 0,
+      bo: 0,
+      att: false,
+      nd: false,
+      frz: false,
+      kwx: [],
+      kwo: [],
+    });
+  }
   function sendToCamp(s, c, by) {
     remove(s, c.id);
-    Object.assign(c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: by });
+    clearTemp(c);
+    c.ret = by;
     s.players[c.o].camp.push(c);
   }
   /* In the Ready step of the player who sent them, Hires that went to a Camp come back to their owner's Battleground: Active, no summoning sickness, and no On Recruit (it is a move, not a recruit). If Falwyn is on his Descended side, his controller's own Hires come back with +100 strength until the end of the turn. */
@@ -2803,7 +2820,8 @@ const GQ = (() => {
           return;
         }
         remove(x.s, c.id);
-        Object.assign(c, { dmg: 0, bonus: 0, rested: false, pc: 0, dr: 0, att: false, rec: -1 });
+        clearTemp(c);
+        Object.assign(c, { rested: false, rec: -1 });
         x.s.players[c.o].deck.unshift(c);
         FL(x, c.name + " goes to the bottom of its owner's deck");
       }),
@@ -2819,7 +2837,8 @@ const GQ = (() => {
           idx = own.bg.indexOf(me.c);
         remove(x.s, c.id);
         remove(x.s, me.c.id);
-        Object.assign(me.c, { dmg: 0, bonus: 0, bb: 0, pc: 0, dr: 0, att: false, ret: x.ctrl });
+        clearTemp(me.c);
+        me.c.ret = x.ctrl;
         own.camp.push(me.c);
         Object.assign(c, {
           dmg: 0,
