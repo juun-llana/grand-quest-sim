@@ -4369,3 +4369,7 @@ body.mob .mctl .swt {
 body.mob #pv .pvf {
   display: none;
 }
+
+.pri[aria-disabled='true'] {
+  opacity: 0.45;
+}

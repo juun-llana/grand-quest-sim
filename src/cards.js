@@ -42,7 +42,15 @@ const cardH = (c, key, big) => {
     )
       cls.push('tgt');
   }
-  if (S.pending && c.o !== S.cur && board && GQ.hasKw(c, 'blocker') && !c.rested) cls.push('blk');
+  if (
+    S.pending &&
+    c.o !== S.cur &&
+    board &&
+    GQ.hasKw(c, 'blocker') &&
+    !c.rested &&
+    !(c.rs || []).includes('block')
+  )
+    cls.push('blk');
   if (S.pending && S.pending.att === c.id) cls.push('atk');
   if (ui.fxLegal && ui.fxLegal.includes(c.id) && !cls.includes('tgt')) cls.push('tgt');
   const pills = [],

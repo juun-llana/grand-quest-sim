@@ -7166,5 +7166,34 @@ function runTests() {
       );
     }
   }
+  {
+    /* 143: Block with nothing chosen (mobile bug) */
+    const x2 = fxG();
+    const A2 = fxC(x2, 0, 'bg', 'Free', 1000, {});
+    const G = fxC(x2, 1, 'bg', 'Gate', 500, {
+      ab: [{ id: 'k', kind: 'passive', mod: { op: 'keyword', kw: 'blocker', to: 'self' } }],
+    });
+    const y = GQ.act(x2, { t: 'attackDest', id: A2.id });
+    const msg = a => {
+      try {
+        GQ.act(y, a);
+        return null;
+      } catch (e) {
+        return e.message;
+      }
+    };
+    const e1 = msg({ t: 'block' }),
+      e2 = msg({ t: 'block', blocker: null });
+    ok(
+      '143a Block with no Blocker chosen gives a readable message, not "Card not found: null", and the attack is still pending',
+      !!e1 &&
+        !!e2 &&
+        !/null|undefined/.test(e1) &&
+        /Choose an Active Blocker/.test(e2) &&
+        !!y.pending
+    );
+    const z = GQ.act(y, { t: 'block', blocker: G.id });
+    ok('143b Block with a chosen Active Blocker still works', !z.pending);
+  }
   return R.join('\n');
 }

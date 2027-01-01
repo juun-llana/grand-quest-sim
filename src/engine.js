@@ -3502,6 +3502,7 @@ const GQ = (() => {
       }
       case 'block': {
         if (!s.pending) E('No block pending');
+        if (!a.blocker) E('Choose an Active Blocker Hire first, then press Block');
         const b = find(s, a.blocker);
         if (
           b.pi !== 1 - s.cur ||

@@ -4379,6 +4379,10 @@ body.mob .mctl .swt {
 body.mob #pv .pvf {
   display: none;
 }
+
+.pri[aria-disabled='true'] {
+  opacity: 0.45;
+}
 /* ====================================================================
    MOBILE LAYOUT (portrait phones). Every rule below starts with body.mob, so the desktop layout is untouched.
    Decluttered: no zone captions (counts are small badges, full names stay in the screen-reader labels), no panel boxes around
@@ -10489,6 +10493,7 @@ const GQ = (() => {
       }
       case 'block': {
         if (!s.pending) E('No block pending');
+        if (!a.blocker) E('Choose an Active Blocker Hire first, then press Block');
         const b = find(s, a.blocker);
         if (
           b.pi !== 1 - s.cur ||
@@ -16845,6 +16850,7 @@ const GQ = (() => {
       }
       case 'block': {
         if (!s.pending) E('No block pending');
+        if (!a.blocker) E('Choose an Active Blocker Hire first, then press Block');
         const b = find(s, a.blocker);
         if (
           b.pi !== 1 - s.cur ||
@@ -26677,6 +26683,35 @@ function runTests() {
       );
     }
   }
+  {
+    /* 143: Block with nothing chosen (mobile bug) */
+    const x2 = fxG();
+    const A2 = fxC(x2, 0, 'bg', 'Free', 1000, {});
+    const G = fxC(x2, 1, 'bg', 'Gate', 500, {
+      ab: [{ id: 'k', kind: 'passive', mod: { op: 'keyword', kw: 'blocker', to: 'self' } }],
+    });
+    const y = GQ.act(x2, { t: 'attackDest', id: A2.id });
+    const msg = a => {
+      try {
+        GQ.act(y, a);
+        return null;
+      } catch (e) {
+        return e.message;
+      }
+    };
+    const e1 = msg({ t: 'block' }),
+      e2 = msg({ t: 'block', blocker: null });
+    ok(
+      '143a Block with no Blocker chosen gives a readable message, not "Card not found: null", and the attack is still pending',
+      !!e1 &&
+        !!e2 &&
+        !/null|undefined/.test(e1) &&
+        /Choose an Active Blocker/.test(e2) &&
+        !!y.pending
+    );
+    const z = GQ.act(y, { t: 'block', blocker: G.id });
+    ok('143b Block with a chosen Active Blocker still works', !z.pending);
+  }
   return R.join('\n');
 }
 // SHARED UI STATE: the three globals (S, hist, ui) and small helpers used by every other UI file.
@@ -28175,7 +28210,15 @@ const cardH = (c, key, big) => {
     )
       cls.push('tgt');
   }
-  if (S.pending && c.o !== S.cur && board && GQ.hasKw(c, 'blocker') && !c.rested) cls.push('blk');
+  if (
+    S.pending &&
+    c.o !== S.cur &&
+    board &&
+    GQ.hasKw(c, 'blocker') &&
+    !c.rested &&
+    !(c.rs || []).includes('block')
+  )
+    cls.push('blk');
   if (S.pending && S.pending.att === c.id) cls.push('atk');
   if (ui.fxLegal && ui.fxLegal.includes(c.id) && !cls.includes('tgt')) cls.push('tgt');
   const pills = [],
@@ -30730,7 +30773,14 @@ function tools() {
     f = ui.sel ? safeFind(ui.sel) : null;
   const B = (t, x) => `<button class="pri" data-do="${t}" ${x || ''}>`;
   if (bp) {
-    h += `<b>${esc(S.players[1 - cur].name)}: select an Active Blocker Hire, then</b> ${B('block')}Block</button><button data-do="decline">Decline (attack resolves)</button>`;
+    const can = S.players[1 - cur].bg.filter(
+        c => GQ.hasKw(c, 'blocker') && !c.rested && !(c.rs || []).includes('block')
+      ),
+      ok = can.some(c => c.id === ui.sel);
+    if (!ok && can.length === 1)
+      ui.sel = can[0].id; /* only one Blocker can block: pick it for them */
+    const pick = can.some(c => c.id === ui.sel);
+    h += `<b>${esc(S.players[1 - cur].name)}: ${pick ? 'press Block to block with the selected Hire' : 'tap an Active Blocker Hire (highlighted), then press Block'}</b> ${B('block', pick ? '' : 'aria-disabled="true" data-why="Tap an Active Blocker Hire first"')}Block</button><button data-do="decline">Decline (attack resolves)</button>`;
   } else {
     if (S.phase === 'draw') h += B('beginMain') + 'Draw → Main</button>';
     if (f && f.pi === cur && S.phase === 'main') {

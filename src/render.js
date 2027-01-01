@@ -450,7 +450,14 @@ function tools() {
     f = ui.sel ? safeFind(ui.sel) : null;
   const B = (t, x) => `<button class="pri" data-do="${t}" ${x || ''}>`;
   if (bp) {
-    h += `<b>${esc(S.players[1 - cur].name)}: select an Active Blocker Hire, then</b> ${B('block')}Block</button><button data-do="decline">Decline (attack resolves)</button>`;
+    const can = S.players[1 - cur].bg.filter(
+        c => GQ.hasKw(c, 'blocker') && !c.rested && !(c.rs || []).includes('block')
+      ),
+      ok = can.some(c => c.id === ui.sel);
+    if (!ok && can.length === 1)
+      ui.sel = can[0].id; /* only one Blocker can block: pick it for them */
+    const pick = can.some(c => c.id === ui.sel);
+    h += `<b>${esc(S.players[1 - cur].name)}: ${pick ? 'press Block to block with the selected Hire' : 'tap an Active Blocker Hire (highlighted), then press Block'}</b> ${B('block', pick ? '' : 'aria-disabled="true" data-why="Tap an Active Blocker Hire first"')}Block</button><button data-do="decline">Decline (attack resolves)</button>`;
   } else {
     if (S.phase === 'draw') h += B('beginMain') + 'Draw → Main</button>';
     if (f && f.pi === cur && S.phase === 'main') {
