@@ -3912,6 +3912,20 @@ body.mob #swiftpick {
   transform: translateX(13px);
   background: #1b1405;
 }
+.swt.auto .swk {
+  background: #3f5f86;
+  border-color: #5f86b6;
+}
+.swt.auto .swk::after {
+  transform: translateX(6px);
+  background: #e6eefb;
+}
+.swt .sws {
+  font-weight: 700;
+}
+.swt.off .sws {
+  opacity: 0.65;
+}
 .swt:focus-visible {
   outline: 2px solid var(--sel);
   outline-offset: 2px;

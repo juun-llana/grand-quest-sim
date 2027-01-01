@@ -45,7 +45,8 @@ let S = GQ.newGame(),
     fs: LS.get('gq.fs', 16),
     cs: LS.get('gq.cs', 1),
     hc: LS.get('gq.hc', false),
-    swp: LS.get('gq.swp', true),
+    swp: (pref => [pref, pref])(swPref()), // Swift prompt, per seat: [seat 0, seat 1], each 'auto' | 'on' | 'off'
+    swHold: false, // Shift held: prompt at every chance, like holding the button in Master Duel
     drawer: false,
     pile: null,
     tab: 'log',
@@ -134,6 +135,17 @@ function applyPrefs() {
 // Online it is your own seat; against the AI it is the human seat; hotseat it is whoever's turn it is.
 const localSeat = () =>
   NET.on ? NET.me : !anyAI() ? S.cur : isAI(0) && isAI(1) ? null : isAI(0) ? 1 : 0;
+// Swift prompt switches: which seats have their own switch on this screen (hotseat: both players, each for themselves; against the computer or online: just yours).
+const swpSeats = () => (NET.on || anyAI() ? [localSeat() === null ? 0 : localSeat()] : [0, 1]);
+// The saved Swift prompt setting. Before 1 January it was a plain on/off: on became 'on', off became 'off'; the new default is 'auto'.
+function swPref() {
+  const v = LS.get('gq.swp', 'auto');
+  return v === true ? 'on' : v === false ? 'off' : v === 'on' || v === 'off' ? v : 'auto';
+}
+// Will this seat be asked right now? 'on' = every chance to respond; 'off' = never; 'auto' (default, like Master Duel) = when responding to what the opponent just did.
+// Holding Shift asks at every chance, whatever the switch says.
+const swAsk = seat =>
+  ui.swHold ? true : ui.swp[seat] === 'on' ? true : ui.swp[seat] === 'off' ? false : seat !== S.cur;
 const AIT = () => (S.ai && S.ai.lvl === 'remote' ? '' : ' (AI)');
 
 // The makeover: on by default; Menu > Display > New look switches back to the classic look (the makeover CSS only applies under body.mk).

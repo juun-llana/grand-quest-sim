@@ -483,12 +483,24 @@ document.addEventListener('click', e => {
       return render();
     }
     if (g === 'swp') {
-      ui.swp = !ui.swp;
-      LS.set('gq.swp', ui.swp);
+      /* each player has their own switch (hotseat has one per player, otherwise it is just yours). It cycles Auto, Off, On, like Master Duel's switch. */
+      const sd = t.dataset.seat === undefined ? swpSeats()[0] : +t.dataset.seat,
+        nx = { auto: 'off', off: 'on', on: 'auto' }[ui.swp[sd]] || 'auto';
+      ui.swp[sd] = nx;
+      if (swpSeats().length === 1) {
+        ui.swp[1 - sd] =
+          nx; /* one human: the setting follows you into the next game whichever seat you get */
+        LS.set('gq.swp', nx);
+      }
       ui.swPick = false;
-      ui.msg = ui.swp
-        ? 'Swift prompt on: you will be asked when you can use a Swift effect or Counter Attack.'
-        : 'Swift prompt off: you will not be asked, so Swift effects and Counter Attacks are skipped.';
+      const who = swpSeats().length > 1 ? S.players[sd].name + ': ' : '';
+      ui.msg =
+        who +
+        {
+          auto: 'Swift prompt Auto: you are asked when you can respond to what your opponent does. Hold Shift to be asked at every chance.',
+          off: 'Swift prompt Off: you will not be asked, so Swift effects and Counter Attacks are skipped.',
+          on: 'Swift prompt On: you are asked at every chance to use a Swift effect or Counter Attack, on your turn too.',
+        }[nx];
       ui.err = false;
       return render();
     }

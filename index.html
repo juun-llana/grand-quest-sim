@@ -3922,6 +3922,20 @@ body.mob #swiftpick {
   transform: translateX(13px);
   background: #1b1405;
 }
+.swt.auto .swk {
+  background: #3f5f86;
+  border-color: #5f86b6;
+}
+.swt.auto .swk::after {
+  transform: translateX(6px);
+  background: #e6eefb;
+}
+.swt .sws {
+  font-weight: 700;
+}
+.swt.off .sws {
+  opacity: 0.65;
+}
 .swt:focus-visible {
   outline: 2px solid var(--sel);
   outline-offset: 2px;
@@ -26712,7 +26726,8 @@ let S = GQ.newGame(),
     fs: LS.get('gq.fs', 16),
     cs: LS.get('gq.cs', 1),
     hc: LS.get('gq.hc', false),
-    swp: LS.get('gq.swp', true),
+    swp: (pref => [pref, pref])(swPref()), // Swift prompt, per seat: [seat 0, seat 1], each 'auto' | 'on' | 'off'
+    swHold: false, // Shift held: prompt at every chance, like holding the button in Master Duel
     drawer: false,
     pile: null,
     tab: 'log',
@@ -26801,6 +26816,17 @@ function applyPrefs() {
 // Online it is your own seat; against the AI it is the human seat; hotseat it is whoever's turn it is.
 const localSeat = () =>
   NET.on ? NET.me : !anyAI() ? S.cur : isAI(0) && isAI(1) ? null : isAI(0) ? 1 : 0;
+// Swift prompt switches: which seats have their own switch on this screen (hotseat: both players, each for themselves; against the computer or online: just yours).
+const swpSeats = () => (NET.on || anyAI() ? [localSeat() === null ? 0 : localSeat()] : [0, 1]);
+// The saved Swift prompt setting. Before 1 January it was a plain on/off: on became 'on', off became 'off'; the new default is 'auto'.
+function swPref() {
+  const v = LS.get('gq.swp', 'auto');
+  return v === true ? 'on' : v === false ? 'off' : v === 'on' || v === 'off' ? v : 'auto';
+}
+// Will this seat be asked right now? 'on' = every chance to respond; 'off' = never; 'auto' (default, like Master Duel) = when responding to what the opponent just did.
+// Holding Shift asks at every chance, whatever the switch says.
+const swAsk = seat =>
+  ui.swHold ? true : ui.swp[seat] === 'on' ? true : ui.swp[seat] === 'off' ? false : seat !== S.cur;
 const AIT = () => (S.ai && S.ai.lvl === 'remote' ? '' : ' (AI)');
 
 // The makeover: on by default; Menu > Display > New look switches back to the classic look (the makeover CSS only applies under body.mk).
@@ -30334,6 +30360,18 @@ addEventListener('resize', () => {
 // REDRAW THE WHOLE SCREEN from S and ui. Call it after anything changes. It rebuilds the board HTML,
 // restores focus, runs the animations (fx.js), auto-passes Effect Windows when Swift prompt is off,
 // and lets the AI take its turn.
+// One Swift prompt switch for seat sd (in hotseat there are two, each labelled with its player)
+function swBtn(sd, k, all) {
+  const m = ui.swp[sd],
+    who = all.length > 1 ? esc(S.players[sd].name) + ': ' : '',
+    tip = {
+      auto: 'Auto. You are asked when you can respond to what your opponent does (an attack, a Hire, an effect). Hold Shift to be asked at every chance. Tap to change.',
+      off: 'Off. You are not asked, so you cannot use Swift effects or Counter Attacks. Tap to change.',
+      on: 'On. You are asked at every chance to use a Swift effect or Counter Attack, on your own turn too. Tap to change.',
+    }[m],
+    word = { auto: 'Auto', off: 'Off', on: 'On' }[m];
+  return `<button type="button" class="swt ${m}" data-g="swp" data-seat="${sd}" aria-label="${who}Swift prompt: ${word}. Tap to change." title="${who}Swift prompt: ${tip}"><i class="swk"></i><span>${all.length > 1 ? esc(S.players[sd].name) + ' ' : ''}Swift<span class="swl"> prompt</span> <b class="sws">${word}</b></span></button>`;
+}
 function render() {
   document.body.classList.toggle('landv', ui.view !== 'game');
   if (ui.view !== 'game') return landingRender();
@@ -30362,7 +30400,7 @@ function render() {
     }
   } catch (e) {}
   /* Swift prompt switch off: a window where you could respond is passed for you straight away (no notice, no stop) */
-  if (!ui.swp && WINACT !== null) {
+  if (WINACT !== null && !swAsk(WINACT)) {
     WINSET = new Set();
     WINACT = null;
     if (!ui.mode && !ui.swQ && !relayAway()) {
@@ -30370,9 +30408,9 @@ function render() {
       setTimeout(() => {
         ui.swQ = false;
         try {
-          if (!ui.swp && !ui.start && !ui.mode && S.winner === null && S.fx.win && !S.fx.ask) {
+          if (!ui.start && !ui.mode && S.winner === null && S.fx.win && !S.fx.ask) {
             const a = GQ.actor(S);
-            if (!isAI(a) && GQ.legalResp(S, a).length) D({ t: 'fxPass' });
+            if (!swAsk(a) && !isAI(a) && GQ.legalResp(S, a).length) D({ t: 'fxPass' });
           }
         } catch (e) {}
       }, 0);
@@ -30441,7 +30479,7 @@ function render() {
         : '';
   $('app').innerHTML = `<div id="main" ${ui.start || ui.net || win || mullBox ? 'inert' : ''}>
   <main id="board" tabindex="-1">${side(top, 'opp')}
-   <div class="mid"><div class="mctl" role="toolbar" aria-label="Game controls"><button data-g="drawer" id="dtog" aria-expanded="${!!ui.drawer}" aria-controls="drawer">☰ Menu</button><button data-g="undo" ${hist.length ? '' : 'disabled'} aria-label="Undo">↶</button><button data-g="new" aria-label="New game">＋ New</button>${S.winner === null && localSeat() !== null ? `<button type="button" data-g="concede" class="${ui.cc ? 'danger' : ''}" aria-label="${ui.cc ? 'Press again to concede the game' : 'Concede the game'}">${ui.cc ? 'Sure?' : 'Concede'}</button>` : ''}<button type="button" class="swt ${ui.swp ? 'on' : ''}" role="switch" aria-checked="${!!ui.swp}" data-g="swp" title="Swift prompt: ${ui.swp ? 'On. You are asked whether to use a Swift effect or Counter Attack when you can.' : 'Off. You are not asked, so you cannot use Swift effects or Counter Attacks.'}"><i class="swk"></i><span>Swift<span class="swl"> prompt</span></span></button></div>
+   <div class="mid"><div class="mctl" role="toolbar" aria-label="Game controls"><button data-g="drawer" id="dtog" aria-expanded="${!!ui.drawer}" aria-controls="drawer">☰ Menu</button><button data-g="undo" ${hist.length ? '' : 'disabled'} aria-label="Undo">↶</button><button data-g="new" aria-label="New game">＋ New</button>${S.winner === null && localSeat() !== null ? `<button type="button" data-g="concede" class="${ui.cc ? 'danger' : ''}" aria-label="${ui.cc ? 'Press again to concede the game' : 'Concede the game'}">${ui.cc ? 'Sure?' : 'Concede'}</button>` : ''}${swpSeats().map(swBtn).join('')}</div>
     <div class="mc"><span class="banner" role="status" aria-live="polite">${turn}</span><span class="tn">T${S.turn}</span><ol class="steps" aria-label="Turn phases">${steps.map((t, k) => `<li ${S.winner === null && S.phase !== 'mull' && k === si ? 'aria-current="step"' : ''}>${t}</li>`).join('')}</ol>${canEnd ? '<button class="pri end" data-do="end">End turn</button>' : ''}</div>
     <div class="mr">${mstat}${fxPanel() ? `<div class="fxp" role="region" aria-label="Effect Stack" aria-live="polite">${fxPanel()}</div>` : ''}${anyAI() && !ui.start ? `<button data-g="pause" aria-pressed="${ui.paused}">${ui.paused ? '▶ Resume' : '⏸ Pause AI'}</button><button data-g="step">Step</button>` : ''}</div></div>
    ${side(bot, 'me')}</main>${bar}${menuHtml()}${swiftOn() ? swiftNote() : ''}</div>
@@ -31172,6 +31210,16 @@ function startFromForm() {
   ui.focusSel = '#board';
   render();
 }
+// Holding Shift asks about Swift effects at every chance (Master Duel: hold the button), whatever the Swift prompt switch says.
+document.addEventListener('keydown', e => {
+  if (e.key === 'Shift') ui.swHold = true;
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'Shift') ui.swHold = false;
+});
+window.addEventListener('blur', () => {
+  ui.swHold = false;
+});
 document.addEventListener('keydown', e => {
   const t = e.target;
   if (e.key === 'Enter' && t.id === 'nt-code') {
@@ -31707,12 +31755,24 @@ document.addEventListener('click', e => {
       return render();
     }
     if (g === 'swp') {
-      ui.swp = !ui.swp;
-      LS.set('gq.swp', ui.swp);
+      /* each player has their own switch (hotseat has one per player, otherwise it is just yours). It cycles Auto, Off, On, like Master Duel's switch. */
+      const sd = t.dataset.seat === undefined ? swpSeats()[0] : +t.dataset.seat,
+        nx = { auto: 'off', off: 'on', on: 'auto' }[ui.swp[sd]] || 'auto';
+      ui.swp[sd] = nx;
+      if (swpSeats().length === 1) {
+        ui.swp[1 - sd] =
+          nx; /* one human: the setting follows you into the next game whichever seat you get */
+        LS.set('gq.swp', nx);
+      }
       ui.swPick = false;
-      ui.msg = ui.swp
-        ? 'Swift prompt on: you will be asked when you can use a Swift effect or Counter Attack.'
-        : 'Swift prompt off: you will not be asked, so Swift effects and Counter Attacks are skipped.';
+      const who = swpSeats().length > 1 ? S.players[sd].name + ': ' : '';
+      ui.msg =
+        who +
+        {
+          auto: 'Swift prompt Auto: you are asked when you can respond to what your opponent does. Hold Shift to be asked at every chance.',
+          off: 'Swift prompt Off: you will not be asked, so Swift effects and Counter Attacks are skipped.',
+          on: 'Swift prompt On: you are asked at every chance to use a Swift effect or Counter Attack, on your turn too.',
+        }[nx];
       ui.err = false;
       return render();
     }
