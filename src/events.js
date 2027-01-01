@@ -493,14 +493,6 @@ document.addEventListener('click', e => {
         LS.set('gq.swp', nx);
       }
       ui.swPick = false;
-      const who = swpSeats().length > 1 ? S.players[sd].name + ': ' : '';
-      ui.msg =
-        who +
-        {
-          auto: 'Swift prompt Auto: you are asked when you can respond to what your opponent does. Hold Shift to be asked at every chance.',
-          off: 'Swift prompt Off: you will not be asked, so Swift effects and Counter Attacks are skipped.',
-          on: 'Swift prompt On: you are asked at every chance to use a Swift effect or Counter Attack, on your turn too.',
-        }[nx];
       ui.err = false;
       return render();
     }
