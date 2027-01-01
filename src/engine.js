@@ -43,7 +43,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 1,
     str: 400,
-    tp: 1,
+    tp: 5,
     col: 'red',
     tribe: 'Goblin',
     no: 'ST01-002',
@@ -55,7 +55,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 2,
     str: 500,
-    tp: 1,
+    tp: 5,
     col: 'red',
     tribe: 'Goblin',
     no: 'ST01-003',
@@ -122,7 +122,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 2,
     str: 500,
-    tp: 1,
+    tp: 5,
     col: 'red',
     tribe: 'Beast',
     no: 'ST01-004',
@@ -144,7 +144,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 6,
     str: 1000,
-    tp: 2,
+    tp: 10,
     col: 'red',
     tribe: 'Human/Knight',
     no: 'ST01-012',
@@ -170,7 +170,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 3,
     str: 700,
-    tp: 1,
+    tp: 5,
     col: 'red',
     tribe: 'Wizard',
     no: 'ST01-005',
@@ -198,7 +198,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 4,
     str: 900,
-    tp: 1,
+    tp: 5,
     col: 'red',
     tribe: 'Human',
     no: 'ST01-006',
@@ -223,7 +223,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 4,
     str: 800,
-    tp: 1,
+    tp: 5,
     col: 'red',
     tribe: 'Beast',
     no: 'ST01-007',
@@ -249,7 +249,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 4,
     str: 900,
-    tp: 1,
+    tp: 5,
     col: 'red',
     tribe: 'Human/Knight',
     no: 'ST01-008',
@@ -273,7 +273,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 4,
     str: 900,
-    tp: 1,
+    tp: 5,
     col: 'red',
     tribe: 'Ogre',
     no: 'ST01-009',
@@ -298,7 +298,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 5,
     str: 900,
-    tp: 2,
+    tp: 10,
     col: 'red',
     tribe: 'Goblin',
     no: 'ST01-010',
@@ -322,7 +322,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 6,
     str: 1100,
-    tp: 2,
+    tp: 10,
     col: 'red',
     tribe: 'Human',
     no: 'ST01-011',
@@ -456,11 +456,10 @@ const GQ = (() => {
         name: 'Mordanis',
         cap: true,
         fx: 'boost',
-        rush: false,
         n: 1,
         cost: 6,
         str: 1200,
-        tp: 1,
+        tp: 5,
         front: 200,
         back: 300,
         descend: 5,
@@ -485,7 +484,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 2,
     str: 300,
-    tp: 1,
+    tp: 5,
     col: 'yellow',
     n: 4,
     ab: [
@@ -537,7 +536,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 1,
     str: 400,
-    tp: 1,
+    tp: 5,
     col: 'yellow',
     tribe: 'Beast',
     n: 2,
@@ -550,7 +549,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 4,
     str: 800,
-    tp: 1,
+    tp: 5,
     col: 'yellow',
     tribe: 'Knight',
     n: 4,
@@ -575,7 +574,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 2,
     str: 500,
-    tp: 1,
+    tp: 5,
     col: 'yellow',
     tribe: 'Dragon',
     n: 4,
@@ -601,7 +600,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 2,
     str: 400,
-    tp: 1,
+    tp: 5,
     col: 'yellow',
     tribe: 'Beast',
     n: 4,
@@ -627,7 +626,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 4,
     str: 900,
-    tp: 1,
+    tp: 5,
     col: 'yellow',
     tribe: 'Dragon',
     n: 2,
@@ -655,7 +654,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 1,
     str: 300,
-    tp: 1,
+    tp: 5,
     col: 'yellow',
     tribe: 'Human',
     n: 4,
@@ -754,7 +753,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 5,
     str: 900,
-    tp: 2,
+    tp: 10,
     col: 'yellow',
     tribe: 'Knight',
     n: 4,
@@ -780,7 +779,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 6,
     str: 1100,
-    tp: 2,
+    tp: 10,
     col: 'yellow',
     tribe: 'Knight/Human',
     n: 2,
@@ -814,7 +813,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 5,
     str: 1000,
-    tp: 2,
+    tp: 10,
     col: 'yellow',
     tribe: 'Giant/Thunder',
     kw: ['blocker'],
@@ -839,7 +838,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 6,
     str: 1200,
-    tp: 2,
+    tp: 10,
     col: 'yellow',
     tribe: 'Human',
     n: 4,
@@ -909,11 +908,10 @@ const GQ = (() => {
       no: 'ST02-001',
       cap: true,
       fx: 'ward',
-      rush: false,
       n: 1,
       cost: 6,
       str: 1200,
-      tp: 1,
+      tp: 5,
       front: 0,
       back: 100,
       descend: 5,
@@ -933,7 +931,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 1,
     str: 400,
-    tp: 1,
+    tp: 5,
     col: 'blue',
     tribe: 'Sea Creature',
     n: 2,
@@ -945,7 +943,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 1,
     str: 300,
-    tp: 1,
+    tp: 5,
     col: 'blue',
     tribe: 'Human/Knight',
     n: 4,
@@ -969,7 +967,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 2,
     str: 500,
-    tp: 1,
+    tp: 5,
     col: 'blue',
     tribe: 'Sea Creature',
     n: 4,
@@ -1023,7 +1021,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 4,
     str: 900,
-    tp: 1,
+    tp: 5,
     col: 'blue',
     tribe: 'Human/Knight',
     n: 2,
@@ -1054,7 +1052,7 @@ const GQ = (() => {
     type: 'hire',
     cost: 6,
     str: 1100,
-    tp: 2,
+    tp: 10,
     col: 'blue',
     tribe: 'Human/Knight',
     n: 2,
@@ -1100,11 +1098,10 @@ const GQ = (() => {
       no: 'ST03-001',
       cap: true,
       fx: 'send',
-      rush: false,
       n: 1,
       cost: 6,
       str: 1200,
-      tp: 1,
+      tp: 5,
       front: 0,
       back: 100,
       descend: 5,
@@ -1146,7 +1143,7 @@ const GQ = (() => {
   // The 'PROVISIONAL' ones are rules the designer has not finalised yet.
   const DEF = {
     threshold: 40,
-    tpScale: 5,
+    tpScale: 1,
     destMax: 2000,
     blockRecip: true,
     summoningSickness: true,
@@ -1188,7 +1185,7 @@ const GQ = (() => {
     p2Energy:
       'Player 2 starts with this many one-time energy markers (the New game box gives 1; 0 = off). A marker counts as 1 extra Active Crystal for any Crystal payment, is only used when the Active Crystals are not enough, and is gone once spent',
     tpScale:
-      'Unit for Treasure: every Hire/Captain TP (printed or cost-based, or 1 with Flatten TP) is multiplied by this, and Winning Treasure is entered in the same units (default 5: a 2 TP Hire scores 10 and the default goal 40 = 8 circles of 5). 1 = the old values. Applies on New game. Effect amounts that add or spend Treasure are in these units',
+      'Unit for Treasure: every Hire/Captain TP (printed or cost-based, or 1 with Flatten TP) is multiplied by this, and Winning Treasure is entered in the same units (default 1: card TP is printed as 5 or 10, a 10 TP Hire scores 10 and the default goal 40 = 8 circles of 5). Applies on New game. Effect amounts that add or spend Treasure are in these units',
     instRecover:
       'On = when an attack takes a Destination to 0 it breaches, scores, and the Destination is restored to full immediately (no Destination ever sits at 0, so there is no free follow-up hit). Off (default) = it stays at 0 and the next unblocked attack scores and restores it',
     breachDraw:
@@ -1271,7 +1268,7 @@ const GQ = (() => {
         e.cost === undefined ? 6 : e.cost,
         e.str || 1200,
         'cap',
-        s.cfg.tpScale * (s.cfg.flatTp ? 1 : e.tp === undefined ? 2 : e.tp)
+        s.cfg.tpScale * (s.cfg.flatTp ? 5 : e.tp === undefined ? 10 : e.tp)
       );
     Object.assign(c, {
       cap: true,
@@ -1310,11 +1307,12 @@ const GQ = (() => {
         e.type || 'hire',
         s.cfg.tpScale *
           (s.cfg.flatTp && (e.type || 'hire') === 'hire'
-            ? 1
+            ? 5
             : e.tp === undefined
-              ? s.cfg.tpRound === 'floor'
-                ? Math.floor(e.cost / s.cfg.tpDiv)
-                : Math.ceil(e.cost / s.cfg.tpDiv)
+              ? 5 *
+                (s.cfg.tpRound === 'floor'
+                  ? Math.floor(e.cost / s.cfg.tpDiv)
+                  : Math.ceil(e.cost / s.cfg.tpDiv))
               : e.tp),
         e.blk
       ),
@@ -1495,6 +1493,11 @@ const GQ = (() => {
     const f = find(s, id);
     s.players[f.pi][f.z].splice(f.i, 1);
     return f;
+  }
+  // A Descended Captain that an effect sends away (Camp, hand, deck bottom ...) leaves the field like a destroyed one: it goes back to the Captain zone and can never Descend again this game.
+  function capLeaves(x, c, why) {
+    FL(x, c.name + ' ' + why + ' and goes back to the Captain zone');
+    destroy(x.s, c.id);
   }
   // Destroys a card: it goes to the Wayside and loses its damage and bonuses.
   // A Captain instead returns to the Captain zone and can never Descend again this game.
@@ -2035,8 +2038,7 @@ const GQ = (() => {
     const w = sp.owner || 'any';
     if ((w === 'you' && pi !== ctrl) || (w === 'opp' && pi === ctrl)) return false;
     if (sp.type && sp.type !== 'any' && c.type !== sp.type) return false;
-    if (sp.type === 'hire' && c.cap) return false;
-    // a Captain is never a Hire for targeting, even Descended
+    // a Descended Captain is a Hire for targeting (if destroyed it goes back to the Captain zone)
     if (sp.not === 'self' && c.id === srcId) return false;
     for (const k of [].concat(sp.is || [])) {
       if (
@@ -2115,10 +2117,7 @@ const GQ = (() => {
         const t = s.players[k.who === 'opp' ? 1 - ctrl : ctrl].treasure;
         if ((k.min !== undefined && t < k.min) || (k.max !== undefined && t > k.max)) return false;
       }
-      if (
-        k.c === 'ctrlStr' &&
-        !s.players[ctrl].bg.some(h => h.type === 'hire' && !h.cap && st(h) >= k.n)
-      )
+      if (k.c === 'ctrlStr' && !s.players[ctrl].bg.some(h => h.type === 'hire' && st(h) >= k.n))
         return false;
       if (k.c === 'unattached' && c.on) return false;
       /* "During a battle": an attack (on a Hire or on a Destination) has been declared and its combat has not happened yet, or a Blocker has just blocked. */
@@ -2407,8 +2406,7 @@ const GQ = (() => {
     if (!af || pi === s.cur || s.fx.ask || w.resp) return null;
     if (af.k === 'attackHire') {
       const f = tryFind(s, af.target);
-      /* a Captain is never a Hire for card effects, even Descended in the Battleground */
-      return f && f.z === 'bg' && f.pi === pi && f.c.type === 'hire' && !f.c.cap ? f : null;
+      return f && f.z === 'bg' && f.pi === pi && f.c.type === 'hire' ? f : null;
     }
     return null;
   }
@@ -2816,7 +2814,7 @@ const GQ = (() => {
     camp: (x, i) =>
       eachTgt(x, i, c => {
         if (c.cap) {
-          FL(x, c.name + ' cannot be sent to the Camp');
+          capLeaves(x, c, 'is sent away');
           return;
         }
         sendToCamp(x.s, c, x.ctrl);
@@ -2830,7 +2828,7 @@ const GQ = (() => {
     deckBottom: (x, i) =>
       eachTgt(x, i, c => {
         if (c.cap) {
-          FL(x, c.name + ' cannot be returned');
+          capLeaves(x, c, 'is returned');
           return;
         }
         remove(x.s, c.id);
@@ -2874,7 +2872,11 @@ const GQ = (() => {
       eachTgt(x, i, c => {
         const f = tryFind(x.s, c.id),
           own = x.s.players[c.o];
-        if (!f || f.c.cap) return;
+        if (!f) return;
+        if (f.c.cap) {
+          if (f.z === 'bg') capLeaves(x, c, 'leaves the Battleground');
+          return;
+        }
         if (f.z === 'camp') {
           remove(x.s, c.id);
           Object.assign(c, { rec: -1, ret: undefined });
@@ -2901,7 +2903,7 @@ const GQ = (() => {
     bounce: (x, i) =>
       eachTgt(x, i, (c, f) => {
         if (c.cap) {
-          FL(x, c.name + ' cannot be returned');
+          capLeaves(x, c, 'is returned');
           return;
         }
         remove(x.s, c.id);
@@ -2963,7 +2965,7 @@ const GQ = (() => {
     }
     if (
       i.ifCtrlStr &&
-      !x.s.players[x.ctrl].bg.some(h => h.type === 'hire' && !h.cap && st(h) >= i.ifCtrlStr)
+      !x.s.players[x.ctrl].bg.some(h => h.type === 'hire' && st(h) >= i.ifCtrlStr)
     ) {
       FL(x, 'You no longer control a Hire with ' + i.ifCtrlStr + ' or more Strength: no effect');
       return;
@@ -3458,8 +3460,7 @@ const GQ = (() => {
         const f = find(s, a.id),
           t = find(s, a.target);
         if (f.pi !== s.cur || f.z !== 'hand' || f.c.type !== 'action') E('Pick an Action in hand');
-        if (t.pi !== 1 - s.cur || t.z !== 'bg' || t.c.cap)
-          E('Target: opposing Hire in their Battleground (a Descended Captain is not a Hire)');
+        if (t.pi !== 1 - s.cur || t.z !== 'bg') E('Target: opposing Hire in their Battleground');
         pay(s, p, f.c);
         remove(s, a.id);
         p.discard.push(f.c);
@@ -3592,8 +3593,7 @@ const GQ = (() => {
         if (f.c.fx === 'send') {
           /* Falwyn: pay 1, send a Hire with cost 3 or less (either player's) to its owner's Camp; it returns at the start of YOUR next turn */
           const t = find(s, a.target);
-          if (t.z !== 'bg' || t.c.type !== 'hire' || t.c.cap)
-            E('Choose a Hire in a Battleground (a Captain is not a Hire)');
+          if (t.z !== 'bg' || t.c.type !== 'hire') E('Choose a Hire in a Battleground');
           if (t.c.cost > 3) E('Choose a Hire with a cost of 3 or less');
           pay(s, p, { cost: 1 });
           f.c.used = true;
@@ -3611,8 +3611,8 @@ const GQ = (() => {
           const back = !!f.c.flipped && f.z === 'bg';
           if (!a.target) E('Choose a Rested opposing Hire');
           const t = find(s, a.target);
-          if (t.pi === s.cur || t.z !== 'bg' || t.c.type !== 'hire' || t.c.cap)
-            E('Target an opposing Hire in their Battleground (a Captain is not a Hire)');
+          if (t.pi === s.cur || t.z !== 'bg' || t.c.type !== 'hire')
+            E('Target an opposing Hire in their Battleground');
           if (!t.c.rested) E('The chosen Hire must be Rested');
           pay(s, p, { cost: 1 });
           f.c.used = true;
@@ -3629,8 +3629,8 @@ const GQ = (() => {
           break;
         }
         const t = find(s, a.target);
-        if (t.pi !== s.cur || t.z !== 'bg' || t.c.type !== 'hire' || t.c.cap)
-          E('Target one of your Hires in your Battleground (a Captain is not a Hire)');
+        if (t.pi !== s.cur || t.z !== 'bg' || t.c.type !== 'hire')
+          E('Target one of your Hires in your Battleground');
         const n = f.c.flipped ? f.c.b2 : f.c.b1;
         pay(s, p, { cost: 1 });
         f.c.used = true;
@@ -4501,7 +4501,7 @@ const GQ = (() => {
               const rk = q.rep ? riskB : risk,
                 val = win
                   ? 1e6 - n - (bid ? 1 : 0) - (q.rep ? 0.5 : 0)
-                  : (W * g) / T.tpScale +
+                  : (W * g) / ((T.tpScale || 1) * 5) +
                     Vd(D) -
                     RW * rk -
                     (bid ? 3 : 0) -
@@ -5282,12 +5282,12 @@ const GQ = (() => {
       f = [],
       hires = p => p.bg.filter(c => c.type === 'hire' && !c.cap),
       sum = (a, g) => a.reduce((x, c) => x + g(c), 0),
-      tpOf = c => (c.tp || 0) / (T.tpScale || 5),
+      tpOf = c => (c.tp || 0) / ((T.tpScale || 1) * 5),
       ready = c => !c.rested && (!T.summoningSickness || c.rec < s.turn);
     const mh = hires(me),
       oh = hires(op);
-    f.push((Math.min(me.treasure / (T.tpScale || 5), 60) / 8) * sc);
-    f.push((Math.min(op.treasure / (T.tpScale || 5), 60) / 8) * sc);
+    f.push((Math.min(me.treasure / ((T.tpScale || 1) * 5), 60) / 8) * sc);
+    f.push((Math.min(op.treasure / ((T.tpScale || 1) * 5), 60) / 8) * sc);
     f.push(me.dest.cur / me.dest.max);
     f.push(op.dest.cur / op.dest.max);
     f.push(me.dest.cur <= 0 ? 1 : 0);

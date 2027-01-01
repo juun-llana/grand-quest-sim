@@ -5,11 +5,11 @@ The page is one HTML file built from `src/` (see README.md). The rules engine is
 
 ## 1. Rules as implemented
 
-**Winning.** A player wins if they have at least 40 Treasure at the beginning of their own turn. Treasure keeps counting past the goal (shown as an extra "+N" circle). If both players are over, whoever's turn starts first wins. Treasure is TP x 5, so a 2 TP Hire scores 10 and 40 is 8 printed TP.
+**Winning.** A player wins if they have at least 40 Treasure at the beginning of their own turn. Treasure keeps counting past the goal (shown as an extra "+N" circle). If both players are over, whoever's turn starts first wins. Treasure is TP x 1, so a 2 TP Hire scores 10 and 40 is 8 printed TP.
 
 **Turn.** Start of turn: win check, Crystals, Hires and Camp cards ready, draw 1 card (the first player skips the draw on turn 1; `firstDraw` turns that off), gain Aether. Main phase: once per turn charge a card from hand into the Keep as an Active Crystal (and draw 1), recruit Hires, play Actions, Sustainables and Equipment, use abilities, attack. The turn draw is written to the log ("drew 1 (turn draw); deck N", or "deck empty (turn draw)"), as is the charge draw.
 
-**Summoning sickness** is on: a Hire cannot attack the turn it is recruited, and the Descended Captain has it too. **Swift is a timing keyword for effects, not haste.** One attack per Hire per turn; an attacker Rests.
+**Summoning sickness** is on: a Hire cannot attack the turn it is recruited, and the Descended Captain does not (it has Rush since 1 January). **Swift is a timing keyword for effects, not haste.** One attack per Hire per turn; an attacker Rests.
 
 **Combat.** Hire vs Hire: both deal their Strength to each other at once (`atkSafe` off by default; with it on only the defender is damaged). A Hire whose damage reaches its Strength is destroyed. Armor X reduces combat damage taken. `dmgplus` adds damage dealt. An Active [Blocker] may block a Destination attack or a Hire attack: it Rests, the attack goes to the Blocker, and the Blocker and attacker damage each other (`blockRecip`, provisional). A Rested Blocker, or the attacked Hire itself, cannot block.
 
@@ -25,7 +25,7 @@ The page is one HTML file built from `src/` (see README.md). The rules engine is
 
 **Opening.** Opening hand 5. Mulligan (on in the New game box): each player, first player first, may shuffle their hand back and draw a fresh one, once per game (seeded so online games match). The AI keeps a hand with at least two Hires costing 3 or less. Player 2 can start with a one-time energy marker (counts as 1 extra Active Crystal when short). Concede and Rematch are engine actions and work online.
 
-**New game box defaults.** Winning Treasure 40, TP scale 5, Destination 2000, summoning sickness on, attackers take damage, no instant recovery, mulligan on, Player 2 energy marker on, AI strength Smart. The raw engine defaults differ in places (mulligan and the marker are off) so the old tests are unaffected. Optional experiment: Battleground Hire limit (`bgCap`, 0 = off; the Hire you drop goes to the Wayside, no triggers).
+**New game box defaults.** Winning Treasure 40, TP scale 1, Destination 2000, summoning sickness on, attackers take damage, no instant recovery, mulligan on, Player 2 energy marker on, AI strength Smart. The raw engine defaults differ in places (mulligan and the marker are off) so the old tests are unaffected. Optional experiment: Battleground Hire limit (`bgCap`, 0 = off; the Hire you drop goes to the Wayside, no triggers).
 
 ## 2. Effects engine
 
@@ -60,17 +60,17 @@ All cards are red. Stat rule: a vanilla Hire is cost x 200 + 200 Strength; decen
 
 | Cost | Card | No. | Type | Str | TP | Copies | Notes |
 |---|---|---|---|---|---|---|---|
-| 1 | Cave Goblin | ST01-002 | Hire | 400 | 1 | 2 |
-| 2 | Dynamite Goblin | ST01-003 | Hire | 500 | 1 | 4 |
-| 2 | Lava Bat | ST01-004 | Hire | 500 | 1 | 4 |
-| 3 | Lavalin Mage | ST01-005 | Hire | 700 | 1 | 4 |
-| 4 | Laval Captain | ST01-006 | Hire | 900 | 1 | 4 |
-| 4 | Charhound | ST01-007 | Hire | 800 | 1 | 4 |
-| 4 | Crimson Squire, Karis | ST01-008 | Hire | 900 | 1 | 2 |
-| 4 | Mountain Ogre | ST01-009 | Hire | 900 | 1 | 2 |
-| 5 | Goblin Brute | ST01-010 | Hire | 900 | 2 | 4 |
-| 6 | Crimson Tactician, Salem | ST01-011 | Hire | 1100 | 2 | 2 |
-| 6 | Burgin the Brute | ST01-012 | Hire | 1000 | 2 | 4 |
+| 1 | Cave Goblin | ST01-002 | Hire | 400 | 5 | 2 | errata
+| 2 | Dynamite Goblin | ST01-003 | Hire | 500 | 5 | 4 | errata
+| 2 | Lava Bat | ST01-004 | Hire | 500 | 5 | 4 | errata
+| 3 | Lavalin Mage | ST01-005 | Hire | 700 | 5 | 4 | errata
+| 4 | Laval Captain | ST01-006 | Hire | 900 | 5 | 4 | errata
+| 4 | Charhound | ST01-007 | Hire | 800 | 5 | 4 | errata
+| 4 | Crimson Squire, Karis | ST01-008 | Hire | 900 | 5 | 2 | errata
+| 4 | Mountain Ogre | ST01-009 | Hire | 900 | 5 | 2 | errata
+| 5 | Goblin Brute | ST01-010 | Hire | 900 | 10 | 4 | errata
+| 6 | Crimson Tactician, Salem | ST01-011 | Hire | 1100 | 10 | 2 | errata
+| 6 | Burgin the Brute | ST01-012 | Hire | 1000 | 10 | 4 | errata
 | 1 | Blazing Parry | ST01-013 | Action |  |  | 4 |
 | 2 | Fortification | ST01-014 | Action |  |  | 2 |
 | 3 | Crush the Weak | ST01-015 | Action |  |  | 2 |
@@ -79,115 +79,126 @@ All cards are red. Stat rule: a vanilla Hire is cost x 200 + 200 Strength; decen
 | 2 | Laval Sword | ST01-018 | Equipment |  |  | 2 |
 
 ### Crimson Knight, Mordanis (ST01-001, front)
-Captain, no cost, Descend 5 · Strength 1200 · TP 1 · Trait Human/Knight
+Captain, no cost, Descend 5 · Strength 1200 · TP 5 · Trait Human/Knight
 
 > [Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +200 strength until the end of this turn.
 > [Descend] (5): Flip this card over and play it to your Battleground. Then, you cannot activate [Descend] for the duration of the game.
 
-- Captain, not a Hire: it fights like one but is ignored by anything that targets or counts Hires (see section 1).
+- The Descended Captain is a Hire (from 1 January): anything that targets or counts Hires can choose or count it. If an effect destroys it, or sends it to the Camp, your hand or the bottom of a deck, it goes back to the Captain zone and can never Descend again this game (see section 1).
 - Ability (`capAbility`, hard-coded): Main, Once Per Turn, pay 1 Crystal, choose a Hire in your Battleground: +200 Strength until end of turn (+300 on the Descended side). It counts as a `strength` event, so Mage, Charhound, Castle, Salem and Karis all react to it.
-- Descend (5 Crystals) flips the card and puts it in the Battleground. `rush:false`: the Descended Captain has summoning sickness that turn. Each side has its own once per turn, so front boost, Descend, then back boost is legal in one turn.
+- Descend (5 Crystals) flips the card and puts it in the Battleground. Rush: the Descended Captain has no summoning sickness, so it can attack the turn it Descends (from 1 January). Each side has its own once per turn, so front boost, Descend, then back boost is legal in one turn.
 - TP: both sides score 1 TP (the Descended side was 2 TP; lowered on 15 December because Captains cannot be targeted).
 - Art: printed art in the page.
 
 ### Crimson Knight, Mordanis (ST01-001, Descended side)
-Captain, no cost · Strength 1200 · TP 1 · Trait Human/Knight
+Captain, no cost · Strength 1200 · TP 5 · Trait Human/Knight
 
 > [Main] [Once Per Turn] (1) Choose 1 hire in your Battleground: Give the chosen hire +300 strength until the end of this turn.
 
 - Art: printed art in the page.
 
 ### Cave Goblin (ST01-002)
-Red Hire · cost 1 · Strength 400 · TP 1 (5 Treasure) · Trait Goblin · 2 copies
+Red Hire · cost 1 · Strength 400 · TP 5 (5 Treasure) · Trait Goblin · 2 copies
 
 - Vanilla.
 - Art: printed art in the page.
+- **Errata overlay:** tp 5. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Dynamite Goblin (ST01-003)
-Red Hire · cost 2 · Strength 500 · TP 1 (5 Treasure) · Trait Goblin · 4 copies
+Red Hire · cost 2 · Strength 500 · TP 5 (5 Treasure) · Trait Goblin · 4 copies
 
 > [Optional] [On Recruit] Choose a Destination: Deal 200 damage to the chosen Destination.
 
 - `recruit` trigger, optional, target `{zone:"dest"}`, effect `damage 200`. Effect damage never scores or counts as a breach; damage to a breached Destination restores it to full.
 - AI: recruits it first when it restores its own breached Destination or when the chip makes a breach reachable. Says Yes unless the damage would heal an opposing breached Destination or hit an un-breached own one.
 - Art: printed art in the page.
+- **Errata overlay:** tp 5. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Lava Bat (ST01-004)
-Red Hire · cost 2 · Strength 500 · TP 1 (5 Treasure) · Trait Beast · 4 copies
+Red Hire · cost 2 · Strength 500 · TP 5 (5 Treasure) · Trait Beast · 4 copies
 
 > [Swift] Switch this card to rest mode. Choose up to 1 hire in your Battleground: Give the chosen hire +100 strength until the end of this turn.
 
 - Swift activated ability, cost `restSelf`, target optional (it may pick itself). Cannot be used while Rested. Needs an Effect Window (after an attack, after any recruit, or while a trigger is on the stack).
 - AI: uses it only when the +100 flips a Hire-vs-Hire combat, or to give an unused Charhound +100 (feature `batHound`).
 - Art: printed art in the page.
+- **Errata overlay:** tp 5. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Lavalin Mage (ST01-005)
-Red Hire · cost 3 · Strength 700 · TP 1 (5 Treasure) · Trait Wizard · 4 copies
+Red Hire · cost 3 · Strength 700 · TP 5 (5 Treasure) · Trait Wizard · 4 copies
 
 > [Auto] [Once Per Turn] When this card's strength is increased by one of your card effects: Draw 1 card and discard 1 card.
 
 - `strength` event, role target, who self, once per turn, condition `byYou`: Draw 1 then Discard 1. `discard` asks the controller on resolution (all of it if the hand has n or fewer cards); the AI discards its weakest Hire.
 - Art: printed art in the page.
+- **Errata overlay:** tp 5. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Laval Captain (ST01-006)
-Red Hire · cost 4 · Strength 900 · TP 1 (5 Treasure) · Trait Human · 4 copies
+Red Hire · cost 4 · Strength 900 · TP 5 (5 Treasure) · Trait Human · 4 copies
 
 > [Optional] When your Destination is breached, rest this card: Recover all damage from your destination.
 
 - `breach` event, who ally, optional, cost `restSelf` (checked when the trigger fires, paid when you accept), effect `recover`. The breach has already scored when the prompt appears. Resting is the only limit; it readies at the start of your turn.
 - AI (feature `guard`): keeps an Active Laval Captain at home rather than attacking when the opponent could take its Destination to 0 next turn. A winning line overrides it.
 - Art: printed art in the page.
+- **Errata overlay:** tp 5. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Charhound (ST01-007)
-Red Hire · cost 4 · Strength 800 · TP 1 (5 Treasure) · Trait Beast · 4 copies
+Red Hire · cost 4 · Strength 800 · TP 5 (5 Treasure) · Trait Beast · 4 copies
 
 > [Auto] [Once Per Turn] When this card’s strength is increased by your card’s effect, choose up to 1 hire in your opponent’s Battleground with 700 or less strength: Destroy the chosen hire.
 
 - Once Per Turn is marked used whenever the trigger fires, even with no legal target ("up to 1" includes 0). One optional target slot, `str.max 700`, Active or Rested.
 - AI: counts a +Strength boost aimed at an unused Charhound as a kill of the best opposing Hire with 700 or less Strength (`houndPump`, `batHound`).
 - Art: printed art in the page.
+- **Errata overlay:** tp 5. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Crimson Squire, Karis (ST01-008)
-Red Hire · cost 4 · Strength 900 · TP 1 (5 Treasure) · Trait Human/Knight · 2 copies
+Red Hire · cost 4 · Strength 900 · TP 5 (5 Treasure) · Trait Human/Knight · 2 copies
 
 > [Auto] When your card's strength is increased by your "Mordanis" Captain's effect: This card gains +200 strength until the end of this turn.
 
 - Triggers on the `strength` event when the target is one of your cards and the source is your Mordanis (condition `evSrc`). It also reacts when Mordanis boosts Karis himself (900 + 200 + 200). No once-per-turn limit; two Karis both trigger and you order them.
 - Art: printed art in the page.
+- **Errata overlay:** tp 5. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Mountain Ogre (ST01-009)
-Red Hire · cost 4 · Strength 900 · TP 1 (5 Treasure) · Trait Ogre · keyword blocker · 2 copies
+Red Hire · cost 4 · Strength 900 · TP 5 (5 Treasure) · Trait Ogre · keyword blocker · 2 copies
 
 > [Optional] [On Block]: This hire gets +200 strength until the end of this turn.
 
 - [Blocker]: an Active Blocker may block a Destination attack or a Hire attack (never the attacked Hire itself). It Rests when it blocks. `block` event, optional, +200 to itself before block damage.
 - AI defender: blocks when the Blocker (counting the bonus) survives and the target would die, when it would kill the attacker, or when not blocking loses the Destination or the game.
 - Art: printed art in the page.
+- **Errata overlay:** tp 5. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Goblin Brute (ST01-010)
-Red Hire · cost 5 · Strength 900 · TP 2 (10 Treasure) · Trait Goblin · 4 copies
+Red Hire · cost 5 · Strength 900 · TP 10 (10 Treasure) · Trait Goblin · 4 copies
 
 > [Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with 900 or less strength: Destroy the chosen hire.
 
 - `recruit` trigger, optional, target `{owner:"opp", zone:"bg", type:"hire", str:{max:900}}`, Active or Rested. Checked against current Strength including bonuses. No legal target means the trigger never goes on the stack. AI says Yes and takes the strongest legal Hire.
 - Art: printed art in the page.
+- **Errata overlay:** tp 10. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Crimson Tactician, Salem (ST01-011)
-Red Hire · cost 6 · Strength 1100 · TP 2 (10 Treasure) · Trait Human · 2 copies
+Red Hire · cost 6 · Strength 1100 · TP 10 (10 Treasure) · Trait Human · 2 copies
 
 > [Optional] When your card's strength is increased by your card's effect, choose 1 hire in your opponent's Battleground: Give the chosen hire -300 strength until the end of this turn.
 
 - `strength` event, role target, who ally, condition `byYou`, optional, not once per turn: every +Strength from one of your effects asks again. -300 Strength until end of turn; a Hire at or below 0 is destroyed by the state check. AI prefers a Hire the -300 destroys, else the strongest.
 - Art: printed art in the page.
+- **Errata overlay:** tp 10. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Burgin the Brute (ST01-012)
-Red Hire · cost 6 · Strength 1000 · TP 2 (10 Treasure) · Trait Human/Knight · Armor 200 · 4 copies
+Red Hire · cost 6 · Strength 1000 · TP 10 (10 Treasure) · Trait Human/Knight · Armor 200 · 4 copies
 
 > [Optional] [On Attack] Choose 1 hire in your Battleground: Give the chosen hire +100 strength until the end of this turn.
 
 - [Armor X]: this Hire takes X less combat damage (attacking, attacked or blocking). It never reduces effect damage and does not apply to Destinations. Stored as `c.armor`.
 - `attack` trigger, optional, may choose itself; Captains cannot be chosen.
 - Art: printed art in the page.
+- **Errata overlay:** tp 10. The rules are already changed in the engine; the overlay draws the new values over the old picture until new art replaces it (delete the line in `src/errata.js`).
 
 ### Blazing Parry (ST01-013)
 Red Action · cost 1 · timing counter · 4 copies
@@ -281,8 +292,8 @@ Headless tools in `tools/`: `match.js N seed A B` (AIs std, aggro, smart, s2:K:m
 
 The blue deck is a **placeholder deck** with the real Captain only. Falwyn is `ST03-001` (blue is the third starter deck, numbered like `ST01-001` Mordanis and `ST02-001` Ciradyn; he was `PH-FALWYN` on 28 December) and the Destination is `PH-DEST-BLUE`. Snapping Sea Turtle (`ST03-002`: blue Sea Creature Hire, cost 1, Strength 400, 1 TP, no text; 2 copies like Cave Goblin and Cloud Hatchling) is the first real blue Hire. Trident Cadet (`ST03-003`: blue Human/Knight Hire, cost 1, Strength 300, 1 TP, 4 copies; "[Optional] [On Recruit] Choose 1 hire in your opponent's Battleground with a cost of 2 or less: Send the chosen hire to its owner's camp. At the beginning of your next Ready Phase, return the hire to its owner's Battleground."; op camp, same return as Falwyn: Active, no summoning sickness, no On Recruit; the AI says no when the only legal Hire is Rested, since it would come back untapped). Coral Snake (`ST03-004`: blue Sea Creature Hire, cost 2, Strength 500, 1 TP, 4 copies; "[Auto] When this card moves from your Camp to your Battleground: Draw 1 card, then place 1 card from your hand on the bottom of your deck."; event fromCamp, op bottom; it fires when it returns from the Camp, whoever sent it there, not when it is recruited). Submerge (`PH-SUBMERGE`, number still to come: blue Action, cost 4, 2 copies; "[Main] Choose 1 hire in your opponent's Battleground: Send the chosen hire to its owner's camp."; op camp with stay: no return, so it is hard removal that leaves the Hire in the Camp; any Hire, Active or Rested, any cost; opponent only, since sending your own Hire away with no way back would only be a misplay). Dual removal (`PH-DUAL`, name and number still to come: blue Action, cost 5, 2 copies, pairs with Lava Slide and Giant Thunderstorm; "[Main] Choose up to 2 hires with a cost of 5 or less in your opponent's Battleground: Send the first chosen hire to its owner's camp and place the second chosen hire on the bottom of its owner's deck."; ops camp (stay) and deckBottom; Active or Rested targets; one target goes to the Camp). Bluestream Cadet, Pelagos (`ST03-010`: blue Human/Knight Hire, cost 4, Strength 900, 1 TP, 2 copies; "[Auto] When this card enters your Battleground: Choose 1 - Draw 1 card, then discard 1 card. - Switch this card to active mode."; new event enter, fired when a Hire is recruited, Priority recruited or returns from the Camp; new modal prompt "Choose 1"; the second option only does something if the card is Rested, and a Hire enters Active today, so the AI picks it only then). Renshar, Falwyn's Vanguard (`ST03-012`: blue Human/Knight Hire, cost 6, Strength 1100, 2 TP, 2 copies; "[Optional] At the end of this card's attack, choose 1 hire in your Camp with a cost of 5 or less: Exchange the positions of this card and the chosen card. At the start of your next Ready Phase, return this card to your Battleground."; new event attackEnd (after any attack on a Hire or the Destination, blocked or not) and op exchange: the chosen Hire takes Renshar's place from the Camp (only the positions are swapped: each card keeps its own Rested or Active state, so a Rested Camp Hire stays Rested and Renshar stays Rested in the Camp) (so the Snake and Pelagos trigger, On Recruit does not), and Renshar goes to the Camp with the same return as Falwyn's). Tricky Current (`ST03-014`: blue Action, cost 3, 4 copies; "[Main] Choose 1 of your hires: Move the chosen hire from your Camp to your Battleground or your Battleground to your Camp."; op moveCamp; no return tag, so a Hire sent to the Camp stays there until moved back; a Hire moved in is not summoning sick, keeps its Rested state and triggers the Snake and Pelagos but not On Recruit; the AI only uses it to bring a parked Camp Hire in, never to send one out). The other 28 cards are the placeholder Hires 2 to 8 (copies 4, 4, 4, 6, 4, 3, 3). The real blue cards from the earlier ruleset are not in the game yet; the ones needing Push, Camp Hires or the Movement Phase wait on those rules.
 
-**Falwyn, Marine Knight** (Captain, Human/Knight, cost 6, Strength 1200, 1 TP, Descend 5 like Mordanis and Ciradyn; rush false, so he has summoning sickness after Descending). Hard-coded in `capAbility` as `fx: 'send'`.
-- Front: [Main] [Once Per Turn] (1) Choose 1 Hire with a cost of 3 or less (either player's, in a Battleground; a Captain is not a Hire): send it to its owner's Camp. During your next Ready step, return that Hire to its owner's Battleground.
+**Falwyn, Marine Knight** (Captain, Human/Knight, cost 6, Strength 1200, 1 TP, Descend 5 like Mordanis and Ciradyn; Rush, so he can attack the turn he Descends). Hard-coded in `capAbility` as `fx: 'send'`.
+- Front: [Main] [Once Per Turn] (1) Choose 1 Hire with a cost of 3 or less (either player's, in a Battleground): send it to its owner's Camp. During your next Ready step, return that Hire to its owner's Battleground.
 - Descended side: the same, and a returning Hire of yours gets +100 Strength until the end of that turn (it counts as a card effect raising Strength, so it fires Lavalin Mage, Charhound and the Castle). The side is checked when the Hire returns, so a Falwyn who is no longer on the field gives no bonus.
 - The return is Active with no summoning sickness. Sending your own Hire after it attacked takes it out of reach for the opponent's turn (only Rested Hires can be attacked or Severed); it comes back ready to attack. Pushing an opposing Hire removes a Blocker for your turn and its attack on their next turn.
 - AI: before attacking it tries each opposing Hire with cost 3 or less on a copy and keeps the best re-scored plan; at the end of its turn, with a spare Crystal, it sends its strongest Rested cost-3-or-less Hire out of reach.
@@ -306,6 +317,9 @@ The blue deck is a **placeholder deck** with the real Captain only. Falwyn is `S
 - 29 Dec: blue dual removal (PH-DUAL, cost 5, 2 copies): first chosen Hire to the Camp, second to the bottom of its owner's deck; new op deckBottom.
 - 29 Dec: Bluestream Cadet, Pelagos (ST03-010, 2 copies): new event enter and a Choose 1 prompt.
 - 30 Dec: going to the Camp or the bottom of a deck now also removes temporary statuses (freeze, no combat damage, keywords), not just damage and Strength bonuses.
+- 1 Jan: card TP is now printed 5 or 10 (it was 1 or 2 with a TP scale of 5); the TP scale default is 1, scoring and the goal of 40 are unchanged, and the errata overlay draws 5/10 on every card with art.
+- 1 Jan: the Descended Captain is a Hire for targeting and counting (an effect that removes it sends it back to the Captain zone, Descend locked), and it has Rush again: no summoning sickness the turn it Descends.
+- 1 Jan: Block needs a chosen Blocker (disabled button, auto-select of a single Blocker); the Swift prompt is per player with Auto/Off/On.
 - 31 Dec: Tricky Current (ST03-014, 4 copies, blue Action cost 3): new op moveCamp.
 - 30 Dec: Renshar, Falwyn's Vanguard (ST03-012, 2 copies): new event attackEnd and op exchange.
 - 28 Dec: blue started. Falwyn (Captain, first PH-FALWYN, ST03-001 from 29 Dec) and the first Hire-in-the-Camp rule (send, return at your next Ready step). The deck is placeholders until the real cards get numbers.

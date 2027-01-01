@@ -175,7 +175,7 @@ function runTests() {
   ok(
     '17 TP = TP scale x ceiling(cost/4); defaults threshold 40, TP scale 5, Destination 2000; Mordanis 50-card deck plus a Captain; Player 1 starts with both Crystals Rested',
     s.cfg.threshold === 40 &&
-      s.cfg.tpScale === 5 &&
+      s.cfg.tpScale === 1 &&
       s.players[0].dest.max === 2000 &&
       hr.filter(c => c.type === 'hire').every(c => c.tp === 5 * Math.ceil(c.cost / 4)) &&
       s.players[0].deck.length + s.players[0].hand.length === 50 &&
@@ -203,14 +203,14 @@ function runTests() {
     dd &&
     dd.flipped &&
     dd.str === 1200 &&
-    dd.tp === 2 &&
+    dd.tp === 10 &&
     !dd.rested &&
     s.players[0].capz.length === 0 &&
     s.players[0].keep.filter(c => c.rested).length === 5;
   const b3 = th(() => GQ.act(s, { t: 'capAbility', id: dd.id, target: dd.id }));
   s.players[1].dest.cur = 1200;
   s = GQ.act(s, { t: 'attackDest', id: dd.id });
-  const atkd = s.players[1].dest.cur === 0 && s.players[0].treasure === 2;
+  const atkd = s.players[1].dest.cur === 0 && s.players[0].treasure === 10;
   s = GQ.act(s, { t: 'end' });
   const g1 = put(s, 1, 'bg', 1400, 0, { rec: -1 });
   s = GQ.act(s, { t: 'beginMain' });
@@ -224,8 +224,8 @@ function runTests() {
   s = GQ.act(s, { t: 'end' });
   s = GQ.act(s, { t: 'beginMain' });
   ok(
-    '18 Captain: +200 tap 1 once/turn, expires at End; its ability cannot target the Captain itself (a Captain is not a Hire); Descend taps 5 -> 1200/1TP, attacks now; leaving field returns it and locks Descend',
-    b1 && once && exp && desc && b3 && atkd && back && th(() => GQ.act(s, { t: 'descend' }))
+    '18 Captain: +200 tap 1 once/turn, expires at End; its ability can target the Descended Captain itself (it is a Hire now); Descend taps 5 -> 1200/1TP, attacks now; leaving field returns it and locks Descend',
+    b1 && once && exp && desc && !b3 && atkd && back && th(() => GQ.act(s, { t: 'descend' }))
   );
   {
     const mkd = () => {
@@ -385,27 +385,27 @@ function runTests() {
     let x = GQ.blank({ startCrystals: 6, threshold: 99, destMax: 1800, tpScale: 1 });
     x.phase = 'main';
     x.players[1].dest.cur = 1000;
-    const A = put(x, 0, 'bg', 1200, 2, { cost: 5, tp: 2, rec: -1 }),
-      B = put(x, 0, 'bg', 600, 1, { cost: 3, tp: 1, rec: -1 });
+    const A = put(x, 0, 'bg', 1200, 10, { cost: 5, tp: 10, rec: -1 }),
+      B = put(x, 0, 'bg', 600, 5, { cost: 3, tp: 5, rec: -1 });
     const a1 = GQ.ai(x, 0);
     let y = GQ.act(x, a1);
     const a2 = GQ.ai(y, 0);
     y = GQ.act(y, a2);
     ok(
-      '29 AI sequences Destination attacks for the most TP: breaches with the big Hire first, then the follow-up scores at 0 (3 TP, not 2)',
+      '29 AI sequences Destination attacks for the most TP: breaches with the big Hire first, then the follow-up scores at 0 (15 Treasure, not 10)',
       a1.t === 'attackDest' &&
         a1.id === A.id &&
         a2.t === 'attackDest' &&
         a2.id === B.id &&
-        y.players[0].treasure === 3
+        y.players[0].treasure === 15
     );
   }
   {
     let x = GQ.blank({ startCrystals: 6, threshold: 99, destMax: 1800, tpScale: 1 });
     x.phase = 'main';
     x.players[1].dest.cur = 900;
-    const H = put(x, 0, 'bg', 1000, 1, { cost: 4, tp: 1, rec: -1 }),
-      E = put(x, 1, 'bg', 1600, 2, { cost: 7, tp: 2, rec: -1 }),
+    const H = put(x, 0, 'bg', 1000, 5, { cost: 4, tp: 5, rec: -1 }),
+      E = put(x, 1, 'bg', 1600, 10, { cost: 7, tp: 10, rec: -1 }),
       ac = GQ.mk(x, 0, 'Destroy One Hire', 5, 0, 'action', 0);
     x.players[0].hand.push(ac);
     const a1 = GQ.ai(x, 0);
@@ -987,8 +987,8 @@ function runTests() {
     z.players[0].hand.push(S2);
     const lg2 = GQ.legalIds(z, 0, S2.id, { owner: 'opp', zone: 'bg', type: 'hire' });
     ok(
-      '50 A Descended Captain is not a Hire: it fights normally but cannot be chosen by Ciradyn, Actions, or effects that target Hires',
-      e1 === 1 && e2 === 1 && lg2.includes(Hn.id) && !lg2.includes(cz.id)
+      '50 A Descended Captain is a Hire: it fights normally and can be chosen by Actions and effects that target Hires (Ciradyn still only targets an opposing Rested Hire, so his own Captain is refused)',
+      e1 === 1 && e2 === 0 && lg2.includes(Hn.id) && lg2.includes(cz.id)
     );
   }
   {
@@ -1126,7 +1126,7 @@ function runTests() {
         '54 Radiant Fox (cost 2, Str 300, 1 TP): [On Recruit] is optional and may Priority recruit (no cost paid) another cost-2 Hire (not Radiant Fox) from hand; a cost-3 Hire is refused',
         e.cost === 2 &&
           e.str === 300 &&
-          e.tp === 1 &&
+          e.tp === 5 &&
           opt &&
           lg.length === 1 &&
           lg[0] === T2.id &&
@@ -1161,10 +1161,10 @@ function runTests() {
     ok(
       '56 Flatten TP: off by default (some Hires score 2 TP); on, every Hire and Captain of both decks scores exactly 1 TP and Actions are untouched',
       GQ.DEF.flatTp === false &&
-        hs(off).some(c => c.tp === 2) &&
+        hs(off).some(c => c.tp === 10) &&
         hs(on).length > 0 &&
-        hs(on).every(c => c.tp === 1) &&
-        hs(onC).every(c => c.tp === 1) &&
+        hs(on).every(c => c.tp === 5) &&
+        hs(onC).every(c => c.tp === 5) &&
         all(on)
           .filter(c => c.type === 'action')
           .every(c => c.tp === all(off).find(d => d.name === c.name).tp)
@@ -1186,8 +1186,8 @@ function runTests() {
       return g.players[0].treasure;
     };
     ok(
-      '56b Flatten TP: an unblocked breach by a cost-6 Hire (Burgin) scores 1 TP with Flatten on and 2 TP with it off',
-      run(true) === 1 && run(false) === 2
+      '56b Flatten TP: an unblocked breach by a cost-6 Hire (Burgin) scores 5 with Flatten on and 10 with it off',
+      run(true) === 5 && run(false) === 10
     );
   }
   {
@@ -1295,15 +1295,15 @@ function runTests() {
           .map(c => c.name + '|' + c.cost + '|' + c.str + '|' + c.tp * k)
           .sort()
           .join(),
-      sameShape = sig(a1, 5) === sig(a5, 1);
+      sameShape = sig(a1, 1) === sig(a5, 1);
     ok(
-      '58 TP scale: default 5 multiplies every Hire and Captain TP (1/2 TP become 5/10, Captain 2 -> 10), leaves cost and Strength alone; scale 1 restores the old values; Flatten TP gives exactly one scale unit',
-      GQ.DEF.tpScale === 5 &&
+      '58 TP scale: default 1 keeps the card TP as printed (5 or 10, Captain 10 on the back), leaves cost and Strength alone; a scale of 3 multiplies them; Flatten TP gives every Hire exactly 5',
+      GQ.DEF.tpScale === 1 &&
         sameShape &&
         hs(a5).every(c => c.tp % 5 === 0) &&
         hs(a5).some(c => c.tp === 10) &&
         hs(f5).every(c => c.tp === 5) &&
-        hs(c3).every(c => c.tp % 3 === 0)
+        hs(c3).every(c => c.tp % 15 === 0)
     );
     const so = GQ.blank({ startCrystals: 0, threshold: 60, tpScale: 5, destMax: 1000 });
     so.phase = 'main';
@@ -1407,7 +1407,7 @@ function runTests() {
           c =>
             c.cost === 1 &&
             c.str === 400 &&
-            c.tp === 1 &&
+            c.tp === 5 &&
             c.tribe === 'Goblin' &&
             c.no === 'ST01-002' &&
             c.col === 'red' &&
@@ -1432,10 +1432,10 @@ function runTests() {
     };
     let g = mk2();
     const capM = g.players[0].capz[0];
-    const cm = capM.cn === 'Mordanis' && capM.rush === false;
+    const cm = capM.cn === 'Mordanis' && capM.rush === true;
     g = GQ.act(g, { t: 'descend' });
     const dM = g.players[0].bg.find(c => c.cap);
-    const sick = th(() => GQ.act(g, { t: 'attackDest', id: dM.id }));
+    const sick = !th(() => GQ.act(g, { t: 'attackDest', id: dM.id }));
     let g2 = g;
     g2 = GQ.act(g2, { t: 'end' });
     g2 = GQ.act(g2, { t: 'end' });
@@ -1447,7 +1447,7 @@ function runTests() {
     }
     const nextOk = g2.players[1].dest.cur < 1600;
     ok(
-      '61 Mordanis has no Rush: the Descended Captain has summoning sickness the turn it Descends (cannot attack the Destination), and can attack on the next turn; the front text no longer mentions Rush',
+      '61 Mordanis has Rush again: the Descended Captain has no summoning sickness the turn it Descends (it can attack the Destination at once), and can attack on the next turn too; the front text does not list a Rush keyword',
       cm &&
         dM &&
         sick &&
@@ -1465,8 +1465,8 @@ function runTests() {
     h = GQ.act(h, { t: 'descend' });
     const dC = h.players[0].bg.find(c => c.cap);
     ok(
-      '61b Ciradyn is like Mordanis: no Rush, so the Descended side has summoning sickness the turn it Descends',
-      dC && dC.rush === false && dC.rec !== -1
+      '61b Ciradyn is like Mordanis: Rush, so the Descended side can attack the turn it Descends',
+      dC && dC.rush === true && dC.rec === -1
     );
   }
   {
@@ -1938,7 +1938,7 @@ function runTests() {
           !!c &&
             c.cost === 3 &&
             c.str === 700 &&
-            c.tp === 1 &&
+            c.tp === 5 &&
             c.tribe === 'Wizard' &&
             c.no === 'ST01-005' &&
             c.n === 4 &&
@@ -2079,7 +2079,7 @@ function runTests() {
           !!LD &&
             LD.cost === 4 &&
             LD.str === 900 &&
-            LD.tp === 1 &&
+            LD.tp === 5 &&
             LD.tribe === 'Human' &&
             LD.no === 'ST01-006' &&
             LD.n === 4 &&
@@ -2288,7 +2288,7 @@ function runTests() {
           !!CD &&
             CD.cost === 4 &&
             CD.str === 800 &&
-            CD.tp === 1 &&
+            CD.tp === 5 &&
             CD.tribe === 'Beast' &&
             CD.no === 'ST01-007' &&
             CD.n === 4 &&
@@ -2487,7 +2487,7 @@ function runTests() {
           !!KD &&
             KD.cost === 4 &&
             KD.str === 900 &&
-            KD.tp === 1 &&
+            KD.tp === 5 &&
             KD.tribe === 'Human/Knight' &&
             KD.no === 'ST01-008' &&
             KD.n === 2 &&
@@ -2595,7 +2595,7 @@ function runTests() {
           !!OD &&
             OD.cost === 4 &&
             OD.str === 900 &&
-            OD.tp === 1 &&
+            OD.tp === 5 &&
             OD.tribe === 'Ogre' &&
             OD.no === 'ST01-009' &&
             OD.n === 2 &&
@@ -3437,8 +3437,8 @@ function runTests() {
           thrown = true;
         }
         ok(
-          '76b2 Blazing Parry cannot protect a Captain, even Descended in the Battleground (a Captain is not a Hire for card effects): not offered, playing it is refused',
-          !GQ.legalResp(y, 1).some(r => r.id === P.id) && thrown
+          '76b2 Blazing Parry can protect a Descended Captain like any Hire (it is a Hire for card effects): it is offered and playing it works',
+          GQ.legalResp(y, 1).some(r => r.id === P.id) && !thrown
         );
       }
       {
@@ -3607,7 +3607,7 @@ function runTests() {
           !!SD &&
             SD.cost === 6 &&
             SD.str === 1100 &&
-            SD.tp === 2 &&
+            SD.tp === 10 &&
             SD.tribe === 'Human' &&
             SD.no === 'ST01-011' &&
             SD.n === 2 &&
@@ -3729,7 +3729,7 @@ function runTests() {
           e &&
             e.cost === 5 &&
             e.str === 900 &&
-            e.tp === 2 &&
+            e.tp === 10 &&
             e.tribe === 'Goblin' &&
             e.n === 4 &&
             GQ.DEF.decks.mordanis.some(d => d.no === 'ST01-015')
@@ -3991,7 +3991,7 @@ function runTests() {
             c =>
               c.cost === 2 &&
               c.str === 500 &&
-              c.tp === 1 &&
+              c.tp === 5 &&
               c.tribe === 'Goblin' &&
               c.no === 'ST01-003' &&
               c.col === 'red' &&
@@ -4471,7 +4471,7 @@ function runTests() {
       cap = g.players[0].capz[0];
     ok(
       '98a The Descended Mordanis is worth 1 TP (5 Treasure at the default scale, where Salem and Burgin give 10); his Strength is still 1200',
-      GQ.CARD['ST01-001'].tp === 1 && cap.tp === 5 && cap.str === 1200
+      GQ.CARD['ST01-001'].tp === 5 && cap.tp === 5 && cap.str === 1200
     );
   }
   /* 99: the rollout search AI plays only legal moves and finishes a game */
@@ -4512,7 +4512,7 @@ function runTests() {
       '101 Ciradyn deck: Cloud Hatchling (ST02-002, yellow Beast, cost 1, 400 Strength, 1 TP, no text) replaces the placeholder cost-1 Hire (2 copies, matches Cave Goblin); both Ciradyn sides are named Gale Knight, Ciradyn and the back text says "Until the end of this turn"',
       ch.cost === 1 &&
         ch.str === 400 &&
-        ch.tp === 1 &&
+        ch.tp === 5 &&
         ch.tribe === 'Beast' &&
         ch.col === 'yellow' &&
         !ch.text &&
@@ -4561,7 +4561,7 @@ function runTests() {
       e.cost === 1 &&
         e.str === 300 &&
         e.tribe === 'Human' &&
-        e.tp === 1 &&
+        e.tp === 5 &&
         e.n === 4 &&
         pick &&
         pick.id === E1.id &&
@@ -4796,7 +4796,7 @@ function runTests() {
     ok(
       '107 Skylight Chariot (ST02-007, yellow Knight Hire, cost 4, 800 Strength, 1 TP, 2 copies): its [Optional] [On Attack] rests an enemy Blocker, so the Destination attack is not blocked and the Blocker takes no damage',
       CH.no === 'ST02-007' &&
-        CH.tp === 1 &&
+        CH.tp === 5 &&
         CH.str === 800 &&
         /Rest the chosen hire/.test(CH.ab[0].text) &&
         !!kk &&
@@ -4842,7 +4842,7 @@ function runTests() {
         KL.tribe === 'Dragon' &&
         KL.cost === 2 &&
         KL.str === 500 &&
-        KL.tp === 1 &&
+        KL.tp === 5 &&
         KL.n === 4 &&
         !KL.ab[0].once &&
         KL.ab[0].optional
@@ -4979,7 +4979,7 @@ function runTests() {
         RC.tribe === 'Beast' &&
         RC.cost === 2 &&
         RC.str === 400 &&
-        RC.tp === 1 &&
+        RC.tp === 5 &&
         RC.n === 4 &&
         /rested hire with a cost of 5 or less/.test(RC.ab[0].text) &&
         RC.ab[0].targets.t1.is === 'rested'
@@ -5061,7 +5061,7 @@ function runTests() {
         SD.tribe === 'Dragon' &&
         SD.cost === 4 &&
         SD.str === 900 &&
-        SD.tp === 1 &&
+        SD.tp === 5 &&
         SD.n === 2 &&
         SD.ab[0].on === 'battleEnd' &&
         SD.ab[0].optional
@@ -5173,7 +5173,7 @@ function runTests() {
         SK.tribe === 'Knight' &&
         SK.cost === 5 &&
         SK.str === 900 &&
-        SK.tp === 2 &&
+        SK.tp === 10 &&
         SK.n === 4 &&
         SK.ab[0].on === 'recruit' &&
         SK.ab[0].optional
@@ -5257,7 +5257,7 @@ function runTests() {
         SM.tribe === 'Knight/Human' &&
         SM.cost === 6 &&
         SM.str === 1100 &&
-        SM.tp === 2 &&
+        SM.tp === 10 &&
         SM.n === 2 &&
         SM.ab[0].kind === 'activated' &&
         SM.ab[0].timing === 'swift' &&
@@ -5471,7 +5471,7 @@ function runTests() {
       CO.no === 'ST02-010' &&
         CO.cost === 5 &&
         CO.str === 1000 &&
-        CO.tp === 2 &&
+        CO.tp === 10 &&
         CO.tribe === 'Giant/Thunder' &&
         CO.kw.includes('blocker') &&
         CO.n === 2 &&
@@ -5549,7 +5549,7 @@ function runTests() {
       WG.no === 'ST02-011' &&
         WG.cost === 6 &&
         WG.str === 1200 &&
-        WG.tp === 2 &&
+        WG.tp === 10 &&
         WG.tribe === 'Human' &&
         WG.n === 4 &&
         WG.col === 'yellow'
@@ -6385,7 +6385,7 @@ function runTests() {
         T.type === 'hire' &&
         T.cost === 1 &&
         T.str === 400 &&
-        T.tp === 1 &&
+        T.tp === 5 &&
         T.tribe === 'Sea Creature' &&
         !T.text &&
         !(T.ab && T.ab.length) &&
@@ -6438,7 +6438,7 @@ function runTests() {
       C &&
         C.cost === 1 &&
         C.str === 300 &&
-        C.tp === 1 &&
+        C.tp === 5 &&
         C.tribe === 'Human/Knight' &&
         E.n === 4 &&
         C.ab[0].text.startsWith('[Optional] [On Recruit] Choose 1 hire in your opponent') &&
@@ -6517,7 +6517,7 @@ function runTests() {
       S &&
         S.cost === 2 &&
         S.str === 500 &&
-        S.tp === 1 &&
+        S.tp === 5 &&
         S.tribe === 'Sea Creature' &&
         E.n === 4 &&
         S.ab[0].text.startsWith(
@@ -6793,7 +6793,7 @@ function runTests() {
       E &&
         GQ.CARD['ST03-010'].cost === 4 &&
         GQ.CARD['ST03-010'].str === 900 &&
-        GQ.CARD['ST03-010'].tp === 1 &&
+        GQ.CARD['ST03-010'].tp === 5 &&
         E.n === 2 &&
         GQ.CARD['ST03-010'].tribe === 'Human/Knight' &&
         GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50
@@ -6903,7 +6903,7 @@ function runTests() {
       E &&
         GQ.CARD['ST03-012'].cost === 6 &&
         GQ.CARD['ST03-012'].str === 1100 &&
-        GQ.CARD['ST03-012'].tp === 2 &&
+        GQ.CARD['ST03-012'].tp === 10 &&
         E.n === 2 &&
         GQ.CARD['ST03-012'].ab[0].text.startsWith("[Optional] At the end of this card's attack") &&
         GQ.DEF.decks.falwyn.filter(e => !GQ.CARD[e.no].cap).reduce((a, e) => a + e.n, 0) === 50

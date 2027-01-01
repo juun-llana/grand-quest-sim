@@ -11,40 +11,56 @@
 // When the new image arrives, put it in art-data.js and DELETE that card's line: nothing else is needed.
 // Players can switch every patch off under Menu > Display > Errata overlay to see the original images.
 const ERRATA = {
-  'ST02-003': { str: 300 }, // Quickstep Scout: printed 400, errata 300
+  'ST02-003': { str: 300, tp: 5 }, // Quickstep Scout: printed 400, errata 300
+  'ST01-002': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST01-003': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST01-012': { tp: 10 }, // TP now printed as 10 on the card (was 2)
+  'ST01-005': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST01-006': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST01-007': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST01-008': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST01-009': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST01-010': { tp: 10 }, // TP now printed as 10 on the card (was 2)
+  'ST01-011': { tp: 10 }, // TP now printed as 10 on the card (was 2)
+  'ST01-004': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST02-002': { tp: 5 }, // TP now printed as 5 on the card (was 1)
+  'ST02-004': { tp: 5 }, // TP now printed as 5 on the card (was 1)
   'ST01-017': { cost: 2 }, // Lavalin Castle: printed 3, errata 2
   // Ciradyn (yellow) art arrived with older numbers and wording; these lines bring each picture to the current card.
   'ST02-005': {
+    tp: 5,
     text: '[Optional] [On Rest] When your cards\u2019 effects switch this hire to rest mode (including as a cost), choose 1 yellow hire in your Battleground: The chosen hire gets +200 strength until the end of this turn.',
   }, // Klaudrake: new On Rest text
   'ST02-006': {
     cost: 2,
     str: 400,
-    tp: 1,
+    tp: 5,
     text: '[Optional] [On Rest] When your cards\u2019 effects switch this hire to rest mode (including as a cost), choose 1 rested hire with a cost of 5 or less in your opponent\u2019s Battleground: The chosen hire does not switch to active mode during your opponent\u2019s next Ready Phase.',
   }, // Thunder Roc: printed 3 / 700 / 2 TP, errata 2 / 400 / 1 TP
-  'ST02-007': { tp: 1 }, // Skylight Chariot: printed 2 TP, errata 1
+  'ST02-007': { tp: 5 }, // Skylight Chariot: printed 2 TP, errata 5
   'ST02-008': {
-    tp: 1,
+    tp: 5,
     text: '[Optional] [Once Per Turn] At the end of the battle that this card attacked a hire, rest a hire with a cost of 2 in your Battleground: Switch this card to active mode.',
   }, // Skyfall Dragon: printed 2 TP, errata 1 TP and new text
   'ST02-009': {
     str: 900,
-    tp: 2,
+    tp: 10,
     text: '[Optional] [On Recruit] Choose 1 rested hire with a cost of 5 or less in your opponent\u2019s Battleground: Destroy the chosen hire.',
   }, // Sunblade Knight: printed 1000 / 3 TP / cost 3 or less, errata 900 / 2 TP / cost 5 or less
   'ST02-010': {
     str: 1000,
+    tp: 10,
     text: "[Permanent] [Opponent's Turn] If there are 2 or more rested hires in your opponent's Battleground, this card has +200 strength.",
   }, // Stratos Colossus: printed 1200 and +100, errata 1000 and +200
   'ST02-011': {
     cost: 6,
     str: 1200,
+    tp: 10,
     text: "[Permanent] During your turn, this card has +100 strength for each rested card on your opponent's field.",
   }, // Stratos Winguard: printed 4 / 1000, errata 6 / 1200 and your turn only
   'ST02-012': {
     str: 1100,
-    tp: 2,
+    tp: 10,
     text: '[Swift] [Once Per Turn] During a battle, if there is 1 or more rest mode hire in your opponent\u2019s battleground, rest 1 hire in your Battleground with a cost of 2. Choose up to 1 hire in your opponent\u2019s Battleground: Switch the chosen hire to rest mode. Then, if it is your turn, draw 1 card.',
   }, // Stormlance Cavalier, Simeon: printed 1200 / 3 TP, errata 1100 / 2 TP and new text
   'ST02-013': { name: 'Defend the Weak' }, // printed as Stratos Shield

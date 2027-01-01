@@ -551,7 +551,7 @@ function setupDlg() {
  <div class="supanel" data-supanel="rules" ${tab === 'rules' ? '' : 'hidden'}>
   <fieldset><legend>Winning and pacing</legend>
    ${num('su-th', 'Winning Treasure', u.th, 1, 999, 1, 'In TP scale units. Reaching it wins at the start of your next turn.')}
-   ${num('su-sc', 'TP scale', u.sc, 1, 100, 1, 'Each Treasure circle is worth this many points (5: a 2 TP Hire scores 10, goal 40 = 8 circles).')}
+   ${num('su-sc', 'TP scale', u.sc, 1, 100, 1, 'Multiplies every card\u2019s TP (1 = as printed: a 10 TP Hire scores 10, goal 40 = 8 circles of 5).')}
    ${num('su-dm', 'Destination health', u.dm, 100, 9999, 50, 'Each Destination starts at this Strength.')}
    ${num('su-pt', 'Player 2 starting Treasure', u.pt, 0, 998, 1, 'Helps balance the first-player advantage (0 = off).')}
    <label class="nf" for="su-cry"><span>Starting basic Crystals</span><select id="su-cry" aria-describedby="su-cry-h">${[0, 1, 2].map(n => `<option value="${n}" ${+u.cry === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span id="su-cry-h" class="hint">With 1 or more, Player 1 starts with all of theirs Rested.</span>

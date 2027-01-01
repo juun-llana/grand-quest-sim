@@ -60,7 +60,7 @@ function side(i, pos) {
   const capn = ((S.cfg.decks[p.dk] || []).find(e => e.cap) || { name: 'Captain' }).name,
     thr = S.cfg.threshold,
     on = S.cur === i && S.winner === null && S.phase !== 'mull';
-  const sc = S.cfg.tpScale || 1,
+  const sc = (S.cfg.tpScale || 1) * 5,
     no = Math.ceil(thr / sc),
     full = Math.floor(p.treasure / sc),
     part = p.treasure % sc,

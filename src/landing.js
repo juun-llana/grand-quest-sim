@@ -118,7 +118,7 @@ function landFacts(x) {
     ['Cost', c.cap || dest ? '-' : c.cost],
     c.cap && !c.flipped ? ['Descend', c.descend] : null,
     hire || num || dest ? ['Strength', c.str] : null,
-    hire || num || dest ? ['TP', c.tp === undefined ? '2' : c.tp] : null,
+    hire || num || dest ? ['TP', c.tp === undefined ? '10' : c.tp] : null,
     c.eq ? ['Equip cost', c.eq] : null,
     c.tribe ? ['Trait', c.tribe] : null,
     dest ? null : ['In the deck', '\u00d7' + x.n],
@@ -154,7 +154,7 @@ function landTile(x) {
       `<i class="chip ty">${landTypeName(c)}</i>`,
       c.cap || c.type === 'destination' ? '' : `<i class="chip">Cost ${c.cost}</i>`,
       hire ? `<i class="chip">Str ${c.str}</i>` : '',
-      hire ? `<i class="chip">TP ${c.tp === undefined ? 2 : c.tp}</i>` : '',
+      hire ? `<i class="chip">TP ${c.tp === undefined ? 10 : c.tp}</i>` : '',
     ].join('');
   return `<button class="gtile c-${c.col || 'x'} ${er ? 'has-err' : ''}" data-g="cardopen" data-k="${landKey(x)}" aria-label="${esc(landName(c))}, open details"><span class="gpic tilt">${er ? '<span class="gbadge">Errata</span>' : ''}${landFace(c)}<span class="foil"></span></span><span class="gmeta"><b>${esc(landName(c))}</b><span class="gchips">${chips}</span></span></button>`;
 }

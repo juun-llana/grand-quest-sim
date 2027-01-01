@@ -166,7 +166,7 @@ for (const [k, deck] of Object.entries(GQ.DEF.decks)) {
       const eng = {
         cost: c.cost,
         str: c.str,
-        tp: c.tp === undefined && (!c.type || c.type === 'hire') ? 2 : c.tp,
+        tp: c.tp === undefined && (!c.type || c.type === 'hire') ? 10 : c.tp,
       };
       for (const f of ['cost', 'str', 'tp']) {
         if (p[f] === undefined || p[f] === eng[f]) continue;
