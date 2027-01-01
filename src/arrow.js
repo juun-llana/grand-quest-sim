@@ -50,7 +50,7 @@ function arrowDraw() {
   a.querySelector('.head').setAttribute('d', 'M0 0 L-26 -13 L-20 0 L-26 13 Z');
   a.querySelector('.head').setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${ang})`);
   const over = document.elementFromPoint(q.x, q.y),
-    ok = over && over.closest && over.closest('.slot.tgt,.zone.dz.tgt');
+    ok = over && over.closest && over.closest('.slot.tgt,.zone.dz.tgt,.dropover');
   a.classList.toggle('ok', !!ok);
 }
 document.addEventListener('mousemove', e => {
